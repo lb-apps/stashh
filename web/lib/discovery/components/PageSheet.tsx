@@ -2,14 +2,14 @@
 
 import * as React from 'react';
 import { motion, useDragControls, useReducedMotion } from 'motion/react';
-import { X } from 'lucide-react';
 import { motionToken } from '../token-values';
-import { Glyph } from './Glyph';
-import { IconButton } from './IconButton';
-import { ScreenScroll, scrollEdge, type NavTitle } from './Screen';
+import { CloseButton, NavigationBar } from './NavigationBar';
+import { ScreenScroll, type NavTitle } from './Screen';
 
 /** A sheet's top edge: under the safe area, leaving a strip of the screen it covers in view. */
 const SHEET_TOP = 'calc(env(safe-area-inset-top) + var(--sp-7))';
+/** A page sheet's top corners, and a covered screen's: a step under `--r-sheet`, which the bottom sheets keep. */
+const SHEET_RADIUS = 'var(--r-card)';
 /** How far a covered screen steps back — Apple's page-sheet recede. */
 const RECEDE_SCALE = 0.92;
 /** The page steps back to the safe area; a covered sheet also rises, so its top shows above the sheet over it. */
@@ -36,7 +36,7 @@ export function PresentingLayer({ covered, children }: { covered: boolean; child
         overflow: 'hidden',
         transformOrigin: 'top center',
         transform: covered ? RECEDE_PAGE : 'none',
-        borderRadius: covered ? 'var(--r-sheet)' : 0,
+        borderRadius: covered ? SHEET_RADIUS : 0,
         transition: RECEDE_TRANSITION,
       }}
     >
@@ -72,6 +72,8 @@ export function PageSheet({ onClose, closeLabel = 'Close', covered = false, 'ari
   const sheetRef = React.useRef<HTMLElement>(null);
   const openerRef = React.useRef<HTMLElement | null>(null);
   const [navTitle, setNavTitle] = React.useState<NavTitle>(null);
+  /** Content has scrolled under the bar: only then does it show its soft edge. */
+  const [under, setUnder] = React.useState(false);
   const { duration, ease } = motionToken('--dur-sheet', '--ease-out');
   const away = reduceMotion ? { opacity: 0 } : { y: '100%' };
   const here = reduceMotion ? { opacity: 1 } : { y: 0 };
@@ -135,80 +137,28 @@ export function PageSheet({ onClose, closeLabel = 'Close', covered = false, 'ari
             flexDirection: 'column',
             overflow: 'hidden',
             background: 'var(--surface-card)',
-            borderTopLeftRadius: 'var(--r-sheet)',
-            borderTopRightRadius: 'var(--r-sheet)',
+            borderTopLeftRadius: SHEET_RADIUS,
+            borderTopRightRadius: SHEET_RADIUS,
             boxShadow: 'var(--sh-sheet)',
             transformOrigin: 'top center',
             transform: covered ? RECEDE_SHEET : 'none',
             transition: RECEDE_TRANSITION,
           }}
         >
-          <NavBar title={navTitle} titleId={titleId} closeLabel={closeLabel} onClose={onClose} onDragStart={(event) => drag.start(event)} />
-          <ScreenScroll mode="sheet" setNavTitle={setNavTitle}>
+          {/* Dragging the bar moves the sheet. */}
+          <NavigationBar
+            title={navTitle}
+            titleId={titleId}
+            edge={under}
+            trailing={<CloseButton label={closeLabel} onClick={onClose} />}
+            onPointerDown={(event) => drag.start(event)}
+            style={{ touchAction: 'none' }}
+          />
+          <ScreenScroll mode="sheet" setNavTitle={setNavTitle} onUnder={setUnder}>
             {children}
           </ScreenScroll>
         </div>
       </motion.section>
-    </div>
-  );
-}
-
-/** The sheet's bar: the inline title (centred, shown once the large one is gone) and the close button. Dragging it moves the sheet. */
-function NavBar({
-  title,
-  titleId,
-  closeLabel,
-  onClose,
-  onDragStart,
-}: {
-  title: NavTitle;
-  titleId: string;
-  closeLabel: string;
-  onClose: () => void;
-  onDragStart: (event: React.PointerEvent) => void;
-}) {
-  return (
-    <div
-      onPointerDown={onDragStart}
-      style={{
-        position: 'relative',
-        zIndex: 2,
-        flex: '0 0 auto',
-        display: 'grid',
-        gridTemplateColumns: 'var(--hit-min) minmax(0, 1fr) var(--hit-min)',
-        alignItems: 'center',
-        gap: 'var(--sp-4)',
-        padding: 'var(--sp-5) var(--sp-7) var(--sp-4)',
-        background: 'var(--surface-card)',
-        touchAction: 'none',
-      }}
-    >
-      <span aria-hidden="true" />
-      {/* The screen's heading is read where it stands; this copy only names the dialog. */}
-      <span
-        id={titleId}
-        aria-hidden="true"
-        className="ds-headline"
-        style={{
-          textAlign: 'center',
-          whiteSpace: 'nowrap',
-          overflow: 'hidden',
-          textOverflow: 'ellipsis',
-          opacity: title?.shown ? 1 : 0,
-          transition: 'opacity var(--dur-fast) var(--ease-out)',
-        }}
-      >
-        {title?.title}
-      </span>
-      <IconButton
-        variant="plain"
-        label={closeLabel}
-        onClick={onClose}
-        style={{ background: 'var(--fill-secondary-on-white)', color: 'var(--grey-800)' }}
-      >
-        <Glyph icon={X} />
-      </IconButton>
-      <div aria-hidden="true" style={scrollEdge('down')} />
     </div>
   );
 }

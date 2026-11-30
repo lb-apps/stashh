@@ -7,7 +7,7 @@ import { useCopy } from "@/lib/i18n/provider";
 import type { RecommendationKind } from "@/lib/types";
 import type { SavedPlace, VenueRecommendation } from "@/lib/stashh/types";
 import { placeSheetCopy } from "./copy";
-import { Section } from "../shell/sheet-parts";
+import { ContentSection } from "../shell/sheet-parts";
 import { SECTION_GAP } from "./parts";
 
 /** The tip's cobalt disc and its glyph. */
@@ -32,13 +32,13 @@ export function VideoTips({ place }: { place: SavedPlace }) {
   if (!place.recommendations.length) return null;
 
   return (
-    <Section label={copy.fromTheVideo} style={{ marginTop: SECTION_GAP }}>
+    <ContentSection as="h3" title={copy.fromTheVideo} style={{ marginTop: SECTION_GAP }}>
       <ul style={{ display: "flex", flexDirection: "column", gap: "var(--sp-5)", margin: 0, padding: 0, listStyle: "none" }}>
         {place.recommendations.map((rec, i) => (
           <TipRow key={`${rec.kind}-${i}`} rec={rec} kindLabel={copy.recKind[rec.kind] ?? copy.recKind.general} />
         ))}
       </ul>
-    </Section>
+    </ContentSection>
   );
 }
 
@@ -76,7 +76,7 @@ function TipRow({ rec, kindLabel }: { rec: VenueRecommendation; kindLabel: strin
             fontFamily: "var(--font-display)",
             fontSize: "var(--fs-micro)",
             lineHeight: "var(--lh-micro)",
-            fontWeight: "var(--fw-heavy)",
+            fontWeight: "var(--fw-bold)",
             letterSpacing: "var(--tr-micro)",
             textTransform: "uppercase",
             color: "var(--cobalt-500)",

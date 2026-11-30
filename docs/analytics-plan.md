@@ -138,8 +138,11 @@ user id in both projects.
 | `map_link_failed` | `/app/a/[code]`, link invalid | — |
 | `list_created` | new list | `entry`: place, empty |
 | `list_viewed` | list opened from home or library | `entry`, `place_count` |
+| `area_viewed` | neighbourhood page opened | `entry`: home, areas (the all-neighbourhoods page), search, library; `place_count` |
+| `category_viewed` | category page opened | `entry`: home, search; `category`; `place_count` |
+| `nearby_map_opened` | home's Near you, "Show on map" | `place_count` (places the map frames, after filters); `has_location` |
 | `place_added_to_list` | saved place filed into a list | — |
-| `place_viewed` | place card opened | `entry`: map_pin, home, list, library, search |
+| `place_viewed` | place card opened | `entry`: map_pin, home, list, library, search, area, nearby (Near you on the map), recent (all saves, newest first), category |
 | `place_visited` | "been there" toggled | `is_visited` |
 | `place_note_saved` | note committed | `has_note` |
 | `place_removed` | place removed from the library | — |

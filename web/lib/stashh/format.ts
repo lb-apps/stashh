@@ -26,6 +26,11 @@ export function formatCount(n: number, locale: string): string {
   return new Intl.NumberFormat(locale).format(n);
 }
 
+/** "856" / "1.2K" / "12,3 B": a count short enough for a tile. */
+export function formatCompactCount(n: number, locale: string): string {
+  return new Intl.NumberFormat(locale, { notation: "compact", maximumFractionDigits: 1 }).format(n);
+}
+
 /** "in 3 hours" / "3 saat sonra": how long until `at`, rounded up to the minute, then to the hour. */
 export function formatUntil(at: string, locale: string, now = new Date()): string {
   const minutes = Math.max(1, Math.ceil((Date.parse(at) - now.getTime()) / 60_000));

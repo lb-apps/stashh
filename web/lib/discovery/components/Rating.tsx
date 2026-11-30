@@ -1,6 +1,7 @@
 'use client';
 
 import * as React from 'react';
+import { TEXT_SECONDARY_STRONG } from '../pending-tokens';
 
 /** Solid star — Lucide's outline reads too thin at rating size. */
 const STAR_PATH =
@@ -9,6 +10,8 @@ const STAR_PATH =
 type RatingProps = Omit<React.ComponentPropsWithoutRef<'span'>, 'style' | 'children'> & {
   /** Pre-formatted for the locale ("4.6", "4,6"). */
   value: string;
+  /** How many reviews the rating rests on, pre-formatted ("1,234", "1,2 B"); drawn in parentheses after it. */
+  count?: string;
   /** Star size in px. */
   size?: number;
   /** Spoken name ("Rated 4.6"); without it the bare numeral is read. */
@@ -16,8 +19,12 @@ type RatingProps = Omit<React.ComponentPropsWithoutRef<'span'>, 'style' | 'child
   style?: React.CSSProperties;
 };
 
-/** A rating: a solid amber star and a rounded black numeral. */
-export function Rating({ value, size = 17, label, style, ...rest }: RatingProps) {
+/**
+ * A rating: a solid amber star, a rounded numeral and, given one, the review
+ * count in grey. Metadata, so never heavier than the title it sits under:
+ * the numeral bold, the count semibold.
+ */
+export function Rating({ value, count, size = 17, label, style, ...rest }: RatingProps) {
   return (
     <span
       role={label ? 'img' : undefined}
@@ -33,13 +40,29 @@ export function Rating({ value, size = 17, label, style, ...rest }: RatingProps)
           fontFamily: 'var(--font-rounded)',
           fontSize: 'var(--fs-caption)',
           lineHeight: 'var(--lh-caption)',
-          fontWeight: 'var(--fw-black)',
+          fontWeight: 'var(--fw-semibold)',
           fontVariantNumeric: 'tabular-nums',
           color: 'var(--text-primary)',
         }}
       >
         {value}
       </span>
+      {count ? (
+        <span
+          style={{
+            marginInlineStart: 'var(--sp-1)',
+            fontFamily: 'var(--font-rounded)',
+            fontSize: 'var(--fs-caption)',
+            lineHeight: 'var(--lh-caption)',
+            fontWeight: 'var(--fw-medium)',
+            fontVariantNumeric: 'tabular-nums',
+            color: TEXT_SECONDARY_STRONG,
+            whiteSpace: 'nowrap',
+          }}
+        >
+          ({count})
+        </span>
+      ) : null}
     </span>
   );
 }

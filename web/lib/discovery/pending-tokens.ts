@@ -27,3 +27,9 @@ export const SIGN_FACE = {
 
 /** `--fs-title-3` / `--lh-title-3`: the home section title, between headline (20) and title-2 (24). */
 export const TITLE_3 = { fontSize: '22px', lineHeight: '26px' } as const;
+
+/** `--fs-callout` / `--lh-callout`: a place's name on a tile or card, a step under body (17), as the design draws it. */
+export const CALLOUT = { fontSize: '16px', lineHeight: '20px' } as const;
+
+/** `--fs-numeral-hero` / `--lh-numeral-hero`: the library's scoreboard total, the one numeral above display-1. */
+export const NUMERAL_HERO = { fontSize: '88px', lineHeight: '78px' } as const;

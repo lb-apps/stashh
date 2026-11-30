@@ -115,7 +115,7 @@ function IdCard() {
           <Avatar size="xl" name={display_name ?? instagram_username ?? ""} ring />
           <div style={{ minWidth: 0 }}>
             {name ? (
-              <h2 className="ds-title-1" style={{ margin: 0, fontWeight: "var(--fw-black)", letterSpacing: "var(--tr-display)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+              <h2 className="ds-title-1" style={{ margin: 0, fontWeight: "var(--fw-heavy)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                 {name}
               </h2>
             ) : null}
@@ -213,9 +213,7 @@ function SettingRow({ title, hint, children }: { title: string; hint: string; ch
   return (
     <div style={{ display: "flex", alignItems: "center", gap: "var(--sp-7)", minHeight: "var(--hit-min)", padding: "var(--sp-7) var(--sp-8)", borderRadius: "var(--r-card-lg)", background: "var(--surface-sunken)" }}>
       <div style={{ flex: 1, minWidth: 0 }}>
-        <div className="ds-headline" style={{ fontSize: "var(--fs-body-lg)" }}>
-          {title}
-        </div>
+        <div className="ds-headline">{title}</div>
         <div id={hintId} aria-live="polite" className="ds-caption" style={{ color: TEXT_SECONDARY_STRONG }}>
           {hint}
         </div>

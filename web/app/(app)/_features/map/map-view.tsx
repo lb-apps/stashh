@@ -7,11 +7,12 @@ import "mapbox-gl/dist/mapbox-gl.css";
 import { Glyph } from "@/lib/discovery/components/Glyph";
 import { MAP_PIN, MapPin } from "@/lib/discovery/components/MapPin";
 import type { LiquidGlass } from "@/lib/discovery/liquid-glass/liquid-glass";
-import { motionToken } from "@/lib/discovery/token-values";
+import { lengthToken, motionToken } from "@/lib/discovery/token-values";
 import { publicEnv } from "@/lib/env";
 import type { LatLng, SavedPlace } from "@/lib/stashh/types";
 import { CATEGORY_GLYPH } from "../places/category-glyph";
 import { drawPinImages, pinImageId, PIN_RADIUS } from "./pin-images";
+import { PIN_SIZE_BY_ZOOM, pinScaleAt } from "./pin-scale";
 import { DroppingPins } from "./dropping-pins";
 
 export interface MapHandle {
@@ -30,6 +31,8 @@ interface MapViewProps {
   onDropped: () => void;
   /** How much of the bottom the sheet covers at rest; the camera stays clear of it. */
   bottomInset: number;
+  /** How much of the top a floating bar covers; the camera stays clear of it too. */
+  topInset?: number;
   userLocation: LatLng | null;
   glass: LiquidGlass;
   onGlassReady: () => void;
@@ -71,6 +74,7 @@ export function MapView({
   dropping,
   onDropped,
   bottomInset,
+  topInset = 0,
   userLocation,
   glass,
   onGlassReady,
@@ -90,6 +94,7 @@ export function MapView({
   const onGlassReadyEvent = React.useEffectEvent(onGlassReady);
   const onGlassLostEvent = React.useEffectEvent(onGlassLost);
   const initialPlaces = React.useEffectEvent(() => places);
+  const initialInsets = React.useEffectEvent(() => ({ top: topInset, bottom: bottomInset }));
 
   // Create the map once.
   React.useEffect(() => {
@@ -162,6 +167,8 @@ export function MapView({
           slot: "top",
           layout: {
             "icon-image": ["get", "icon"],
+            // Smaller as the map zooms out, so a city's worth of pins doesn't pile up.
+            "icon-size": PIN_SIZE_BY_ZOOM,
             "icon-allow-overlap": true,
             "icon-ignore-placement": true,
           },
@@ -173,12 +180,15 @@ export function MapView({
         if (start.length > 1) {
           const lngs = start.map((p) => p.location!.longitude);
           const lats = start.map((p) => p.location!.latitude);
+          // Framed in what is left between a floating bar and a sheet, with room for a pin at each edge.
+          const room = PIN_RADIUS * 3;
+          const insets = initialInsets();
           map.fitBounds(
             [
               [Math.min(...lngs), Math.min(...lats)],
               [Math.max(...lngs), Math.max(...lats)],
             ],
-            { padding: PIN_RADIUS * 3, maxZoom: 15, duration: 0 },
+            { padding: { top: room + insets.top, bottom: room + insets.bottom, left: room, right: room }, maxZoom: 15, duration: 0 },
           );
         }
         setReadyMap(map);
@@ -186,10 +196,12 @@ export function MapView({
 
       map.on("click", (event) => {
         if (!map) return;
+        // The pin as drawn at this zoom, but never a target smaller than a fingertip.
+        const radius = Math.max(PIN_RADIUS * pinScaleAt(map.getZoom()), lengthToken("--hit-min") / 2);
         const hit = map.queryRenderedFeatures(
           [
-            [event.point.x - PIN_RADIUS, event.point.y - PIN_RADIUS],
-            [event.point.x + PIN_RADIUS, event.point.y + PIN_RADIUS],
+            [event.point.x - radius, event.point.y - radius],
+            [event.point.x + radius, event.point.y + radius],
           ],
           { layers: [PIN_LAYER] },
         )[0];
@@ -247,8 +259,8 @@ export function MapView({
   }, [ready, userLocation]);
 
   React.useEffect(() => {
-    mapRef.current?.setPadding({ top: 0, left: 0, right: 0, bottom: bottomInset });
-  }, [ready, bottomInset]);
+    mapRef.current?.setPadding({ top: topInset, left: 0, right: 0, bottom: bottomInset });
+  }, [ready, topInset, bottomInset]);
 
   React.useImperativeHandle(
     ref,

@@ -11,23 +11,32 @@ import { useLiquidGlass } from "@/lib/discovery/liquid-glass/use-liquid-glass";
 import { useCopy } from "@/lib/i18n/provider";
 import { useLocation } from "@/lib/platform/location";
 import type { SavedPlace } from "@/lib/stashh/types";
-import type { MapHandle } from "../map/map-view";
 import { useSheetNav } from "../shell/sheet-state";
-import { homeCopy } from "./copy";
+import { mapCopy } from "./copy";
+import type { MapHandle } from "./map-view";
 
-// The map and its WebGL code load only when the Nearby tab opens.
-const MapView = dynamic(() => import("../map/map-view").then((m) => m.MapView), { ssr: false });
-
-/** About half the screen, as on the first home design, within bounds for small and tall phones. */
-const MAP_HEIGHT = "clamp(280px, 48svh, 460px)";
+// The map and its WebGL code load only when a screen with a map opens.
+const MapView = dynamic(() => import("./map-view").then((m) => m.MapView), { ssr: false });
 
 /**
- * The live map at the top of the Nearby tab: every visible place as a pin, a
- * tap on one opens it, and a glass button brings the map back to the reader.
- * Edge to edge, with Mapbox's logo and credit on it. Without WebGL it steps aside.
+ * A live map over the whole screen: the places given as pins, the camera
+ * framing them between a floating bar (`topInset`) and a sheet (`bottomInset`)
+ * as it opens, a tap on a pin opens the place. With `locate`, a glass button in
+ * the bar's row, across from the back button, brings the map back to the
+ * reader. Mapbox's logo and credit stay on it. Without WebGL it steps aside.
  */
-export function NearbyMap({ places }: { places: SavedPlace[] }) {
-  const copy = useCopy(homeCopy);
+export function PlacesMap({
+  places,
+  locate = false,
+  topInset = 0,
+  bottomInset = 0,
+}: {
+  places: SavedPlace[];
+  locate?: boolean;
+  topInset?: number;
+  bottomInset?: number;
+}) {
+  const copy = useCopy(mapCopy);
   const { open } = useSheetNav();
   const location = useLocation();
   const { glass, registry, onBackdropReady, onBackdropLost } = useLiquidGlass();
@@ -42,16 +51,7 @@ export function NearbyMap({ places }: { places: SavedPlace[] }) {
   };
 
   return (
-    <div
-      style={{
-        position: "relative",
-        height: MAP_HEIGHT,
-        // Full bleed under the tab bar: out of the page's gutter and its top padding.
-        margin: "calc(-1 * var(--sp-4)) calc(-1 * var(--gutter)) 0",
-        overflow: "hidden",
-        background: "var(--bone-200)",
-      }}
-    >
+    <div style={{ position: "absolute", inset: 0, overflow: "hidden", background: "var(--bone-200)" }}>
       <MapView
         ref={mapRef}
         places={places}
@@ -63,7 +63,8 @@ export function NearbyMap({ places }: { places: SavedPlace[] }) {
         }}
         dropping={[]}
         onDropped={() => {}}
-        bottomInset={0}
+        bottomInset={bottomInset}
+        topInset={topInset}
         userLocation={position}
         glass={glass}
         onGlassReady={onBackdropReady}
@@ -73,16 +74,19 @@ export function NearbyMap({ places }: { places: SavedPlace[] }) {
           setUnavailable(true);
         }}
       />
-      <GlassProvider value={registry}>
-        <GlassButton
-          shape="circle"
-          label={copy.recenter}
-          onClick={() => void recenter()}
-          style={{ position: "absolute", top: "var(--sp-7)", right: "var(--sp-7)" }}
-        >
-          <Glyph icon={Navigation} fill="currentColor" />
-        </GlassButton>
-      </GlassProvider>
+      {locate ? (
+        <GlassProvider value={registry}>
+          <GlassButton
+            shape="circle"
+            label={copy.recenter}
+            onClick={() => void recenter()}
+            // Where a bar item sits: the navigation bar's own top and side padding, under the safe area.
+            style={{ position: "absolute", top: "calc(env(safe-area-inset-top) + var(--sp-5))", right: "var(--sp-7)" }}
+          >
+            <Glyph icon={Navigation} fill="currentColor" />
+          </GlassButton>
+        </GlassProvider>
+      ) : null}
     </div>
   );
 }

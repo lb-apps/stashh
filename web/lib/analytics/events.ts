@@ -14,10 +14,16 @@
  * - No personal data in properties: no usernames, note text or source URLs.
  */
 
-import type { BillingTask, PremiumPeriod } from "@/lib/stashh/types";
+import type { BillingTask, CategoryGroup, PremiumPeriod } from "@/lib/stashh/types";
 
 /** Where a saved place's card was opened from. */
-export type PlaceEntry = "map_pin" | "home" | "list" | "library" | "search";
+export type PlaceEntry = "map_pin" | "home" | "list" | "library" | "search" | "area" | "nearby" | "recent" | "category";
+
+/** Where a neighbourhood's page was opened from. */
+export type AreaEntry = "home" | "areas" | "search" | "library";
+
+/** Where a category's page was opened from. */
+export type CategoryEntry = "home" | "search";
 
 /** How the reader reached the Premium sheet: the DM's link, or the profile's button. */
 export type PaywallSource = "dm" | "profile";
@@ -33,6 +39,13 @@ export type EventCatalog = {
   list_created: { entry: "place" | "empty" };
   list_viewed: { entry: "home" | "library"; place_count: number };
   place_added_to_list: Record<string, never>;
+
+  /** A neighbourhood's page opened. */
+  area_viewed: { entry: AreaEntry; place_count: number };
+  /** A category's page opened. */
+  category_viewed: { entry: CategoryEntry; category: CategoryGroup; place_count: number };
+  /** Home's Near you opened on the map ("Show on map"): the places it frames, and whether the reader's position is known. */
+  nearby_map_opened: { place_count: number; has_location: boolean };
 
   place_viewed: { entry: PlaceEntry };
   place_visited: { is_visited: boolean };

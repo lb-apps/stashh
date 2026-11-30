@@ -5,11 +5,6 @@ import type { SourceType } from "@/lib/stashh/types";
 export const placeSheetCopy = {
   en: {
     visited: "Visited",
-    /** Spoken name of the rating with its review count. */
-    ratedWithCount: (rating: string, count: string) => `Rated ${rating}, ${count} reviews`,
-    /** Google's price level as currency marks. A relative scale, so one mark serves every city. */
-    priceMark: "$",
-    priceLabel: (level: number) => `Price level ${level} of 4`,
     open: "Open",
     closed: "Closed",
     openUntil: (time: string) => `until ${time}`,
@@ -51,9 +46,6 @@ export const placeSheetCopy = {
   },
   tr: {
     visited: "Gidildi",
-    ratedWithCount: (rating: string, count: string) => `${rating} puan, ${count} değerlendirme`,
-    priceMark: "₺",
-    priceLabel: (level: number) => `Fiyat seviyesi 4 üzerinden ${level}`,
     open: "Açık",
     closed: "Kapalı",
     openUntil: (time: string) => `Kapanış ${time}`,

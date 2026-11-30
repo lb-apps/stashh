@@ -49,9 +49,14 @@ export function isOpenNow(place: SavedPlace, now = new Date()): boolean | null {
   return periods.some((p) => periodCovers(p, t));
 }
 
-/** Newest saved first. */
+/** Later saves first. Timestamps compare as times: a locale's collation of the strings misorders saves within a second. */
+function bySavedAtDesc(a: SavedPlace, b: SavedPlace): number {
+  return Date.parse(b.saved_at) - Date.parse(a.saved_at);
+}
+
+/** Newest saved first; saves within the same millisecond keep the order they came in (the API's, newest first). */
 export function newestFirst(places: SavedPlace[]): SavedPlace[] {
-  return [...places].sort((a, b) => b.saved_at.localeCompare(a.saved_at));
+  return [...places].sort(bySavedAtDesc);
 }
 
 /** Great-circle distance in metres. */
@@ -114,7 +119,7 @@ export function applyFilters(places: SavedPlace[], filters: PlaceFilters, origin
 
 /** Nearest first when there is an origin, newest saved first otherwise. */
 export function sortNearYou(places: SavedPlace[], origin: LatLng | null): SavedPlace[] {
-  if (!origin) return [...places].sort((a, b) => b.saved_at.localeCompare(a.saved_at));
+  if (!origin) return newestFirst(places);
   const d = (p: SavedPlace) => (p.location ? distanceMeters(origin, p.location) : Number.POSITIVE_INFINITY);
   return [...places].sort((a, b) => d(a) - d(b));
 }
@@ -133,16 +138,15 @@ export function countBy<K extends string>(places: SavedPlace[], key: (p: SavedPl
 export interface Area {
   name: string;
   count: number;
-  centre: LatLng;
+  /** Where its places are: at least one. */
+  points: LatLng[];
 }
 
-/** Places grouped by an area (district, city) that can be drawn on a map, largest first, each centred on the middle of its places. */
+/** Places grouped by an area (district, city) that can be drawn on a map, largest first, with where each of its places is. */
 export function areasBy(places: SavedPlace[], areaOf: (p: SavedPlace) => string | null): Area[] {
   return countBy(places, areaOf).flatMap(({ key, count }) => {
     const points = places.flatMap((p) => (areaOf(p) === key && p.location ? [p.location] : []));
-    if (!points.length) return [];
-    const mean = (value: (point: LatLng) => number) => points.reduce((sum, point) => sum + value(point), 0) / points.length;
-    return [{ name: key, count, centre: { latitude: mean((point) => point.latitude), longitude: mean((point) => point.longitude) } }];
+    return points.length ? [{ name: key, count, points }] : [];
   });
 }
 

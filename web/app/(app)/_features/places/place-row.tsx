@@ -109,7 +109,7 @@ export function PlaceListRow({ place, onOpen, trailing }: PlaceListRowProps) {
               fontFamily: "var(--font-rounded)",
               fontSize: "var(--fs-caption)",
               lineHeight: "var(--lh-caption)",
-              fontWeight: "var(--fw-black)",
+              fontWeight: "var(--fw-semibold)",
               fontVariantNumeric: "tabular-nums",
               color: TEXT_SECONDARY_STRONG,
             }}

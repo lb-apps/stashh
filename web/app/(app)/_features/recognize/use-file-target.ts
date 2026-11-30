@@ -1,13 +1,11 @@
 "use client";
 
 import { useAddToList, useCreateList } from "@/lib/stashh/mutations";
-import type { CategoryGroup } from "@/lib/stashh/types";
 import { useCloseScreen, type ListTarget } from "../shell/sheet-state";
 
 export interface NewListInput {
   title: string;
   description: string | null;
-  cover: CategoryGroup;
 }
 
 /**

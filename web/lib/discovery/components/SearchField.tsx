@@ -110,6 +110,7 @@ export function SearchField({
           textAlign: align,
           fontFamily: 'var(--font-text)',
           fontSize: 'var(--fs-body-lg)',
+          lineHeight: 'var(--lh-body-lg)',
           fontWeight: 'var(--fw-regular)',
           color: 'var(--text-primary)',
         }}

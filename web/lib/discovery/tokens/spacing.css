@@ -1,4 +1,4 @@
-/* Discovery — spacing. Generous whitespace; screen gutter is 24. */
+/* Discovery — spacing. Generous whitespace; screen gutter is 16. */
 :root {
   --sp-0: 0px;
   --sp-1: 2px;
@@ -16,7 +16,7 @@
   --sp-13: 64px;
   --sp-14: 80px;
 
-  --gutter: 24px;          /* screen side margin, iOS */
+  --gutter: 16px;          /* screen side margin, iOS */
   --gutter-web: 32px;
   --row-gap: 12px;         /* between stacked row cards */
   --list-row-h: 68px;      /* avatar row: 48 avatar + 10 padding */

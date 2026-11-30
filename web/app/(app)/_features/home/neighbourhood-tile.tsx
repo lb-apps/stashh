@@ -1,9 +1,8 @@
 "use client";
 
 import * as React from "react";
-import { MAP_PIN } from "@/lib/discovery/components/MapPin";
 import { PlacePhoto } from "@/lib/discovery/components/PlacePhoto";
-import { TEXT_SECONDARY_STRONG } from "@/lib/discovery/pending-tokens";
+import { TEXT_SECONDARY_STRONG, TITLE_3 } from "@/lib/discovery/pending-tokens";
 import { BUTTON_RESET, usePressable } from "@/lib/discovery/use-pressable";
 import type { Area } from "@/lib/stashh/selectors";
 import { staticMapUrl } from "../map/static-map";
@@ -11,37 +10,39 @@ import { staticMapUrl } from "../map/static-map";
 /** Tile sizes in px: the neighbourhood with the most saves leads, wider than the rest. */
 const TILE_H = 136;
 const TILE_W = { lead: 212, rest: 138 } as const;
+/** In a grid the tile fills its cell; its map is drawn for the widest cell, two to a row on a large phone, and cropped to narrower ones. */
+const GRID_MAP_W = 192;
 /** The "see all" slot at the end of the rail, and its dashed outline, in px. */
 const ALL_W = 96;
 const DASH = 2;
-/** The name chip: its height and its inset from the tile's edges, in px. */
-const CHIP_H = 32;
-const CHIP_INSET = 9;
-/** The pin's width in px. */
-const PIN = 22;
+/** A white halo round the name and count, for the streets that still show through. */
+const HALO = "0 0 6px var(--white), 0 0 2px var(--white)";
 
 /**
- * A neighbourhood (or a city) on a rail: a small map centred on its places, a
- * pin at that centre, and its name and count on a chip. The whole tile opens its places.
+ * A neighbourhood (or a city) as the guides' cards draw it: its streets at
+ * street level, and its name large in the middle with how
+ * many places are saved there under it. The whole tile opens its places. On a
+ * rail it has a set width, the `lead` tile wider; in a `grid` it fills its cell.
  */
 export function NeighbourhoodTile({
   area,
-  lead,
-  zoom,
-  count,
+  variant = "rail",
+  lead = false,
+  meta,
   label,
   onOpen,
 }: {
   area: Area;
-  lead: boolean;
-  /** The map's zoom; a neighbourhood's by default. */
-  zoom?: number;
-  count: string;
+  variant?: "rail" | "grid";
+  lead?: boolean;
+  /** Under the name: how many places ("36 mekan"). */
+  meta: string;
   /** What a screen reader hears: the name and the count in words. */
   label: string;
   onOpen: (area: Area) => void;
 }) {
   const press = usePressable<HTMLButtonElement>();
+  const grid = variant === "grid";
   const width = lead ? TILE_W.lead : TILE_W.rest;
 
   return (
@@ -50,10 +51,10 @@ export function NeighbourhoodTile({
       aria-label={label}
       onClick={() => onOpen(area)}
       {...press.handlers}
-      style={{ ...BUTTON_RESET, display: "block", flex: "0 0 auto", width, textAlign: "left", borderRadius: "var(--r-field)", ...press.style }}
+      style={{ ...BUTTON_RESET, display: "block", flex: "0 0 auto", width: grid ? "100%" : width, minWidth: 0, textAlign: "left", borderRadius: "var(--r-field)", ...press.style }}
     >
       <PlacePhoto
-        src={staticMapUrl(area.centre, width, TILE_H, zoom)}
+        src={staticMapUrl(area.points, grid ? GRID_MAP_W : width, TILE_H)}
         category="default"
         height={TILE_H}
         radius="var(--r-field)"
@@ -62,45 +63,23 @@ export function NeighbourhoodTile({
         <span
           aria-hidden="true"
           style={{
-            position: "absolute",
-            left: "50%",
-            top: "50%",
-            width: PIN,
-            height: PIN,
-            // A square with one near-sharp corner, turned so that corner points down at the centre of the map.
-            borderRadius: "50% 50% 50% var(--sp-1)",
-            background: "var(--fill-primary)",
-            boxShadow: `var(--gloss-top), 0 0 0 ${MAP_PIN.ring}px var(--white), var(--sh-pin)`,
-            transform: `translate(-50%, -50%) translateY(${-PIN * Math.SQRT1_2}px) rotate(-45deg)`,
-          }}
-        />
-        <span
-          aria-hidden="true"
-          style={{
-            position: "absolute",
-            insetInline: CHIP_INSET,
-            bottom: CHIP_INSET,
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "space-between",
-            gap: "var(--sp-3)",
-            height: CHIP_H,
-            padding: "0 var(--sp-6)",
-            borderRadius: "var(--r-pill)",
-            background: "var(--material-chip)",
-            backdropFilter: "var(--material-blur)",
-            WebkitBackdropFilter: "var(--material-blur)",
-            boxShadow: "var(--sh-float)",
+            position: "relative",
+            display: "grid",
+            justifyItems: "center",
+            gap: "var(--sp-1)",
+            maxWidth: "100%",
+            padding: "0 var(--sp-5)",
+            textAlign: "center",
+            textShadow: HALO,
           }}
         >
           <span
             style={{
-              minWidth: 0,
+              maxWidth: "100%",
               fontFamily: "var(--font-display)",
-              fontSize: "var(--fs-caption)",
-              lineHeight: 1,
+              ...TITLE_3,
               fontWeight: "var(--fw-heavy)",
-              letterSpacing: "var(--tr-tight)",
+              letterSpacing: "var(--tr-title)",
               color: "var(--text-primary)",
               overflow: "hidden",
               textOverflow: "ellipsis",
@@ -111,16 +90,15 @@ export function NeighbourhoodTile({
           </span>
           <span
             style={{
-              flex: "0 0 auto",
-              fontFamily: "var(--font-rounded)",
-              fontSize: "var(--fs-micro)",
-              lineHeight: 1,
-              fontWeight: "var(--fw-black)",
-              fontVariantNumeric: "tabular-nums",
+              fontFamily: "var(--font-text)",
+              fontSize: "var(--fs-caption)",
+              lineHeight: "var(--lh-caption)",
+              fontWeight: "var(--fw-medium)",
               color: TEXT_SECONDARY_STRONG,
+              whiteSpace: "nowrap",
             }}
           >
-            {count}
+            {meta}
           </span>
         </span>
       </PlacePhoto>
