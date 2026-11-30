@@ -6,7 +6,7 @@ import { purchasePremium, type PremiumOffer } from "@/lib/billing/purchases";
 import { api } from "./endpoints";
 import { keys } from "./queries";
 import { rewardEarned } from "./rewards";
-import type { BillingStatus, BillingTask, CategoryGroup, PremiumPeriod, SavedPlace } from "./types";
+import type { BillingStatus, BillingTask, PremiumPeriod, SavedPlace } from "./types";
 
 /**
  * Writes against the library. Edits to a single place are optimistic: the
@@ -102,8 +102,8 @@ export function useAddToList() {
 export function useCreateList() {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: (body: { title: string; description: string | null; cover: CategoryGroup; placeIds: string[] }) =>
-      api.lists.create({ title: body.title, description: body.description, cover_category: body.cover, place_ids: body.placeIds }),
+    mutationFn: (body: { title: string; description: string | null; placeIds: string[] }) =>
+      api.lists.create({ title: body.title, description: body.description, place_ids: body.placeIds }),
     onSuccess: (_data, { placeIds }) => {
       track("list_created", { entry: placeIds.length ? "place" : "empty" });
       // The database grants the first list's credits; the screen moves on without waiting to hear.
@@ -111,6 +111,17 @@ export function useCreateList() {
     },
     onSettled: () => {
       void client.invalidateQueries({ queryKey: keys.places });
+      void client.invalidateQueries({ queryKey: keys.lists });
+    },
+  });
+}
+
+/** Renames a list and rewrites its description. */
+export function useUpdateList() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: ({ listId, ...body }: { listId: string; title: string; description: string | null }) => api.lists.update(listId, body),
+    onSettled: () => {
       void client.invalidateQueries({ queryKey: keys.lists });
     },
   });

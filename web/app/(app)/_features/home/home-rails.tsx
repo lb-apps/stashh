@@ -29,7 +29,7 @@ export function PlaceCardRail({ places, onOpen }: { places: SavedPlace[]; onOpen
 }
 
 /** Type pills in two rows scrolled together; the first row takes the odd one. */
-export function TypeRows({ types, onPick }: { types: Array<{ key: CategoryGroup; count: number }>; onPick: (type: CategoryGroup) => void }) {
+export function TypeRows({ types, onPick }: { types: Array<{ key: CategoryGroup; count: number }>; onPick: (type: CategoryGroup, count: number) => void }) {
   const t = useT();
   const locale = useIntlLocale();
   const half = Math.ceil(types.length / 2);
@@ -46,7 +46,7 @@ export function TypeRows({ types, onPick }: { types: Array<{ key: CategoryGroup;
                 icon={CATEGORY_GLYPH[key]}
                 label={t.categories[key]}
                 count={formatCount(count, locale)}
-                onClick={() => onPick(key)}
+                onClick={() => onPick(key, count)}
               />
             ))}
           </div>
@@ -62,13 +62,11 @@ export function TypeRows({ types, onPick }: { types: Array<{ key: CategoryGroup;
  */
 export function AreaRail({
   areas,
-  zoom,
   onOpen,
   more,
   credit = true,
 }: {
   areas: Area[];
-  zoom?: number;
   onOpen: (area: Area) => void;
   more?: { label: string; onClick: () => void };
   credit?: boolean;
@@ -84,8 +82,7 @@ export function AreaRail({
             key={area.name}
             area={area}
             lead={index === 0}
-            zoom={zoom}
-            count={n(area.count)}
+            meta={copy.spots(n(area.count), area.count)}
             label={`${area.name}, ${copy.spots(n(area.count), area.count)}`}
             onOpen={onOpen}
           />

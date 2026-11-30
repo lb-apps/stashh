@@ -60,8 +60,10 @@ export function MapPin({ category = 'default', glyph = null, label, selected = f
             boxShadow: 'var(--sh-float)',
             fontFamily: 'var(--font-display)',
             fontSize: 'var(--fs-nano)',
+            lineHeight: 'var(--lh-nano)',
             fontWeight: 'var(--fw-heavy)',
-            letterSpacing: 'var(--tr-nano)',
+            // Mixed case: the uppercase badges' open tracking would space a place's name apart.
+            letterSpacing: 'var(--tr-tight)',
             color: 'var(--text-primary)',
             whiteSpace: 'nowrap',
           }}

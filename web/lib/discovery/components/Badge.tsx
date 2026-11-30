@@ -26,7 +26,7 @@ export function Badge({ children, tone = 'cobalt', style, ...rest }: BadgeProps)
         borderRadius: 'var(--r-pill)',
         fontFamily: 'var(--font-display)',
         fontSize: 'var(--fs-nano)',
-        lineHeight: 1,
+        lineHeight: 'var(--lh-nano)',
         fontWeight: 'var(--fw-heavy)',
         letterSpacing: 'var(--tr-nano)',
         textTransform: 'uppercase',

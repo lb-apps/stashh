@@ -272,3 +272,9 @@
    so the in-app-browser preview (`/app/dev/iab`) sets that variable instead. */
 .app-inset-top { padding-top: max(env(safe-area-inset-top), var(--sp-7)); }
 .app-inset-bottom { padding-bottom: max(var(--safe-area-bottom, env(safe-area-inset-bottom)), var(--sp-7)); }
+
+/* Mapbox's logo and attribution must stay in view: under a sheet they ride
+   just above it. A screen sets `--map-controls-bottom` to what its sheet covers. */
+.app-map :is(.mapboxgl-ctrl-bottom-left, .mapboxgl-ctrl-bottom-right) {
+  bottom: var(--map-controls-bottom, 0px);
+}

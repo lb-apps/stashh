@@ -15,7 +15,7 @@ import { Rating } from "@/lib/discovery/components/Rating";
 import { TEXT_SECONDARY_STRONG } from "@/lib/discovery/pending-tokens";
 import { useCopy, useIntlLocale, useT } from "@/lib/i18n/provider";
 import { usePlatform } from "@/lib/platform/provider";
-import { formatCount, formatPriceLevel } from "@/lib/stashh/format";
+import { formatCount } from "@/lib/stashh/format";
 import type { SavedPlace } from "@/lib/stashh/types";
 import { CATEGORY_GLYPH } from "../places/category-glyph";
 import { usePlaceMeta } from "../places/use-place-meta";
@@ -96,7 +96,7 @@ const factStyle: React.CSSProperties = {
   fontFamily: "var(--font-rounded)",
   fontSize: "var(--fs-caption)",
   lineHeight: "var(--lh-caption)",
-  fontWeight: "var(--fw-heavy)",
+  fontWeight: "var(--fw-semibold)",
   fontVariantNumeric: "tabular-nums",
   color: TEXT_SECONDARY_STRONG,
   whiteSpace: "nowrap",
@@ -104,34 +104,21 @@ const factStyle: React.CSSProperties = {
 
 /** Rating (and review count) · price · distance. */
 function PlaceFacts({ place }: { place: SavedPlace }) {
-  const copy = useCopy(placeSheetCopy);
   const locale = useIntlLocale();
   const meta = usePlaceMeta(place);
-  const price = formatPriceLevel(place.price_level, copy.priceMark);
 
   const facts: Array<{ key: string; node: React.ReactNode }> = [];
   if (meta.rating) {
-    const count = place.rating_count ? formatCount(place.rating_count, locale) : null;
-    facts.push({
-      key: "rating",
-      node: (
-        <span
-          role="img"
-          aria-label={count ? copy.ratedWithCount(meta.rating, count) : (meta.ratingLabel ?? undefined)}
-          style={{ display: "inline-flex", alignItems: "center", gap: "var(--sp-2)" }}
-        >
-          <Rating value={meta.rating} />
-          {count ? <span style={factStyle}>({count})</span> : null}
-        </span>
-      ),
-    });
+    // The sheet has the room for the full count; tiles draw it short.
+    const count = place.rating_count ? formatCount(place.rating_count, locale) : undefined;
+    facts.push({ key: "rating", node: <Rating value={meta.rating} count={count} label={meta.ratingLabel ?? undefined} /> });
   }
-  if (price && place.price_level) {
+  if (meta.price) {
     facts.push({
       key: "price",
       node: (
-        <span role="img" aria-label={copy.priceLabel(place.price_level)} style={factStyle}>
-          {price}
+        <span role="img" aria-label={meta.priceLabel ?? undefined} style={factStyle}>
+          {meta.price}
         </span>
       ),
     });

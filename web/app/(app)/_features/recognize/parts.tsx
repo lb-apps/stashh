@@ -25,7 +25,7 @@ export function FieldCard({ label, children, style, ...rest }: Omit<React.Compon
   return (
     <label
       {...rest}
-      style={{ display: "block", padding: "var(--sp-8)", borderRadius: "var(--r-card-lg)", background: "var(--surface-sunken-on-white)", cursor: "text", ...style }}
+      style={{ display: "block", padding: "var(--sp-6) var(--sp-7)", borderRadius: "var(--r-field)", background: "var(--surface-sunken-on-white)", cursor: "text", ...style }}
     >
       <MicroLabel as="span" style={{ display: "block", marginBottom: "var(--sp-2)" }}>
         {label}
@@ -74,11 +74,11 @@ export function TapRow({ leading, title, meta, trailing, size = "lg", dashed = f
       {leading}
       <span style={{ display: "block", flex: 1, minWidth: 0 }}>
         <span
-          className={size === "lg" ? "ds-title-2" : undefined}
+          className={size === "lg" ? "ds-headline" : undefined}
           style={{
             ...ellipsis,
             ...(size === "lg"
-              ? { fontWeight: "var(--fw-semibold)", color: dashed ? TEXT_SECONDARY_STRONG : "var(--text-primary)" }
+              ? { color: dashed ? TEXT_SECONDARY_STRONG : "var(--text-primary)" }
               : {
                   fontFamily: "var(--font-display)",
                   fontSize: "var(--fs-body)",
@@ -92,9 +92,9 @@ export function TapRow({ leading, title, meta, trailing, size = "lg", dashed = f
           {title}
         </span>
         {meta ? (
-          <MicroLabel as="span" style={{ ...ellipsis, marginTop: "var(--sp-1)" }}>
+          <span className="ds-caption" style={{ ...ellipsis, color: TEXT_SECONDARY_STRONG }}>
             {meta}
-          </MicroLabel>
+          </span>
         ) : null}
       </span>
       {trailing}

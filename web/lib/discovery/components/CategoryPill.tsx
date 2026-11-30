@@ -51,9 +51,9 @@ export function CategoryPill({ category, icon, label, count, style, ...rest }: C
       <span
         style={{
           fontFamily: 'var(--font-display)',
-          fontSize: 'var(--fs-body)',
+          fontSize: 'var(--fs-label)',
           lineHeight: 'var(--lh-label)',
-          fontWeight: 'var(--fw-bold)',
+          fontWeight: 'var(--fw-semibold)',
           letterSpacing: 'var(--tr-tight)',
           color: 'var(--text-primary)',
         }}
@@ -66,7 +66,7 @@ export function CategoryPill({ category, icon, label, count, style, ...rest }: C
             fontFamily: 'var(--font-rounded)',
             fontSize: 'var(--fs-caption)',
             lineHeight: 'var(--lh-caption)',
-            fontWeight: 'var(--fw-heavy)',
+            fontWeight: 'var(--fw-semibold)',
             fontVariantNumeric: 'tabular-nums',
             color: TEXT_SECONDARY_STRONG,
           }}

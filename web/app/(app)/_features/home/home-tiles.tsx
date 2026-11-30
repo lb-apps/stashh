@@ -63,3 +63,70 @@ export function CircleButton({
     </button>
   );
 }
+
+/** The dashed tile's disc and edge, in px, as the design draws its "New list". */
+const DASHED = { disc: 34, edge: 2 } as const;
+
+/**
+ * Starts something the section is still waiting for — a first list, the
+ * reader's position: the design's dashed tile, a cobalt glyph on a grey disc
+ * and the label beside it, across the section.
+ */
+export function DashedTile({ icon, label, disabled = false, onClick }: { icon: LucideIcon; label: string; disabled?: boolean; onClick: () => void }) {
+  const press = usePressable<HTMLButtonElement>();
+  return (
+    <button
+      type="button"
+      disabled={disabled}
+      onClick={onClick}
+      {...press.handlers}
+      style={{
+        ...BUTTON_RESET,
+        display: "flex",
+        alignItems: "center",
+        gap: "var(--sp-5)",
+        width: "100%",
+        minHeight: "var(--hit-min)",
+        padding: "var(--sp-4) var(--sp-6)",
+        borderRadius: "var(--r-field)",
+        border: `${DASHED.edge}px dashed var(--grey-300)`,
+        textAlign: "left",
+        cursor: disabled ? "default" : "pointer",
+        opacity: disabled ? 0.4 : 1,
+        ...press.style,
+      }}
+    >
+      <span
+        aria-hidden="true"
+        style={{
+          display: "grid",
+          placeItems: "center",
+          flex: "0 0 auto",
+          width: DASHED.disc,
+          height: DASHED.disc,
+          borderRadius: "var(--r-circle)",
+          background: "var(--grey-100)",
+          color: "var(--cobalt-500)",
+        }}
+      >
+        <Glyph icon={icon} />
+      </span>
+      <span
+        style={{
+          minWidth: 0,
+          overflow: "hidden",
+          textOverflow: "ellipsis",
+          whiteSpace: "nowrap",
+          fontFamily: "var(--font-display)",
+          fontSize: "var(--fs-body)",
+          lineHeight: "var(--lh-label)",
+          fontWeight: "var(--fw-bold)",
+          letterSpacing: "var(--tr-tight)",
+          color: "var(--text-primary)",
+        }}
+      >
+        {label}
+      </span>
+    </button>
+  );
+}

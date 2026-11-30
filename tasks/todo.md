@@ -1,3 +1,203 @@
+# District page (/app)
+
+Plan written 2026-11-27; owner's go-ahead the same day ("semtlere tıklandığı zaman, semtin kendi sayfası
+olmalı"). Branch `feat/area-page` from `origin/develop`, in this checkout (the preview runs here on `:3001`).
+The prototype only fills the search on a district tap, so the page follows the list page's pattern.
+
+- [x] `SheetRoute` gets `{ name: "area"; district }`; `RouteScreen` draws `AreaSheet`.
+- [x] `area/area-sheet.tsx` + `area/copy.ts`: title + count, the live map framing the district's places
+      (only when one has a location), then the rows nearest first, without the district in each subtitle.
+- [x] `home/nearby-map.tsx` → `map/places-map.tsx` (`PlacesMap`, `locate`, `height`); `recenter` copy to `map/copy.ts`.
+- [x] `placeSubtitle` / `PlaceListRow` / `PlaceRows`: leave the district out on the district page.
+- [x] A district opens its page from home's rail, search results and the library's pills.
+- [x] `area_viewed` (`entry`: home, search, library; `place_count`) in `events.ts` and docs/analytics-plan.md;
+      `place_viewed` gains `entry: area` for rows on the page.
+- [x] Verify in the Instagram simulator (iPhone 16, SE); typecheck, lint, build.
+- [ ] Follow-up: Lexicon entry for `area_viewed` in both Mixpanel projects once it arrives.
+
+**Round 2 (owner, 2026-11-27): iOS 27 navigation, tile grid, pin scale.**
+- [x] Discovery `NavigationStack` (push from the right, covered screen −30% and dimmed, back button,
+      left-edge swipe with projected release, interruptible) and a shared `NavigationBar` with `PageSheet`.
+- [x] `PushRoute` (library, listdetail, area) vs `SheetRoute` in `sheet-state.tsx`; `open()` decides.
+- [x] District places as `PlaceTile`s, two columns (`fill`, `showArea={false}`); row option reverted.
+- [x] `map/pin-scale.ts`: one zoom curve for GL `icon-size`, hit radius (≥ 44 px) and dropping pins.
+- [x] Verified in Chrome (the hidden Browser pane runs no animation frames): push, pop, slow swipe settles
+      back, long swipe pops, My places → list two deep, place sheet recedes the whole stack, pins small at
+      city zoom. Typecheck, eslint, `next build` pass.
+- [ ] Possible next: pin clustering where places sit on top of each other; Android back via history.
+
+**Round 3 (owner, 2026-11-27): Apple Maps district page, glass bar items.**
+- [x] Every bar item is an icon in a glass circle (`GlassButton`, frosted tier off the map): back and close.
+- [x] Pushed screens get iOS 26's floating bar: clear over the content, a surface and inline title once the
+      large title goes under it (`Screen` `topInset` / `useScreenTopInset`).
+- [x] `DetentSheet` back in Discovery (removed in `6267202`): peek (header above the home indicator), half
+      (opens here), full (under the bar); swipe/flick with projected settle; wheel raises a detent, scrolling up
+      from the top lowers one.
+- [x] District page: full-screen map from the top, glass back button over it, places in the half sheet
+      (title `ds-display-2` + count, two-column tiles). Map frames pins between bar and sheet; Mapbox logo
+      rides above the sheet up to half height; the map layer is isolated so its controls stay under the sheet.
+- [x] Verified in Chrome: half → full by drag and by trackpad, full → half from the top, down to peek,
+      tile → place sheet, back pops; My places' floating bar collapses correctly. Typecheck, eslint, build pass.
+
+**Round 4 (owner, 2026-11-27): an interactive sheet.**
+- [x] `DetentSheet` gestures rebuilt as UIKit's: one model for finger, trackpad and wheel; content up raises the
+      sheet then scrolls, content down scrolls to the top then lowers the sheet; rubber band past the ends;
+      settle only on release; flicked content coasts (projection + spring); taps stay taps; drags followed on
+      `window`.
+- [x] District title one step smaller (`ds-title-1`, heavy).
+- [x] Verified in Chrome: a gentle trackpad nudge moves the sheet and settles back; a long one reaches full; one
+      drag from half rises to full and scrolls on; dragging down hands back to the sheet; taps open places.
+- [x] Wheel gestures latch to where they start (window capture listener): the sheet's scroll never reaches the
+      map after the sheet slides away, and a map zoom drifting over the sheet leaves it still. Verified in Chrome.
+- [x] District tiles say more: `PlaceTile variant="area"` puts the price where the neighbourhood was
+      ("Kahve · ₺₺") and the open sign on the photo; price and its spoken label now come from the shared place
+      meta (the place sheet reads them there too).
+- [ ] Mapbox credit under home's neighbourhood rail: owner finds it unnecessary; Mapbox requires text
+      attribution somewhere on the page when the static images carry none — decision pending.
+
+**Round 5 (owner, 2026-11-28/29): smaller pins, review counts, index pages.**
+- [x] Pins a notch smaller up close: the shared curve tops out at 0.8 (`map/pin-scale.ts`), every map follows.
+- [x] Review count beside the rating on the shared tile and card: Discovery `Rating` `count` ("4,5 (487)",
+      compact on tiles: "2,2 B"); spoken label carries the full count; the place sheet uses the same prop.
+- [x] "Semtler" pushes an all-neighbourhoods page (`areas` route, `area/areas-sheet.tsx`): home's map tiles two
+      to a row (`NeighbourhoodTile variant="grid"`), Mapbox credit under them; `area_viewed` gains `entry: areas`.
+- [x] A type pill (home and search) pushes the category's page (`category` route, `category/category-sheet.tsx`):
+      its places as tiles two to a row, nearest first, and Apple Maps-style toggle pills on top — open now, and
+      one neighbourhood at a time. `category_viewed` (`entry`, `category`, `place_count`); `place_viewed` gains
+      `entry: category`. Tiles drop what the page already says (`PlaceTile known="area" | "category"`).
+- [ ] Follow-up: Lexicon entries for `category_viewed` (and `area_viewed`) in both Mixpanel projects.
+
+**Round 6 (owner, 2026-11-29): type sizes by role (apple-design).** Plan approved the same day.
+- [x] Audit: the same role drawn with different tokens (four sheet-title looks, two section-header systems, list
+      rows at 17 and 24, three distance styles), mixed sizes on one line, metadata heavier than its title,
+      borrowed or missing line-heights.
+- [x] Content sections take a title everywhere (`ContentSection` in `shell/sheet-parts.tsx`, moved from home):
+      My places' four sections and the place's "From the video"; forms and fields keep `Section`'s micro label.
+- [x] Discovery: `Rating` bold/semibold, `CategoryPill` semibold, `Button` sizes on tokens with line-heights,
+      `ActionPill` / `SegmentedControl` / `SearchField` / `Dialog` / `Badge` / `MapPin` on their tokens,
+      `GhostInput` md = display-2.
+- [x] Screens: tile meta line one size (distance 15 rounded, not 13 uppercase); row distance and place facts
+      semibold; list rows 20 bold with a 15 caption; profile title 30 heavy; profile rows 20/25; numerals on
+      their own line-heights with tracking; the 88 px total named in `pending-tokens.ts`.
+- [x] Measured after (computed styles, iPhone 16 frame): home, My places, place sheet, filter, profile each
+      draw one style per role; no metadata heavier than its title. Typecheck, eslint, `next build` pass.
+
+**Round 7 (owner, 2026-11-29): filters as chips with a sheet each.** Plan approved the same day.
+- [x] Discovery `BottomSheet`: a content-height sheet over everything (portal, scrim, slide up, drag down from its
+      surface — never from a control — or flick, scrim tap, Escape; focuses `data-autofocus` or its first control,
+      hands focus back). The create sheet now uses it.
+- [x] Discovery `FilterChip`: a `ScopePill` with a chevron; set, it turns cobalt and shows the setting.
+- [x] Category page: chips Semt (several), Şimdi açık (toggles, no sheet), Fiyat (several), Puan (4,0+ / 4,5+),
+      Ziyaret; each shows only when it would narrow something. Sheets apply live, Clear once set, "N mekanı göster"
+      closes. Pure logic in `category/filters.ts`; filter sheet's pill group shared as `ChoicePills`.
+- [x] Verified in the Instagram simulator: chips, multi-select label "Kadıköy +3", clear, scrim, Escape (focus back
+      on the chip), drag to dismiss, combined filters (open now + ₺₺ + 4,5+ → 2), create sheet unchanged.
+      Typecheck, eslint, `next build` pass.
+- [ ] Possible next: the same chips on home's filter and the neighbourhood page; a distance chip.
+
+**Round 8 (owner, 2026-11-29): count, apply from the button, pinned chips, 16px gutter.**
+- [x] Category page: "26 MEKAN" (micro label, as the district and list pages) under the chips, counting what is listed.
+- [x] Filter sheets no longer apply live: the choices are a draft the page owns while the sheet is open; "N mekanı
+      göster" applies it and counts the draft; Clear clears the draft; scrim, drag, Escape and close drop it.
+- [x] ~~Discovery `ScreenPinned`~~ (sticky chips under the bar), replaced the same day by Round 9's docked chips.
+- [x] `--gutter` 24 → 16 in `lib/discovery/tokens/spacing.css` (every `/app` screen; the site uses `--gutter-web`,
+      ops none). The token is generated from Discovery: the same change has to land there, or the next export
+      brings 24 back.
+- [x] Verified in the Instagram simulator: 16px insets, count, chips pinned under the bar with "Yemek" inline,
+      draft not applied behind the sheet (₺₺ → "23 mekanı göster", page still 26), scrim drops it, reopening starts
+      from the applied filters, the button applies (page 23, chip "₺₺"). Typecheck, eslint, `next build` pass.
+
+**Round 9 (owner, 2026-11-29): the large title costs too much height.** "bu larger navigation olayından dolayı
+dikeyde çok yer kaybediyoruz."
+- [x] Discovery `ScreenBar`: a pushed screen titled in its bar from the start (iOS inline title; the bar title is the
+      heading), with controls docked under the title as part of the bar (portal into a slot `NavigationStack` keeps
+      under its `NavigationBar`). The bar takes its surface once content scrolls under it: `NavTitle` gained `under`
+      (bar surface) beside `shown` (title visible) and `inline`.
+- [x] Category page: name in the bar, chips docked under it (no sticky needed); "26 MEKAN" then the grid start
+      right under the bar. Neighbourhoods list: name in the bar. `ScreenPinned` removed.
+- [x] Verified in the Instagram simulator: Yemek and Semtler titled in the bar, tiles start ~60px higher, chips stay
+      while the grid scrolls under the solid bar, a real tap on a chip opens its sheet, back works. `next build` passes.
+- [ ] Open: My places and a list's page still open with a large title.
+- [x] A pushed screen's bar sits right under the browser's chrome: its 20px floor (`SCREEN_TOP`) is gone, only the
+      safe area stays. The back button moved from 30px to 10px from the top, and the category page's grid starts 20px higher.
+
+- [x] Every sheet and My places / a list's page carry their title inline in the bar (`SheetTitle` → `ScreenBar`);
+      Filter's Clear moved beside "N mekanı göster" in the footer; a list's page lost its cover orb (count + rows).
+      Profile and a place keep their own headers (an ID card, a place's name and facts).
+
+## Round 10 — Home is one page: Near you and Your lists are sections (owner, 2026-11-29)
+
+Plan approved: no tabs; search + filter + profile pinned on top; Kaydettiklerin → Yakınında → Listelerin → Türler → Semtler.
+- [x] `SectionHeader` `action`: a control in the count's place, beside the heading (not inside it)
+- [x] Near you: nearest 8 as cards, "Haritada göster" (cobalt `ActionPill`) pushes `nearby`; no position →
+      "Konumumu kullan" only (nearest-first would repeat the newest saves)
+- [x] `map/map-places-screen.tsx`: the area page's map + detent sheet, shared by `AreaSheet` and `NearbySheet`;
+      `PlacesMap` is full-screen only, its locate button in the bar's row across from back
+- [x] Your lists, the design's section: header (chevron + "N liste" → My places), ≤3 stacks, "+N liste daha" →
+      My places, then the design's dashed "New list" tile ("Liste oluştur" → new list); with no lists only the tile
+- [x] Removed: tabs, `TabSearch`, the Nearby/Lists tab bodies, `area/copy.ts`; `place_viewed.entry` gains `nearby`
+- [x] Verified (iPhone 16 + SE): sections in order, no sideways scroll, Liste oluştur → Yeni liste, Haritada göster →
+      map framing every place, back and locate both at 10px, a tile → place. typecheck, eslint, `next build` pass.
+- [ ] No list exists in the test account, so the stacks were not seen on screen
+- [x] `nearby_map_opened {place_count, has_location}` (owner: "Yes, add it"), fired from "Haritada göster" and the
+      header; in `docs/analytics-plan.md`. Seen in the dev console.
+- [ ] Lexicon for `nearby_map_opened` (with `area_viewed`, `category_viewed`) in both projects once it reaches production
+- [x] Owner's follow-ups: "Konumumu kullan" is the dashed tile (shared `DashedTile` in `home-tiles.tsx`, also
+      "Liste oluştur"); "Haritada göster" full width at the section's end; Yakınında header has the chevron and
+      "N mekan" (opens the map); Kaydettiklerin is the newest 6 as a 2 × 3 grid (grid tiles) with a full-width
+      "Hepsini gör" → My places (a two-row shelf came first; owner changed it)
+- [x] Profile left the search row: the blue floating button is Profile now (`shell/profile-fab.tsx`); the Create
+      sheet (`create-sheet.tsx`, its copy) is gone — lists start from "Liste oluştur" and the list picker
+- [x] Son eklenenler order checked against `saved_places.created_at` (Pier Habib 27 Kas 07:23 → … → Kahve Bulvarı
+      26 Kas 21:15): matches. `newestFirst` now compares times (`Date.parse`), not locale-collated strings
+- [x] Tile/card place name 16/20 (design's value; pending `CALLOUT` token); "Haritada göster" lost its icon; the
+      search field has 4px above it so its 3px focus outline is not clipped by the scroll area
+- [x] "Türler" → "Kategoriler" (home section, search group; My places "Kategorilere göre"); en "Categories"
+- [x] Tile names semibold (600)
+- [x] Neighbourhood tiles drawn as the MYD Guides landing map (Claude Design "MYD Guides SEO Stratejisi"): streets-v12
+      toned down (`saturate(.45)`, `PlacePhoto imageFilter`), every place a dark dot where it is (Web Mercator,
+      `frameMap`), the map zoomed to fit the dots above the chip; strays (>3× the median distance) are left out of the
+      frame. Fixed zooms and the centre pin are gone; `Area` carries `points`. (light-v11 tried: too faint at this size;
+      the Static API takes `addlayer` or `setfilter`, not both)
+- [x] "Son eklenenler" header and "Hepsini gör" push `recent`: the category page made generic (`PlaceGridScreen`),
+      newest first, with a new Kategori chip (hidden on a category's own page). `place_viewed.entry` gains `recent`
+- [x] Infinite scroll: `shell/paged-list.tsx` draws long lists 20 at a time and adds 20 when the last 800 px come into
+      view (a band, so a fling cannot skip it); `PlaceGrid` / `PlaceRows` use it — category, recent, area, Near you map
+      list, a list's page. Data stays whole (`api.places.all` pages the API), so counts and filters are exact.
+      Checked: 20 → 40 → 60 → 66 on Son eklenenler
+- [x] "Hepsini gör" is outlined (`ActionPill tone="outline"`: no fill, 2 px grey-300 edge, cobalt label); "Haritada
+      göster" stays the cobalt pill (owner reverted it) and shows only once Near you has a place; the map pages' sheet
+      title (area, Near you) stepped down to title-2 (24 px, heavy)
+- [x] Neighbourhood tiles redone after the owner's reference cards (not the dots version): Mapbox `standard` (the Static
+      API draws it now) at zoom 14 on the places' middle, a 45% white veil, the name large in the middle with a white halo
+      and "N mekan" under it; dots, chip, tone filter and `frameMap` removed
+- [x] A list opens as the grid page (chips, count, 2-col grid) with its description above; Edit (pencil) in the bar
+      opens "Listeyi düzenle" — the new-list form made shared (`lists/list-form.tsx`), `PATCH /lists/:id`
+      (`useUpdateList`). Bars got a trailing slot (`ScreenBar trailing`); `PlainBarButton` draws bar items as a bare
+      glyph on the content edge. The list rows' been-there toggle (`visited-toggle.tsx`) went with the rows
+- [x] Back is a plain chevron (no glass circle); bar chips `size="sm"` (36 px pill in a 44 px target, 15 px label);
+      distance and rating thinner (500 / 600, count 500); scroll edges fade over 32 px on an eased curve
+- [x] "Hepsini gör" and "Haritada göster" back to the cobalt pill (owner), the outline tone removed
+- [x] Bars, sheets and home's pinned search show their soft edge only once content is scrolled under them (one `under`
+      signal from `ScreenScroll`: `onUnder` for hosts, context for `ScreenHeader`); pages show the native scroll indicator
+      (`ds-scroll-hide` off the page scroller; rails keep it). Bar titles 17 semibold (`ds-label`)
+- [x] List form: 20 px title field (`GhostInput size="sm"`), 3-line description (`GhostTextArea`), no cover picker
+      (covers are gone: new lists send none), no focus glow on ghost fields, form a step lower; footers a step higher;
+      section titles bold (700); the list bar button is a 20 px ellipsis
+- [x] Neighbourhood map thumbnails: Mapbox Studio style "Stashh area tiles" (lbapps/cmx1vaxa900yf01r8gqbehzex):
+      Standard with place, POI, transit, road, land/water, building and indoor labels off, 3D off, pedestrian roads on;
+      the Static API renders it label-free (it ignores Standard's settings when sent in a request). No veil.
+      A first classic attempt, "Stashh thumbnails" (lbapps/cmx1va6dk011k01sd69c80drm), is unused in the account
+- [x] Page sheets' corners 24 px (`--r-card`), the covered screen's too; back sits on a glass circle over a map
+      (`useBarOverContent()` in `MapPlacesScreen`), a bare chevron elsewhere
+- [x] Near you checked with a simulated Kadıköy position (geolocation overridden in the pane, no code change):
+      MAC&CHEESE 80 m, Swivel Cafe, Forno Di Roma… nearest first
+
+**Review (2026-11-27).** Checked at `/app/dev/iab`: home rail → Kadıköy, search "kadikoy" → Kadıköy (iPhone SE),
+library pill → Üsküdar; the map frames only the district's pins, a pin and a row both open the place, closing
+uncovers home with its search and scroll intact, Nearby keeps its map and locate button. `area_viewed` shows in
+Mixpanel's debug log. Typecheck, eslint and `next build` pass. Not committed yet.
+
 # Place evidence — transcripts tied to places, tips from every reel
 
 Plan written and approved 2026-11-27 (design: https://claude.ai/artifact/A1NnGuwTNdz66iPaBffAF9). Branch
