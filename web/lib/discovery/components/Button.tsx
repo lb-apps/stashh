@@ -3,10 +3,11 @@
 import * as React from 'react';
 import { TEXT_DANGER_STRONG } from '../pending-tokens';
 
-const SIZES: Record<string, { h: number; px: number; fs: number; r: string; gap: number }> = {
-  sm: { h: 36, px: 14, fs: 15, r: 'var(--r-button)', gap: 6 },
-  md: { h: 48, px: 20, fs: 17, r: 'var(--r-button)', gap: 8 },
-  lg: { h: 58, px: 26, fs: 19, r: 'var(--r-cta)', gap: 10 },
+/** Each size's label is a type token with its own line-height: caption, label, body-lg. */
+const SIZES: Record<string, { h: number; px: number; fs: string; lh: string; r: string; gap: number }> = {
+  sm: { h: 36, px: 14, fs: 'var(--fs-caption)', lh: 'var(--lh-caption)', r: 'var(--r-button)', gap: 6 },
+  md: { h: 48, px: 20, fs: 'var(--fs-label)', lh: 'var(--lh-label)', r: 'var(--r-button)', gap: 8 },
+  lg: { h: 58, px: 26, fs: 'var(--fs-body-lg)', lh: 'var(--lh-body-lg)', r: 'var(--r-cta)', gap: 10 },
 };
 
 type ButtonProps = Omit<React.ComponentPropsWithoutRef<'button'>, 'style'> & {
@@ -43,6 +44,7 @@ function buttonStyle({ variant = 'primary', size = 'md', shape = 'rounded', full
     borderRadius: shape === 'pill' ? 'var(--r-pill)' : s.r,
     fontFamily: 'var(--font-display)',
     fontSize: s.fs,
+    lineHeight: s.lh,
     fontWeight: 'var(--fw-semibold)',
     letterSpacing: 'var(--tr-tight)',
     textDecoration: 'none',

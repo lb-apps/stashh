@@ -5,7 +5,7 @@ import { CategorySticker } from "@/lib/discovery/components/CategorySticker";
 import { Glyph } from "@/lib/discovery/components/Glyph";
 import { MetaDot } from "@/lib/discovery/components/MetaDot";
 import { Rating } from "@/lib/discovery/components/Rating";
-import { TEXT_SECONDARY_STRONG } from "@/lib/discovery/pending-tokens";
+import { CALLOUT, TEXT_SECONDARY_STRONG } from "@/lib/discovery/pending-tokens";
 import type { SavedPlace } from "@/lib/stashh/types";
 import { CATEGORY_GLYPH } from "./category-glyph";
 import type { PlaceMetaView } from "./use-place-meta";
@@ -14,7 +14,7 @@ const ellipsis: React.CSSProperties = { display: "block", overflow: "hidden", te
 
 /**
  * The text under a place's photo on cards and tiles: name, neighbourhood ·
- * category, then rating · distance. Spans only, so it can sit inside a button.
+ * category, then rating (reviews) · distance. Spans only, so it can sit inside a button.
  */
 export function PlaceCaption({ name, meta, style }: { name: string; meta: PlaceMetaView; style?: React.CSSProperties }) {
   return (
@@ -23,9 +23,8 @@ export function PlaceCaption({ name, meta, style }: { name: string; meta: PlaceM
         style={{
           ...ellipsis,
           fontFamily: "var(--font-display)",
-          fontSize: "var(--fs-body)",
-          lineHeight: "var(--lh-label)",
-          fontWeight: "var(--fw-bold)",
+          ...CALLOUT,
+          fontWeight: "var(--fw-semibold)",
           letterSpacing: "var(--tr-tight)",
           color: "var(--text-primary)",
         }}
@@ -48,17 +47,16 @@ export function PlaceCaption({ name, meta, style }: { name: string; meta: PlaceM
       ) : null}
       {meta.rating || meta.distance ? (
         <span style={{ display: "flex", alignItems: "center", gap: "var(--sp-3)", marginTop: "var(--sp-3)" }}>
-          {meta.rating ? <Rating value={meta.rating} label={meta.ratingLabel ?? undefined} /> : null}
+          {meta.rating ? <Rating value={meta.rating} count={meta.reviews ?? undefined} label={meta.ratingLabel ?? undefined} /> : null}
           {meta.rating && meta.distance ? <MetaDot /> : null}
           {meta.distance ? (
             <span
               style={{
-                fontFamily: "var(--font-display)",
-                fontSize: "var(--fs-micro)",
-                lineHeight: "var(--lh-micro)",
-                fontWeight: "var(--fw-heavy)",
-                letterSpacing: "var(--tr-micro)",
-                textTransform: "uppercase",
+                fontFamily: "var(--font-rounded)",
+                fontSize: "var(--fs-caption)",
+                lineHeight: "var(--lh-caption)",
+                fontWeight: "var(--fw-medium)",
+                fontVariantNumeric: "tabular-nums",
                 color: TEXT_SECONDARY_STRONG,
                 whiteSpace: "nowrap",
               }}

@@ -32,6 +32,7 @@ const NUMERAL: React.CSSProperties = {
   fontSize: "var(--fs-display-1)",
   lineHeight: "var(--lh-display-1)",
   fontWeight: "var(--fw-black)",
+  letterSpacing: "var(--tr-display)",
   fontVariantNumeric: "tabular-nums",
   color: "var(--text-primary)",
 };

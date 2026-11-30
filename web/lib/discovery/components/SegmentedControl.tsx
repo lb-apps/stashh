@@ -96,7 +96,8 @@ export function SegmentedControl({ options = [], value, onChange, onWhite = fals
               cursor: 'pointer',
               padding: 0,
               fontFamily: 'var(--font-display)',
-              fontSize: 'var(--fs-body)',
+              fontSize: 'var(--fs-label)',
+              lineHeight: 'var(--lh-label)',
               fontWeight: active ? 'var(--fw-semibold)' : 'var(--fw-medium)',
               letterSpacing: 'var(--tr-tight)',
               // Inactive labels in grey-800: the lighter greys miss 4.5:1 on the bone track.

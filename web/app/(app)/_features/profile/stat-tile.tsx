@@ -30,8 +30,9 @@ export function StatTile({ label, children }: { label: string; children: React.R
           margin: 0,
           fontFamily: "var(--font-rounded)",
           fontSize: "var(--fs-title-1)",
-          lineHeight: 1,
+          lineHeight: "var(--lh-title-1)",
           fontWeight: "var(--fw-black)",
+          letterSpacing: "var(--tr-title)",
           fontVariantNumeric: "tabular-nums",
           color: "var(--text-primary)",
         }}

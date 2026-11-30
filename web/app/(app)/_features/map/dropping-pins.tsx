@@ -9,6 +9,7 @@ import { MapPin } from "@/lib/discovery/components/MapPin";
 import { motionToken } from "@/lib/discovery/token-values";
 import type { SavedPlace } from "@/lib/stashh/types";
 import { CATEGORY_GLYPH } from "../places/category-glyph";
+import { pinScaleAt } from "./pin-scale";
 
 /**
  * The celebration: freshly saved places fall onto the map one after another
@@ -40,12 +41,14 @@ export function DroppingPins({ map, places, onLanded }: { map: MapboxMap; places
   const fall = motionToken("--dur-sheet", "--ease-spring");
   const fade = motionToken("--dur", "--ease-out");
   const stagger = motionToken("--dur-instant", "--ease-out").duration;
+  // Land at the size the GL pin they hand over to is drawn at, so nothing jumps.
+  const size = pinScaleAt(map.getZoom());
 
   return hosts.map(({ place, element }, i) =>
     createPortal(
       <motion.div
-        initial={{ y: "-320%", scale: 0.6, opacity: 0 }}
-        animate={{ y: 0, scale: 1, opacity: 1 }}
+        initial={{ y: "-320%", scale: 0.6 * size, opacity: 0 }}
+        animate={{ y: 0, scale: size, opacity: 1 }}
         transition={{ ...fall, delay: i * stagger, opacity: { ...fade, delay: i * stagger } }}
         onAnimationComplete={() => {
           landed.current += 1;

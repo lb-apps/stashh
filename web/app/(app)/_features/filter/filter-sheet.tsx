@@ -3,7 +3,6 @@
 import * as React from "react";
 import { Button } from "@/lib/discovery/components/Button";
 import { ScreenFooter } from "@/lib/discovery/components/Screen";
-import { ScopePill } from "@/lib/discovery/components/ScopePill";
 import { SegmentedControl } from "@/lib/discovery/components/SegmentedControl";
 import { useCopy, useIntlLocale, useT } from "@/lib/i18n/provider";
 import { useLocation, usePosition } from "@/lib/platform/location";
@@ -11,7 +10,7 @@ import { formatCount, formatDistance } from "@/lib/stashh/format";
 import { useLists, usePlaces } from "@/lib/stashh/queries";
 import { countBy, isFiltered, NO_FILTERS, type DistanceFilter, type PlaceFilters, type VisitFilter } from "@/lib/stashh/selectors";
 import type { CategoryGroup } from "@/lib/stashh/types";
-import { QuietNote, SectionLabel, SheetBody, SheetTitle } from "../shell/sheet-parts";
+import { ChoicePills, QuietNote, SectionLabel, SheetBody, SheetTitle } from "../shell/sheet-parts";
 import { useCloseScreen, useSheetNav } from "../shell/sheet-state";
 import { useVisiblePlaces } from "../shell/use-visible-places";
 import { filterCopy } from "./copy";
@@ -47,33 +46,24 @@ export function FilterSheet() {
 
   return (
     <>
-      <SheetTitle
-        title={copy.title}
-        trailing={
-          isFiltered(filters) ? (
-            <Button variant="ghost" onClick={() => setFilters(NO_FILTERS)}>
-              {copy.clear}
-            </Button>
-          ) : null
-        }
-      />
+      <SheetTitle title={copy.title} />
 
       <SheetBody gap="var(--sp-9)">
         {lists.length ? (
           <FilterGroup heading={copy.list}>
-            <Chips
+            <ChoicePills
               options={[{ value: "all", label: copy.allLists }, ...lists.map((l) => ({ value: l.id, label: l.title }))]}
-              value={filters.listId}
-              onChange={(listId) => set({ listId })}
+              isOn={(listId) => listId === filters.listId}
+              onPick={(listId) => set({ listId })}
             />
           </FilterGroup>
         ) : null}
 
         <FilterGroup heading={copy.category}>
-          <Chips
+          <ChoicePills
             options={[{ value: "all" as const, label: copy.everything }, ...categories.map(({ key }) => ({ value: key, label: t.categories[key] }))]}
-            value={filters.category}
-            onChange={(category) => set({ category })}
+            isOn={(category) => category === filters.category}
+            onPick={(category) => set({ category })}
           />
         </FilterGroup>
 
@@ -103,10 +93,26 @@ export function FilterSheet() {
         </FilterGroup>
       </SheetBody>
 
+      {/* Clear sits beside the button that shows what is left, under the thumb. */}
       <ScreenFooter>
-        <Button variant="primary" size="lg" shape="pill" fullWidth disabled={visible === 0} onClick={() => close()}>
-          {visible === 0 ? copy.nothingMatches : copy.show(formatCount(visible, locale), visible)}
-        </Button>
+        <div style={{ display: "flex", alignItems: "center", gap: "var(--sp-6)" }}>
+          {isFiltered(filters) ? (
+            <Button variant="ghost" size="lg" onClick={() => setFilters(NO_FILTERS)}>
+              {copy.clear}
+            </Button>
+          ) : null}
+          <Button
+            variant="primary"
+            size="lg"
+            shape="pill"
+            fullWidth
+            disabled={visible === 0}
+            onClick={() => close()}
+            style={{ flex: "1 1 auto", minWidth: 0 }}
+          >
+            {visible === 0 ? copy.nothingMatches : copy.show(formatCount(visible, locale), visible)}
+          </Button>
+        </div>
       </ScreenFooter>
     </>
   );
@@ -122,18 +128,5 @@ function FilterGroup({ heading, children }: { heading: string; children: React.R
         {children}
       </div>
     </section>
-  );
-}
-
-/** One-of-many choice as wrapping pills; the chosen one is glossy cobalt. */
-function Chips<V extends string>({ options, value, onChange }: { options: Array<{ value: V; label: string }>; value: V; onChange: (value: V) => void }) {
-  return (
-    <div style={{ display: "flex", flexWrap: "wrap", gap: "var(--sp-5)" }}>
-      {options.map((o) => (
-        <ScopePill key={o.value} active={o.value === value} onClick={() => onChange(o.value)}>
-          {o.label}
-        </ScopePill>
-      ))}
-    </div>
   );
 }

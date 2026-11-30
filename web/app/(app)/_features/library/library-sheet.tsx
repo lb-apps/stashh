@@ -4,21 +4,21 @@ import * as React from "react";
 import { track } from "@/lib/analytics/analytics";
 import { CategoryOrb } from "@/lib/discovery/components/CategoryOrb";
 import { Glyph } from "@/lib/discovery/components/Glyph";
-import { TEXT_SECONDARY_STRONG, TITLE_3 } from "@/lib/discovery/pending-tokens";
+import { NUMERAL_HERO, TEXT_SECONDARY_STRONG, TITLE_3 } from "@/lib/discovery/pending-tokens";
+import { BUTTON_RESET, usePressable } from "@/lib/discovery/use-pressable";
 import { useCopy, useIntlLocale, useT } from "@/lib/i18n/provider";
 import { formatCount } from "@/lib/stashh/format";
 import { useLists, usePlaces } from "@/lib/stashh/queries";
 import { countBy, newestFirst } from "@/lib/stashh/selectors";
 import type { CategoryGroup, SavedPlace } from "@/lib/stashh/types";
+import { useOpenArea } from "../area/use-open-area";
 import { CATEGORY_GLYPH } from "../places/category-glyph";
-import { PlaceRows, Section, SheetBody, SheetTitle } from "../shell/sheet-parts";
+import { ContentSection, PlaceRows, SheetBody, SheetTitle } from "../shell/sheet-parts";
 import { useSheetNav } from "../shell/sheet-state";
 import { libraryCopy } from "./copy";
 import { EmptyLibrary } from "./empty-library";
 import { LibraryListRow } from "./list-row";
 
-/** The scoreboard numerals: the total, and the two figures beside it. No type token is this large yet. */
-const TOTAL_NUMERAL = { fontSize: "88px", lineHeight: "78px" } as const;
 /** Category tile orb and glyph, in px. */
 const TILE_ORB = 44;
 const TILE_ORB_GLYPH = 20;
@@ -60,6 +60,7 @@ function Library({ places }: { places: SavedPlace[] }) {
   const copy = useCopy(libraryCopy);
   const locale = useIntlLocale();
   const { open } = useSheetNav();
+  const openArea = useOpenArea("library");
   const lists = useLists().data ?? [];
   const hoods = countBy(places, (p) => p.district);
   const categories = countBy<CategoryGroup>(places, (p) => p.category_group);
@@ -81,7 +82,7 @@ function Library({ places }: { places: SavedPlace[] }) {
       />
 
       {lists.length ? (
-        <Section label={copy.yourLists}>
+        <ContentSection as="h3" title={copy.yourLists}>
           <div style={{ display: "flex", flexDirection: "column", gap: "var(--sp-6)" }}>
             {lists.map((list) => (
               <LibraryListRow
@@ -95,30 +96,30 @@ function Library({ places }: { places: SavedPlace[] }) {
               />
             ))}
           </div>
-        </Section>
+        </ContentSection>
       ) : null}
 
       {hoods.length ? (
-        <Section label={copy.byNeighbourhood}>
+        <ContentSection as="h3" title={copy.byNeighbourhood}>
           <div style={{ display: "flex", flexWrap: "wrap", gap: "var(--sp-5)" }}>
             {hoods.map(({ key, count }) => (
-              <CountPill key={key} name={key} count={n(count)} />
+              <CountPill key={key} name={key} count={n(count)} onOpen={() => openArea(key, count)} />
             ))}
           </div>
-        </Section>
+        </ContentSection>
       ) : null}
 
-      <Section label={copy.byCategory}>
+      <ContentSection as="h3" title={copy.byCategory}>
         <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: "var(--sp-6)" }}>
           {categories.map(({ key, count }) => (
             <CountTile key={key} category={key} name={t.categories[key]} count={n(count)} />
           ))}
         </div>
-      </Section>
+      </ContentSection>
 
-      <Section label={copy.recentlySaved}>
+      <ContentSection as="h3" title={copy.recentlySaved}>
         <PlaceRows places={recent} onOpen={openPlace} />
-      </Section>
+      </ContentSection>
     </SheetBody>
   );
 }
@@ -135,13 +136,13 @@ function Totals({ total, side }: { total: Figure; side: Figure[] }) {
   return (
     <div style={{ display: "flex", alignItems: "flex-end", gap: "var(--sp-8)" }}>
       <div>
-        <span style={{ ...numeral, ...TOTAL_NUMERAL, display: "block", letterSpacing: "var(--tr-display)" }}>{total.value}</span>
+        <span style={{ ...numeral, ...NUMERAL_HERO, display: "block", letterSpacing: "var(--tr-display)" }}>{total.value}</span>
         <span style={{ display: "block", marginTop: "var(--sp-3)" }}>{label(total.label)}</span>
       </div>
       <div style={{ display: "flex", flexDirection: "column", gap: "var(--sp-6)", paddingBottom: "var(--sp-3)" }}>
         {side.map((figure) => (
           <div key={figure.label}>
-            <span style={{ ...numeral, display: "block", fontSize: "var(--fs-title-1)", lineHeight: "var(--lh-title-2)" }}>{figure.value}</span>
+            <span style={{ ...numeral, display: "block", fontSize: "var(--fs-title-1)", lineHeight: "var(--lh-title-1)", letterSpacing: "var(--tr-title)" }}>{figure.value}</span>
             {label(figure.label)}
           </div>
         ))}
@@ -150,11 +151,16 @@ function Totals({ total, side }: { total: Figure; side: Figure[] }) {
   );
 }
 
-/** A neighbourhood and how many places are saved in it. */
-function CountPill({ name, count }: { name: string; count: string }) {
+/** A neighbourhood and how many places are saved in it; opens its page. */
+function CountPill({ name, count, onOpen }: { name: string; count: string; onOpen: () => void }) {
+  const press = usePressable<HTMLButtonElement>();
   return (
-    <span
+    <button
+      type="button"
+      onClick={onOpen}
+      {...press.handlers}
       style={{
+        ...BUTTON_RESET,
         display: "inline-flex",
         alignItems: "center",
         gap: "var(--sp-4)",
@@ -162,13 +168,14 @@ function CountPill({ name, count }: { name: string; count: string }) {
         padding: "0 var(--sp-7)",
         borderRadius: "var(--r-pill)",
         background: "var(--surface-sunken)",
+        ...press.style,
       }}
     >
       <span className="ds-label" style={{ color: "var(--text-primary)" }}>
         {name}
       </span>
-      <span style={{ ...numeral, fontSize: "var(--fs-caption)", lineHeight: "var(--lh-caption)", color: "var(--cobalt-500)" }}>{count}</span>
-    </span>
+      <span style={{ ...numeral, fontSize: "var(--fs-caption)", lineHeight: "var(--lh-caption)", fontWeight: "var(--fw-semibold)", color: "var(--cobalt-500)" }}>{count}</span>
+    </button>
   );
 }
 

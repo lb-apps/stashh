@@ -2,7 +2,6 @@ import { request, requestAll } from "./api";
 import type {
   AddPlacesResult,
   BillingStatus,
-  CategoryGroup,
   ListSummary,
   Me,
   PremiumPeriod,
@@ -42,8 +41,11 @@ export const api = {
     /** GET /lists */
     all: () => request<ListSummary[]>("GET", "/lists"),
     /** POST /lists */
-    create: (body: { title: string; description: string | null; cover_category: CategoryGroup; place_ids: string[] }) =>
+    create: (body: { title: string; description: string | null; place_ids: string[] }) =>
       request<ListSummary>("POST", "/lists", { body }),
+    /** PATCH /lists/:id */
+    update: (listId: string, body: { title: string; description: string | null }) =>
+      request<ListSummary>("PATCH", `/lists/${listId}`, { body }),
     /** POST /lists/:id/places */
     addPlace: (listId: string, placeId: string) => request<unknown>("POST", `/lists/${listId}/places`, { body: { place_id: placeId } }),
   },

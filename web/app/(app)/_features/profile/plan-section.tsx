@@ -63,9 +63,7 @@ function PlanCard({ billing }: { billing: BillingStatus }) {
     <div style={{ display: "flex", flexDirection: "column", gap: "var(--sp-7)", padding: "var(--sp-8)", borderRadius: "var(--r-card-lg)", background: "var(--surface-sunken)" }}>
       <div style={{ display: "flex", alignItems: "center", gap: "var(--sp-7)", minHeight: "var(--hit-min)" }}>
         <div style={{ flex: 1, minWidth: 0 }}>
-          <div className="ds-headline" style={{ fontSize: "var(--fs-body-lg)" }}>
-            {c.planName[billing.plan]}
-          </div>
+          <div className="ds-headline">{c.planName[billing.plan]}</div>
           {premium && billing.plan_expires_at ? (
             <div className="ds-caption" style={{ color: TEXT_SECONDARY_STRONG }}>
               {c.until(formatDay(billing.plan_expires_at, locale))}
@@ -116,7 +114,7 @@ function TaskRow({ task, credits }: { task: BillingTask; credits: number }) {
       <span style={{ flex: "0 0 auto", color: "var(--grey-800)" }}>
         <Glyph icon={TASK_GLYPH[task]} />
       </span>
-      <span className="ds-headline" style={{ flex: 1, minWidth: 0, fontSize: "var(--fs-body-lg)" }}>
+      <span className="ds-headline" style={{ flex: 1, minWidth: 0 }}>
         {c.tasks[task]}
       </span>
       <Badge tone="cobaltSoft">{c.taskCredits(credits)}</Badge>

@@ -40,7 +40,7 @@ export function SectionHeader({ title, meta, as: Heading = 'h2', onClick, style,
           style={{
             fontFamily: 'var(--font-display)',
             ...TITLE_3,
-            fontWeight: 'var(--fw-heavy)',
+            fontWeight: 'var(--fw-bold)',
             letterSpacing: 'var(--tr-title)',
             color: 'var(--text-primary)',
             overflow: 'hidden',

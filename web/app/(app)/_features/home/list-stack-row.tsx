@@ -156,6 +156,7 @@ export function MoreListsRow({ count, label, onOpen }: { count: string; label: s
               background: "var(--grey-300)",
               fontFamily: "var(--font-rounded)",
               fontSize: "var(--fs-caption)",
+              lineHeight: "var(--lh-caption)",
               fontWeight: "var(--fw-black)",
               fontVariantNumeric: "tabular-nums",
               color: "var(--text-primary)",

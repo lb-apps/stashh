@@ -9,22 +9,20 @@ import { formatCount } from "@/lib/stashh/format";
 import { useLists } from "@/lib/stashh/queries";
 import { applyFilters, areasBy, countBy, foldForSearch, searchPlaces, sortNearYou } from "@/lib/stashh/selectors";
 import type { CategoryGroup, SavedPlace } from "@/lib/stashh/types";
-import { SheetBody } from "../shell/sheet-parts";
+import { useOpenArea } from "../area/use-open-area";
+import { useOpenCategory } from "../category/use-open-category";
+import { ContentSection, SheetBody } from "../shell/sheet-parts";
 import { useSheetNav } from "../shell/sheet-state";
 import { homeCopy } from "./copy";
 import { AreaRail, PlaceCardRail, TypeRows } from "./home-rails";
-import { HomeSection } from "./home-section";
 import { SavedListRow, useOpenList } from "./list-stack-row";
-
-/** A city fits its tile at this zoom; neighbourhoods keep the map's closer default. */
-const CITY_ZOOM = 10;
 
 /**
  * Search across everything on home, grouped by what matched — places, lists,
  * types, neighbourhoods, cities — each group only when it has a hit, and drawn
  * with the same rails as home's sections. Case and accents are folded
- * ("kadikoy" finds Kadıköy). Tapping a type, neighbourhood or city narrows the
- * search to its places.
+ * ("kadikoy" finds Kadıköy). Tapping a neighbourhood opens its page; a type or
+ * a city narrows the search to its places.
  */
 export function SearchResults({ all, query, onSearch }: { all: SavedPlace[]; query: string; onSearch: (query: string) => void }) {
   const t = useT();
@@ -34,6 +32,8 @@ export function SearchResults({ all, query, onSearch }: { all: SavedPlace[]; que
   const { state, open } = useSheetNav();
   const lists = useLists().data;
   const openList = useOpenList();
+  const openArea = useOpenArea("search");
+  const openCategory = useOpenCategory("search");
 
   const groups = React.useMemo(() => {
     const q = foldForSearch(query.trim());
@@ -71,37 +71,37 @@ export function SearchResults({ all, query, onSearch }: { all: SavedPlace[]; que
     <SheetBody>
       <div style={{ display: "flex", flexDirection: "column", gap: "var(--sp-11)" }}>
         {groups.places.length ? (
-          <HomeSection title={copy.groups.places} meta={copy.spots(n(groups.places.length), groups.places.length)}>
+          <ContentSection title={copy.groups.places} meta={copy.spots(n(groups.places.length), groups.places.length)}>
             <PlaceCardRail places={groups.places} onOpen={openPlace} />
-          </HomeSection>
+          </ContentSection>
         ) : null}
 
         {groups.lists.length ? (
-          <HomeSection title={copy.groups.lists} meta={copy.lists(n(groups.lists.length), groups.lists.length)}>
+          <ContentSection title={copy.groups.lists} meta={copy.lists(n(groups.lists.length), groups.lists.length)}>
             <div style={{ display: "flex", flexDirection: "column", gap: "var(--sp-7)" }}>
               {groups.lists.map((list) => (
                 <SavedListRow key={list.id} list={list} all={all} onOpen={openList} />
               ))}
             </div>
-          </HomeSection>
+          </ContentSection>
         ) : null}
 
         {groups.types.length ? (
-          <HomeSection title={copy.groups.types}>
-            <TypeRows types={groups.types} onPick={(type) => onSearch(t.categories[type])} />
-          </HomeSection>
+          <ContentSection title={copy.groups.types}>
+            <TypeRows types={groups.types} onPick={openCategory} />
+          </ContentSection>
         ) : null}
 
         {groups.areas.length ? (
-          <HomeSection title={copy.groups.areas} meta={copy.areas(n(groups.areas.length), groups.areas.length)}>
-            <AreaRail areas={groups.areas} onOpen={(area) => onSearch(area.name)} credit={!groups.cities.length} />
-          </HomeSection>
+          <ContentSection title={copy.groups.areas} meta={copy.areas(n(groups.areas.length), groups.areas.length)}>
+            <AreaRail areas={groups.areas} onOpen={(area) => openArea(area.name, area.count)} credit={!groups.cities.length} />
+          </ContentSection>
         ) : null}
 
         {groups.cities.length ? (
-          <HomeSection title={copy.groups.cities} meta={copy.cities(n(groups.cities.length), groups.cities.length)}>
-            <AreaRail areas={groups.cities} zoom={CITY_ZOOM} onOpen={(area) => onSearch(area.name)} />
-          </HomeSection>
+          <ContentSection title={copy.groups.cities} meta={copy.cities(n(groups.cities.length), groups.cities.length)}>
+            <AreaRail areas={groups.cities} onOpen={(area) => onSearch(area.name)} />
+          </ContentSection>
         ) : null}
       </div>
     </SheetBody>

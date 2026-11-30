@@ -315,3 +315,74 @@ breakage is printed — with the value in it.
 **How to apply:** read a single key with `grep '^KEY=' file | cut -d= -f2-` into a variable and pass it
 on; never source a whole env file. Generate secrets without spaces (`openssl rand -hex 32`). Print only
 lengths, prefixes or status codes.
+
+## 2026-11-26 — "Haftalık" means one weekly-average distribution, not a table of weeks
+
+**Correction:** "bana haftaları yazma, haftalık şeklinde istiyorum … tüm zamanlar."
+
+**How to apply:** When the owner asks how often people use the product "haftalık" (or "günlük"),
+compute each user's own all-time average per week (analyses and active days, from signup to today,
+a user younger than a week counted as one week) and show one distribution across all users with
+the zero bucket included. Do not break it down by calendar weeks unless asked; say how many recent
+sign-ups sit in each bucket, since the one-week floor pushes them upward.
+
+## 2026-11-27 — Web navigation is iOS 27's: a step down the hierarchy pushes
+
+**Correction:** "navigasyon sistemini Apple iOS 27 ile bire bir aynı yapalım demiştik, sende push
+navigasyon yok sanırım. Listeye tıklandığı zaman push etmeli o sayfaya."
+
+**What happened:** I built the district page as one more page sheet, like every other screen on
+`/app`, without asking whether it was a drill-down or a task.
+
+**How to apply:** Before adding a screen to `/app`, decide its kind the way UIKit/SwiftUI does: a
+step down the hierarchy (My places, a list, a neighbourhood) is a `PushRoute` on the page's
+`NavigationStack` (slides in from the right, back button, edge swipe); a self-contained task (a place,
+filter, profile, premium, new list, list picker) is a `SheetRoute` presented as a `PageSheet`. The
+route's kind lives in `shell/sheet-state.tsx`; call sites only `open()`. Check motion in a browser
+that runs animation frames: the app's hidden Browser pane runs none.
+
+## 2026-11-27 — A sheet follows the gesture; it never moves on its own
+
+**Correction:** "içinde kaydırmaya başladığım an kendisi yükselmeye başlıyor veya alçalıyor, halbuki
+apple'daki gibi interaktif olmalı … gerekli olduğu zamanlarda yükselmeli ve alçalmalı."
+
+**What happened:** The first `DetentSheet` turned any wheel stroke into an animated jump to the next detent,
+and a mouse drag that left the sheet was lost.
+
+**How to apply:** A sheet over content is UIKit's: a scroll raises the sheet under the finger or trackpad
+until `full`, and the same gesture then scrolls the content; down, the content returns to its top first and
+only then the sheet follows. Settle only on release (finger: projected velocity; trackpad: by position,
+because its momentum already arrived as wheel events). Follow a pointer gesture on `window` from press to
+release, keep a slop so taps stay taps, and test with incremental moves, not one jump. Latch a wheel gesture
+to where it started (a window capture listener, ~140 ms idle ends it): a sheet that moves out from under the
+cursor must not hand the rest of its scroll to the map, and a map gesture drifting over the sheet stays the
+map's.
+
+## 2026-11-29 — Type is chosen by role, not by the nearest token
+
+**Correction:** "genel olarak sitedeki yazı size'larında dengesizlikler var gibi /apple-design ile çöz hepsini"
+
+**What happened:** Every screen used Discovery tokens, yet the same role was drawn with different ones: four
+sheet-title looks, home's 22 heavy section title beside My places' 13 uppercase label, list rows at 17 and 24,
+a 13 uppercase distance next to a 15 rounded rating, ratings at black weight under bold titles, line-heights
+borrowed from other sizes or missing.
+
+**How to apply:** Before styling text on `/app`, find its role and copy the existing one (`tasks/todo.md`,
+District page, Round 6):
+- A section of content takes a title (`ContentSection`); a form's group or a field takes a micro label (`Section`).
+- A title carries the weight; metadata is never heavier than the title it sits under (rating bold, counts,
+  distance and price semibold, all 15 rounded on one line).
+- Every `--fs-*` goes with its own `--lh-*`; tracking follows size (display ≥ 34, title 22–30, tight below).
+- Measure computed styles per screen before calling type work done, not just the source.
+
+## 2026-11-29 — A sheet with a "Show N" button applies from that button
+
+**Correction:** "chiplere tıklandığında açılan sheet'de seçim yapılınca otomatik apply etme filtreyi, sheet'deki cta ile yap."
+
+**What happened:** The category page's filter sheets applied every choice live to the page behind, while their
+primary button only closed the sheet — two ways to commit one decision, and a dismissed sheet still kept its changes.
+
+**How to apply:** A sheet with a primary action button commits only through that button. Its choices are a draft
+(held by the page, seeded from the applied state each time the sheet opens); the button counts and applies the
+draft; Clear clears the draft; scrim, drag, Escape and close drop it. Live apply belongs only where there is no
+commit button at all.

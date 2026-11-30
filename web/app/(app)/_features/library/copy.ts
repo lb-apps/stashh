@@ -21,7 +21,7 @@ export const libraryCopy = {
     neighbourhoods: "Semt",
     yourLists: "Listelerin",
     byNeighbourhood: "Semtlere göre",
-    byCategory: "Türlere göre",
+    byCategory: "Kategorilere göre",
     recentlySaved: "Son kaydedilenler",
     places: (n: string) => `${n} mekan`,
     emptyHeadline: "Henüz bir şey kaydetmedin",

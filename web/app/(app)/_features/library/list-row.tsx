@@ -51,16 +51,16 @@ export function LibraryListRow({ list, meta, onOpen }: { list: ListSummary; meta
           style={{
             ...ellipsis,
             fontFamily: "var(--font-display)",
-            fontSize: "var(--fs-title-2)",
-            lineHeight: "var(--lh-title-2)",
-            fontWeight: "var(--fw-semibold)",
-            letterSpacing: "var(--tr-title)",
+            fontSize: "var(--fs-headline)",
+            lineHeight: "var(--lh-headline)",
+            fontWeight: "var(--fw-bold)",
+            letterSpacing: "var(--tr-tight)",
             color: "var(--text-primary)",
           }}
         >
           {list.title}
         </span>
-        <span className="ds-micro" style={{ ...ellipsis, color: TEXT_SECONDARY_STRONG }}>
+        <span className="ds-caption" style={{ ...ellipsis, color: TEXT_SECONDARY_STRONG }}>
           {meta}
         </span>
       </span>

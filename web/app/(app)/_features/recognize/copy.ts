@@ -17,10 +17,10 @@ export const recognizeCopy = {
       namePlaceholder: "Sunday brunch",
       description: "Description",
       optional: "Optional",
-      cover: "Cover",
       createAndSave: "Create and save",
       create: "Create list",
     },
+    editList: { title: "Edit list", save: "Save" },
   },
   tr: {
     picker: {
@@ -37,9 +37,9 @@ export const recognizeCopy = {
       namePlaceholder: "Pazar kahvaltısı",
       description: "Açıklama",
       optional: "İsteğe bağlı",
-      cover: "Kapak",
       createAndSave: "Oluştur ve kaydet",
       create: "Listeyi oluştur",
     },
+    editList: { title: "Listeyi düzenle", save: "Kaydet" },
   },
 };
