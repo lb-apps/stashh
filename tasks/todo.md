@@ -484,8 +484,11 @@ review passes first time):
 
 **Built 2026-12-04 (branch `feat/paddle-live`).**
 - `/terms` and `/refund` (MDX on `legal-page.tsx`), drafted by content-writer (GPT-6.1 Sol), reviewed,
-  repeated lines cut. Refund: every Premium payment, first or renewal, fully refundable for 14 days,
-  no reason needed — **owner to confirm this policy**. The Terms name "Little Big Apps"; the legal name
+  repeated lines cut. Refund, owner's call 2026-12-04 ("iade olayı yok, … istedikleri zaman iptal
+  edebilir"; "free trial da yok"): no refunds, cancel any time, Premium runs to the end of the paid
+  period; refunds the law requires are Paddle's (its refund policy gives EU/UK/TR consumers 14 days on a
+  first subscription payment unless they waived it, and lets Paddle refund at its discretion within 14 days).
+  No trial anywhere. The Terms name "Little Big Apps"; the legal name
   (O3) goes in before the domain is submitted.
 - `/privacy` (date now 4 Aralık 2026) and `/data-deletion`: Paddle as merchant of record and independent
   controller, RevenueCat for subscription status, retention, and "sil does not cancel a subscription".
