@@ -6,7 +6,7 @@ Production is two services and a tunnel, run as containers from the root [`compo
 |---|---|---|---|
 | `backend` | built from [`backend/Dockerfile`](../backend/Dockerfile) | 3000 | API and recognition worker in one process (`node dist/start.js`) |
 | `instagram` | built from [`instagram/Dockerfile`](../instagram/Dockerfile) | 3002 | Instagram DM channel (Node 24 runs the TypeScript as it is) |
-| `tunnel` | `cloudflare/cloudflared` | — | Cloudflare tunnel connector (`stashh-prod`), routed by `deploy/tunnel/config.yml`: `https://instagram.stashh.me` → `instagram:3002` (Meta's webhook), `https://api.stashh.me` → `backend:3000` (the web app; of `/internal` only the sign-in-link redeem is public) |
+| `tunnel` | `cloudflare/cloudflared` | — | Cloudflare tunnel connector (`stashh-prod`), routed by `deploy/tunnel/config.yml`: `https://instagram.stashh.me` → `instagram:3002` (Meta's webhook), `https://api.stashh.me` → `backend:3000` (the web app; of `/internal` only what stashh.me's server calls is public: the sign-in-link redeem and `billing/plans`) |
 
 Meta's Instagram callback goes through the hooks relay (`hooks.stashh.me`, a Cloudflare Worker in
 `workers/hooks/`, deployed by Cloudflare Workers Builds from `develop`), which forwards each sender to `instagram.stashh.me` or to

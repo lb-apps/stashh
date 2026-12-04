@@ -479,8 +479,10 @@ review passes first time):
       rebuilt in Discovery components; copy through content-writer.
 - [x] C4. Footer on `/` and `legal-page.tsx`: Privacy, Terms, Refund, Data deletion; the Premium sheet links
       Terms and Refund under the buy button.
-- [ ] C5. `npm run build && npm run typecheck`; pages checked in Chrome; release PR develop → master so the
+- [x] C5. `npm run build && npm run typecheck`; pages checked in Chrome; release PR develop → master so the
       pages are live before the domain is submitted.
+      Released 2026-12-04 (#66 → #67). `/pricing` showed no allowances in production: the `stashh-prod`
+      tunnel answers 404 for `/internal` except the redeem route, so `billing/plans` was added to that rule.
 
 **Built 2026-12-04 (branch `feat/paddle-live`).**
 - `/terms` and `/refund` (MDX on `legal-page.tsx`), drafted by content-writer (GPT-6.1 Sol), reviewed,

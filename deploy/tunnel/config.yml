@@ -9,11 +9,12 @@ ingress:
   # ig-dev.stashh.me belongs to the dev Mac's stashh-dev tunnel (docs/webhook-relay.md).
 
   # The public API the web app (stashh.me/app) calls from the browser.
-  # Of the internal API, only redeeming a DM sign-in link is reachable from the internet
-  # (stashh.me's server calls it, with its own service token). Everything else under
-  # /internal stays on the host, as does the development-only /dev.
+  # Of the internal API, only what stashh.me's server calls is reachable from the internet, each
+  # still behind the service token: redeeming a DM sign-in link, and each plan's daily allowance
+  # for the pricing page. Everything else under /internal stays on the host, as does the
+  # development-only /dev.
   - hostname: api.stashh.me
-    path: ^/internal/v1/sign-in-links/redeem$
+    path: ^/internal/v1/(sign-in-links/redeem|billing/plans)$
     service: http://backend:3000
   - hostname: api.stashh.me
     path: ^/(internal|dev)(/|$)
