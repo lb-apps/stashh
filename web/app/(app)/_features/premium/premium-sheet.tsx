@@ -184,7 +184,28 @@ function PaidOffer() {
       <p className="ds-caption" style={{ margin: 0, textAlign: "center", color: TEXT_SECONDARY_STRONG }}>
         {c.renews[period]}
       </p>
+      <LegalLinks />
     </div>
+  );
+}
+
+/** The terms and the refund policy, beside the button that takes the money. They open on the site, in a new tab. */
+function LegalLinks() {
+  const c = useCopy(premiumCopy);
+  return (
+    <p className="ds-caption" style={{ display: "flex", justifyContent: "center", gap: "var(--sp-6)", margin: "calc(var(--sp-4) * -1) 0 0", color: TEXT_SECONDARY_STRONG }}>
+      {(["terms", "refund"] as const).map((page) => (
+        <a
+          key={page}
+          href={`/${page}`}
+          target="_blank"
+          rel="noopener"
+          style={{ display: "inline-flex", alignItems: "center", minHeight: 44, color: "inherit", textDecoration: "underline", textUnderlineOffset: 4 }}
+        >
+          {c.legal[page]}
+        </a>
+      ))}
+    </p>
   );
 }
 

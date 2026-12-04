@@ -439,13 +439,95 @@ duplicate or late event just syncs again. (Changed from the first plan, which st
       production before then).
 - [ ] `mock_purchases` off; `mock` plans reset.
 
-## Phase 3 — Paddle live
+## Phase 3 — Paddle live (real membership)
 
-- [ ] Owner: Paddle live account as a şahıs şirketi (identity check, a few days); domain review of stashh.me.
-- [ ] Web: Terms of Service and Refund Policy pages (with the sole proprietorship's legal name), linked from
-      the footer and `legal-page.tsx`; the privacy policy adds Paddle and RevenueCat. Drafted with
-      content-writer, checked by the owner.
-- [ ] Owner: mali müşavir on invoicing Paddle and foreign-currency income.
+Owner asked 2026-12-04: "artık para alabilir hale gelmeliyiz, yani gerçek üyelik".
+
+**State found 2026-12-04.** Phase 2 code is on `master` and live: `home-server` has all four `REVENUECAT_*`
+values, `REVENUECAT_ENVIRONMENTS=sandbox,production`. Vercel has no `NEXT_PUBLIC_REVENUECAT_API_KEY` in any
+environment, so stashh.me shows the fake door. The Chrome profile Claude drives is not signed in to live
+Paddle (vendors.paddle.com → sign-in). The landing page has no pricing and no Terms or Refund page; the
+footer links Privacy and Data deletion only.
+
+**What Paddle's review needs** (paddle.com/help/start/account-verification, read 2026-12-04): a live HTTPS
+site with a clear product description, pricing (or a pricing page), what the purchase includes, Terms and
+Conditions + Refund Policy + Privacy Policy reachable from navigation, the seller's name in the Terms (legal
+name preferred for a sole proprietor). Sole traders skip business verification; identity is checked through
+Sumsub (ID, proof of address, maybe a selfie video), usually instant, 1–3 business days by hand. Domain
+review is usually automatic, 5–7 business days by hand. Paddle is for software; Stashh fits.
+
+Owner (only the owner can do these; Claude never types identity, bank or card details):
+- [ ] O1. Paddle live account for the şahıs şirketi: sign-up, Sumsub identity check, payout bank account.
+- [ ] O2. Final prices (sandbox placeholders: $3.99 / ₺129.99 a month, $29.99 / ₺999.99 a year) and whether
+      yearly gets a trial (none today).
+- [ ] O3. The legal name, address and contact e-mail that go in the Terms (sole proprietorship).
+- [ ] O4. Mali müşavir: invoicing Paddle (Paddle is the merchant of record and pays out), foreign-currency
+      income.
+- [ ] O5. In the live Paddle dashboard: create the API key for RevenueCat (17 minimum permissions) and paste it
+      into RevenueCat's new Paddle config yourself (Claude does not handle the key).
+- [ ] O6. One real purchase with your own card on stashh.me, then a refund from Paddle.
+
+Claude — site (one branch `feat/paddle-live` from `origin/develop`, built before O1 finishes, so the domain
+review passes first time):
+- [x] C1. `/terms` (Kullanım Koşulları) and `/refund` (İade Politikası) as MDX pages on `legal-page.tsx`,
+      Turkish like `/privacy`; Paddle named as merchant of record (Paddle's buyer terms give consumers 14
+      days); drafted with content-writer, the owner checks the wording.
+- [x] C2. `/privacy`: Paddle (payments, invoices) and RevenueCat (subscription state) as processors;
+      `/data-deletion`: Paddle keeps invoices by law.
+- [x] C3. Pricing on the landing page: what Free and Premium give (3 vs 50 analyses a day, from
+      `billing_settings`) and the prices. Marketing design → ui-ux-pro-max, 21st search + generate first,
+      rebuilt in Discovery components; copy through content-writer.
+- [x] C4. Footer on `/` and `legal-page.tsx`: Privacy, Terms, Refund, Data deletion; the Premium sheet links
+      Terms and Refund under the buy button.
+- [ ] C5. `npm run build && npm run typecheck`; pages checked in Chrome; release PR develop → master so the
+      pages are live before the domain is submitted.
+
+**Built 2026-12-04 (branch `feat/paddle-live`).**
+- `/terms` and `/refund` (MDX on `legal-page.tsx`), drafted by content-writer (GPT-6.1 Sol), reviewed,
+  repeated lines cut. Refund, owner's call 2026-12-04 ("iade olayı yok, … istedikleri zaman iptal
+  edebilir"; "free trial da yok"): no refunds, cancel any time, Premium runs to the end of the paid
+  period; refunds the law requires are Paddle's (its refund policy gives EU/UK/TR consumers 14 days on a
+  first subscription payment unless they waived it, and lets Paddle refund at its discretion within 14 days).
+  No trial anywhere. The Terms name "Little Big Apps"; the legal name
+  (O3) goes in before the domain is submitted.
+- `/privacy` (date now 4 Aralık 2026) and `/data-deletion`: Paddle as merchant of record and independent
+  controller, RevenueCat for subscription status, retention, and "sil does not cancel a subscription".
+- Pricing is its own page, `/pricing` (utility mode), not a section of `/`: the landing stays one cobalt
+  screen and two modes never share a screen. Free vs Premium tiles with the allowances read from
+  `billing_settings` through the new `GET /internal/v1/billing/plans` (service token, Next server only,
+  ISR 5 min; without an answer the numerals are left out, so a backend outage never fails a web build).
+  Prices are `web/lib/billing/list-prices.ts` (₺129,99 / ₺999,99, KDV dahil) and must change with the
+  Paddle prices (O2). Layout from 21st's "Two-Plan Pricing Cards" (ln-dev7/pricing-16), rebuilt in
+  Discovery; 21st AI generate was not run: the CLI token is expired (401, `21st login` needs the owner).
+- One footer for the site (`SiteFooter`, `SITE_LINKS`): Fiyatlar, Kullanım koşulları, İade politikası,
+  Gizlilik politikası, Verilerini sildir. The Premium sheet links Terms and Refund under the buy button
+  (not seen on screen: the dev user is on a sandbox Premium). `instagram_cta_clicked.surface` gains `pricing`.
+- Checked: backend typecheck + 321 tests, web typecheck, lint, `npm run build`; `/`, `/pricing` (375 px and
+  1280 px, live allowances 3 / 50), `/terms`, `/refund` in the browser; secondary text on bone raised to
+  `TEXT_SECONDARY_STRONG` (≈ 4.7:1; `--text-secondary` was 2.9:1).
+
+- [ ] C12. Found 2026-12-04: "sil" deletes the RevenueCat customer but leaves the Paddle subscription
+      running, so an erased person keeps being charged. The backend cannot cancel it (the Paddle key lives
+      only in RevenueCat). Before live: the erase refuses while a subscription renews and the DM replies
+      with the "Aboneliği yönet" link; the pages already tell people to cancel first.
+- [ ] C13. Privacy policy drift, not payment-related: section 5 still lists Railway (production runs on
+      `home-server`) and only Google for analysis (OpenRouter and Whisper also process content).
+
+Claude — wiring live (after O1 + O5; each dashboard write confirmed with the owner first):
+- [ ] C6. Live Paddle: product "Stashh Premium" + monthly / yearly prices (O2), tax category standard digital
+      goods; checkout settings: approve `stashh.me` and `pay.rev.cat`, default payment link `https://pay.rev.cat`,
+      recovery e-mails off (as in sandbox); submit `stashh.me` for domain review.
+- [ ] C7. RevenueCat: second web config "Stashh (Paddle live)" (key from O5); import the live prices as
+      `premium_monthly` / `premium_yearly`, attach to `premium`, add to the `default` offering beside the
+      sandbox ones; checkout appearance in cobalt.
+- [ ] C8. Vercel Production: `NEXT_PUBLIC_REVENUECAT_API_KEY` = the live config's public key (public by
+      design, like the Mixpanel token); Preview keeps the sandbox key. Redeploy production.
+- [ ] C9. `home-server`: `REVENUECAT_ENVIRONMENTS=production`, restart the backend; RevenueCat webhook
+      Active (check), its test event answers 200.
+- [ ] C10. Clean-up: `mock_purchases` off, `mock` plans reset, sandbox test user `05cd2fe2-…` back to Free.
+- [ ] C11. Verify: O6 end to end → RevenueCat customer = Supabase id → `/billing/sync` → Premium in the row
+      and on screen → refund/cancel → webhook → Free at period end. Mixpanel Production `premium_purchased`.
+
 - [x] Allowances set by the owner, 2026-11-25: Free 3, Premium 50 analyses a day (`billing_settings`, through
       the ops settings route; was 100 / 300). Production enforces them from this branch's deploy on; until then
       its old code keeps `RECOGNITIONS_DAILY_CAP` (100). Nobody had used more than 3 that day.
