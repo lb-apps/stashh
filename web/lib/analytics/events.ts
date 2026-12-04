@@ -30,7 +30,7 @@ export type PaywallSource = "dm" | "profile";
 
 export type EventCatalog = {
   /** The DM's Instagram button, on the landing page or a signed-out app screen. */
-  instagram_cta_clicked: { surface: "landing" | "signed_out" | "invalid_link" };
+  instagram_cta_clicked: { surface: "landing" | "pricing" | "signed_out" | "invalid_link" };
   /** A DM map link signed the reader in. */
   map_link_opened: Record<string, never>;
   /** A DM map link could not sign the reader in. */

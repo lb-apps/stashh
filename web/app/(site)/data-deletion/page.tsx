@@ -11,7 +11,7 @@ export const metadata: Metadata = {
 
 export default function DataDeletionPage() {
   return (
-    <LegalPage other={{ href: "/privacy", label: "Gizlilik politikası" }}>
+    <LegalPage current="/data-deletion">
       <Content />
     </LegalPage>
   );
