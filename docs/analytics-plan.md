@@ -133,7 +133,7 @@ user id in both projects.
 | Event | Fired from | Properties |
 |---|---|---|
 | `$mp_web_page_view` | SDK, on load and path change | — |
-| `instagram_cta_clicked` | landing button, signed-out screen | `surface`: landing, signed_out, invalid_link |
+| `instagram_cta_clicked` | landing and pricing buttons, signed-out screen | `surface`: landing, pricing, signed_out, invalid_link |
 | `map_link_opened` | `/app/a/[code]`, sign-in succeeded; also to Meta as `MapLinkOpened` | — |
 | `map_link_failed` | `/app/a/[code]`, link invalid | — |
 | `list_created` | new list | `entry`: place, empty |

@@ -11,7 +11,7 @@ import {
 } from "../identities/types.js";
 import { rootLogger } from "../../lib/logger.js";
 import { assistantRouter } from "../assistant/routes.js";
-import { createBillingService } from "../billing/factory.js";
+import { createBillingRepository, createBillingService } from "../billing/factory.js";
 import { opsRouter } from "../ops/routes.js";
 import { createRecognitionServiceWithServiceRole } from "../recognitions/factory.js";
 import { presentAcceptedRecognition, presentRecognition } from "../recognitions/presenter.js";
@@ -197,6 +197,18 @@ internalRouter.get("/users/:userId/billing", async (req, res, next) => {
 
   try {
     sendSuccess(res, req, 200, await createBillingService().status(params.data.userId));
+  } catch (error) {
+    next(error);
+  }
+});
+
+/** Each plan's daily allowance as the settings give it now, for the public pricing page. */
+internalRouter.get("/billing/plans", async (req, res, next) => {
+  try {
+    const settings = await createBillingRepository().settings();
+    sendSuccess(res, req, 200, {
+      plan_limits: { free: settings.freeDailyAnalyses, premium: settings.premiumDailyAnalyses },
+    });
   } catch (error) {
     next(error);
   }

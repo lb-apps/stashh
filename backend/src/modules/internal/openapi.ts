@@ -301,6 +301,29 @@ registry.registerPath({
   },
 });
 
+registry.registerPath({
+  ...internal(),
+  method: "get",
+  path: "/billing/plans",
+  summary: "Get each plan's daily allowance",
+  description:
+    "Free and Premium's daily analyses as `billing_settings` holds them now. The web's pricing page reads it server-side, so the numbers it shows are the ones the database enforces.",
+  responses: {
+    200: {
+      description: "Each plan's daily allowance",
+      content: {
+        "application/json": {
+          schema: successEnvelope(
+            z.object({ plan_limits: z.object({ free: z.number().int(), premium: z.number().int() }) }),
+            "GetBillingPlans",
+          ),
+        },
+      },
+    },
+    ...commonErrorResponses,
+  },
+});
+
 // ── Ops: the DM assistant ───────────────────────────────────────────────────
 
 const assistantSettingsSchema = z
