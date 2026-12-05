@@ -12,3 +12,6 @@ export const SITE_LINKS = [
 ] as const;
 
 export type SitePath = (typeof SITE_LINKS)[number]["href"];
+
+/** How a visitor reaches us; Paddle's review wants it one tap from the homepage. */
+export const CONTACT_EMAIL = "info.littlebigapps@gmail.com";
