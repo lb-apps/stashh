@@ -386,3 +386,18 @@ primary button only closed the sheet — two ways to commit one decision, and a 
 (held by the page, seeded from the applied state each time the sheet opens); the button counts and applies the
 draft; Clear clears the draft; scrim, drag, Escape and close drop it. Live apply belongs only where there is no
 commit button at all.
+
+## 2026-12-05 — Chrome: prove the profile before every tab, not once per session
+
+**Correction:** "her zaman yanlis chrome profilinde aciyorsun sekmeleri"
+
+**What happened:** `select_browser` picked Browser 1 (Little Big Apps), but between turns the session fell back
+to Browser 2 (My Dora) without a word, so `tabs_context_mcp` / `tabs_create_mcp` opened windows and tabs in My
+Dora. The device id was trusted instead of checked.
+
+**How to apply:** Before any Claude in Chrome action for Stashh, in the same turn:
+- `list_connected_browsers`; if the one `inUse` is not the Little Big Apps profile, `select_browser` it.
+- Prove it: open `myaccount.google.com` in a new tab and read the account button — `info.littlebigapps@gmail.com`
+  is right, a `mydorahotel.com` address is wrong. Device ids and "Browser N" names change; never go by them.
+- Repeat the check at the start of every later turn that touches Chrome (the selection does not persist).
+- If a tab was opened in the wrong profile, close it (never the last tab of a window) and say so.
