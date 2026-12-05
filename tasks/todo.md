@@ -458,6 +458,19 @@ review is usually automatic, 5–7 business days by hand. Paddle is for software
 
 Owner (only the owner can do these; Claude never types identity, bank or card details):
 - [ ] O1. Paddle live account for the şahıs şirketi: sign-up, Sumsub identity check, payout bank account.
+      2026-12-05: sign-up submitted by Claude on the owner's instruction (login.paddle.com, Little Big Apps
+      Chrome profile): Digital products or SaaS, info.littlebigapps@gmail.com, business "Little Big Apps",
+      type Individual, revenue "Not yet live", website stashh.me, address in Turkey (owner's, not in git).
+      Sandbox and live are separate Paddle accounts. Open: e-mail code (owner), legal name in the account
+      (owner 2026-12-05: şahıs şirketi, legal name "Emirhan Erdogan"), Sumsub, bank.
+      Same day, Claude in the live dashboard: product "Stashh Premium" `pro_01m92sm7zmfp7pxkfxggdcnevs`
+      (Standard digital goods), tax automatic by location, no trial —
+      "Premium · Aylık" `pri_01m92snx1ee9qqm7wtdwqb4yqh` $3.99/month, Turkey ₺129.99;
+      "Premium · Yıllık" `pri_01m92spz7b1z9b76w046wh4g7a` $29.99/year, Turkey ₺999.99.
+      Checkout recovery e-mails off. `stashh.me` and `pay.rev.cat` submitted under Website approval
+      (reviewed only after account setup). Default payment link `https://pay.rev.cat` waits for that
+      approval. Account setup steps 1–3 done (Sole Trader, product description, pricing/terms/privacy/
+      refund URLs); step 4 (DOB, national ID, personal address, business start date) is the owner's.
 - [ ] O2. Final prices (sandbox placeholders: $3.99 / ₺129.99 a month, $29.99 / ₺999.99 a year) and whether
       yearly gets a trial (none today).
 - [ ] O3. The legal name, address and contact e-mail that go in the Terms (sole proprietorship).
