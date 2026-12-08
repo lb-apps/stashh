@@ -46,10 +46,23 @@ function useFitScale(width: number, height: number): number {
  * is exactly the webview — the screen minus the status bar and Instagram's header —
  * and the server reads it as Instagram on an iPhone (`lib/platform/dev-preview.ts`).
  */
-export function InstagramBrowser({ device: name, bottomInset }: { device: DeviceName; bottomInset?: number }) {
+export function InstagramBrowser({
+  device: name,
+  bottomInset,
+  src = "/app",
+  scale: fixedScale,
+}: {
+  device: DeviceName;
+  bottomInset?: number;
+  /** The address the webview opens. */
+  src?: string;
+  /** A fixed scale, for several phones on one page; otherwise the phone fits the window. */
+  scale?: number;
+}) {
   const device = DEVICES[name];
   const inset = bottomInset ?? device.homeBar;
-  const scale = useFitScale(device.width, device.height);
+  const fitScale = useFitScale(device.width, device.height);
+  const scale = fixedScale ?? fitScale;
 
   // A framed document cannot read this page's env(); hand it the home-bar inset
   // the webview reports. A stylesheet in its head, not an inline style on <html>,
@@ -91,7 +104,7 @@ export function InstagramBrowser({ device: name, bottomInset }: { device: Device
             ref={applyInset}
             onLoad={(event) => applyInset(event.currentTarget)}
             title={IG.title}
-            src="/app"
+            src={src}
             style={{ flex: 1, width: "100%", border: 0, display: "block" }}
           />
           {device.homeBar ? <HomeIndicator /> : null}

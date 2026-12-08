@@ -55,7 +55,21 @@ type PageSheetProps = {
   'aria-label'?: string;
   /** The screen: `ScreenHeader` (with a `navTitle`), content, `ScreenFooter`. */
   children?: React.ReactNode;
+  /**
+   * `brand` presents the whole sheet — bar, content, footer — in full-bleed
+   * cobalt (`.ds-mode-brand`), for a screen that commits to brand mode. The
+   * sheet's surface and text tokens are re-pointed for its subtree, so the
+   * parts drawn on `--surface-card` follow without a brand variant of each.
+   */
+  tone?: 'utility' | 'brand';
 };
+
+/** The tokens a brand-mode sheet re-points for everything inside it. */
+const BRAND_SURFACE = {
+  '--surface-card': 'var(--surface-brand)',
+  '--text-primary': 'var(--text-on-brand)',
+} as React.CSSProperties;
+const INK_TEXT = { '--text-primary': 'var(--ink)' } as React.CSSProperties;
 
 /**
  * A screen presented over the current one, the way iOS presents a page sheet:
@@ -65,7 +79,7 @@ type PageSheetProps = {
  * button, Escape and a tap on the strip above all dismiss it. Mount it inside
  * `AnimatePresence` so it slides away; sheets stack in mount order.
  */
-export function PageSheet({ onClose, closeLabel = 'Close', covered = false, 'aria-label': ariaLabel, children }: PageSheetProps) {
+export function PageSheet({ onClose, closeLabel = 'Close', covered = false, 'aria-label': ariaLabel, children, tone = 'utility' }: PageSheetProps) {
   const reduceMotion = useReducedMotion();
   const drag = useDragControls();
   const titleId = React.useId();
@@ -131,7 +145,9 @@ export function PageSheet({ onClose, closeLabel = 'Close', covered = false, 'ari
         style={{ position: 'absolute', top: SHEET_TOP, insetInline: 0, bottom: 0, outline: 'none' }}
       >
         <div
+          className={tone === 'brand' ? 'ds-mode-brand' : undefined}
           style={{
+            ...(tone === 'brand' ? BRAND_SURFACE : null),
             height: '100%',
             display: 'flex',
             flexDirection: 'column',
@@ -150,7 +166,16 @@ export function PageSheet({ onClose, closeLabel = 'Close', covered = false, 'ari
             title={navTitle}
             titleId={titleId}
             edge={under}
-            trailing={<CloseButton label={closeLabel} onClick={onClose} />}
+            trailing={
+              tone === 'brand' ? (
+                // The close glass stays light, so its glyph stays ink: white on it would not read.
+                <span style={{ display: 'contents', ...INK_TEXT }}>
+                  <CloseButton label={closeLabel} onClick={onClose} />
+                </span>
+              ) : (
+                <CloseButton label={closeLabel} onClick={onClose} />
+              )
+            }
             onPointerDown={(event) => drag.start(event)}
             style={{ touchAction: 'none' }}
           />
