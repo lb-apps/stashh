@@ -55,12 +55,15 @@ export async function loadPremiumOffers(userId: string): Promise<Record<PremiumP
   return { monthly: offer("monthly", offering.monthly), yearly: offer("yearly", offering.annual) };
 }
 
-/** Opens Paddle's checkout over the page; "cancelled" when the person closes it. */
+/**
+ * Opens Paddle's checkout over the page; "cancelled" when the person closes it. RevenueCat's own
+ * success page is skipped: the Premium sheet's welcome is the one moment after a purchase.
+ */
 export async function purchasePremium(userId: string, offer: PremiumOffer, language: string): Promise<"purchased" | "cancelled"> {
   const purchases = await purchasesFor(userId);
   const { ErrorCode, PurchasesError } = await sdk();
   try {
-    await purchases.purchase({ rcPackage: offer.rcPackage, selectedLocale: language });
+    await purchases.purchase({ rcPackage: offer.rcPackage, selectedLocale: language, skipSuccessPage: true });
     return "purchased";
   } catch (error) {
     if (error instanceof PurchasesError && error.errorCode === ErrorCode.UserCancelledError) return "cancelled";

@@ -33,6 +33,13 @@ export const premiumCopy = {
     onPremium: "You’re on Premium.",
     until: (date: string) => `Until ${date}`,
 
+    /** Right after the purchase. */
+    welcome: {
+      title: "Welcome to Premium.",
+      renews: (date: string) => `Renews ${date}.`,
+      done: "Back to my map",
+    },
+
     /** The paywall: the headline in the wheel and its three-line checklist. */
     offer: {
       headline: "Save more places every day.",
@@ -67,6 +74,12 @@ export const premiumCopy = {
     soon: "Premium çok yakında geliyor",
     onPremium: "Premium’dasın.",
     until: (date: string) => `${date} tarihine kadar`,
+
+    welcome: {
+      title: "Premium’a hoş geldin.",
+      renews: (date: string) => `${date} tarihinde yenilenir.`,
+      done: "Haritama dön",
+    },
 
     offer: {
       headline: "Her gün daha çok mekan kaydet.",

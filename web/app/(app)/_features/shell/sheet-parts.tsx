@@ -41,18 +41,33 @@ export function SheetTitle({ title, sub }: { title: string; sub?: React.ReactNod
 /**
  * The sheet's scrolling content: inset by the gutter, its blocks spaced by `gap`, clear of the footer's fade.
  * `end` is the room under the last block; a sheet that must fit one screen can take it down to the fade's own
- * height (`--sp-10`), and no further, or its last block sits under the fade.
+ * height (`--sp-10`), and no further, or its last block sits under the fade. A short sheet that is one moment
+ * rather than a list can `center` its blocks in the height the sheet has.
  */
 export function SheetBody({
   children,
   gap = "var(--sp-10)",
   end = "var(--sp-12)",
+  center = false,
 }: {
   children: React.ReactNode;
   gap?: string;
   end?: string;
+  center?: boolean;
 }) {
-  return <div style={{ display: "flex", flexDirection: "column", gap, padding: `var(--sp-4) var(--gutter) ${end}` }}>{children}</div>;
+  return (
+    <div
+      style={{
+        display: "flex",
+        flexDirection: "column",
+        gap,
+        padding: `var(--sp-4) var(--gutter) ${end}`,
+        ...(center ? { flexGrow: 1, justifyContent: "center" } : null),
+      }}
+    >
+      {children}
+    </div>
+  );
 }
 
 /** An uppercase label for a form's group or a field ("DISTANCE", "SETTINGS", "YOUR NOTE"). */
