@@ -41,6 +41,8 @@ export type RecognitionQuota = z.infer<typeof recognitionQuotaSchema>;
 const billingSchema = z.object({
   plan: z.enum(["free", "premium"]),
   credits: z.number().int(),
+  /** Each plan's daily allowance, for the line that offers Premium. */
+  plan_limits: z.object({ free: z.number().int(), premium: z.number().int() }),
 });
 export type Billing = z.infer<typeof billingSchema>;
 

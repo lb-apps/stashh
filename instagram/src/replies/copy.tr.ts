@@ -69,10 +69,14 @@ export const copy = {
     `Bugünkü ${limit === null ? "" : `${limit} `}ücretsiz analizin bitti, kredin de kalmadı 😅 ` +
     (until ? `Yenisi ${until} açılıyor. ` : "Yarın yenileri açılıyor. ") +
     "Kaydettiklerin haritanda duruyor.",
-  /** Free plan only: what Premium changes, under the button to the paywall. */
-  quotaPremium: "Premium'da her gün çok daha fazla analiz hakkın olur.",
-  /** The button to the paywall, through the person's sign-in link. */
-  seePremium: "Premium'a göz at",
+  /**
+   * Free plan only, above the button to the paywall: what Premium changes, with Premium's daily
+   * allowance when it could be read.
+   */
+  quotaPremium: (premiumLimit: number | null) =>
+    `Beklemek istemezsen Premium'la ${premiumLimit === null ? "her gün çok daha fazla" : `günde ${premiumLimit}`} analiz yaparsın, istediğin an iptal edersin.`,
+  /** The button to the paywall, through the person's sign-in link: the paywall's own button says the same. */
+  seePremium: "Premium'a geç",
   /** After places paid for with a credit. */
   creditUsed: (left: number) => (left > 0 ? `Bunun için 1 kredi kullandık, ${left} kredin kaldı.` : "Bunun için son kredini kullandık."),
   /** With a fresh sign-in link, when someone writes "harita". */

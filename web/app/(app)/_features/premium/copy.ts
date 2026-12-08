@@ -1,8 +1,9 @@
 import type { Plan, PremiumPeriod } from "@/lib/stashh/types";
 
 /**
- * Copy for the Premium sheet. The headline and the two rule lines were drafted
- * with content-writer (Apple voice) and reviewed; the rest is microcopy.
+ * Copy for the Premium sheet. The headlines and benefit lines were drafted
+ * with content-writer (GPT-6.1 Sol, Apple voice) and reviewed; the rest is
+ * microcopy.
  */
 export const premiumCopy = {
   en: {
@@ -19,15 +20,26 @@ export const premiumCopy = {
       monthly: (price: string) => `${price} / month`,
       yearly: (price: string) => `${price} / year`,
     } satisfies Record<PremiumPeriod, (price: string) => string>,
+    perMonth: (price: string) => `${price} / month`,
+    billedMonthly: "Billed monthly",
+    save: (pct: string) => `Save ${pct}%`,
     renews: {
-      monthly: "Renews every month. Cancel anytime.",
-      yearly: "Renews every year. Cancel anytime.",
+      monthly: "Renews monthly, cancel anytime.",
+      yearly: "Renews yearly, cancel anytime.",
     } satisfies Record<PremiumPeriod, string>,
     manage: "Manage subscription",
-    legal: { terms: "Terms", refund: "Refund policy" },
+    legal: { terms: "Terms", privacy: "Privacy", refund: "Refunds" },
     soon: "Premium is coming soon",
     onPremium: "You’re on Premium.",
     until: (date: string) => `Until ${date}`,
+
+    /** The paywall: the headline in the wheel and its three-line checklist. */
+    offer: {
+      headline: "Save more places every day.",
+      more: (free: string, premium: string) => `${premium} analyses a day instead of ${free}.`,
+      fair: "Only analyses that find places count.",
+      cancel: "Cancel anytime.",
+    },
   },
   tr: {
     title: "Premium",
@@ -43,14 +55,24 @@ export const premiumCopy = {
       monthly: (price: string) => `${price} / ay`,
       yearly: (price: string) => `${price} / yıl`,
     },
+    perMonth: (price: string) => `${price} / ay`,
+    billedMonthly: "Her ay faturalanır",
+    save: (pct: string) => `%${pct} tasarruf`,
     renews: {
-      monthly: "Her ay yenilenir. İstediğin zaman iptal edebilirsin.",
-      yearly: "Her yıl yenilenir. İstediğin zaman iptal edebilirsin.",
+      monthly: "Her ay yenilenir, istediğin an iptal et.",
+      yearly: "Her yıl yenilenir, istediğin an iptal et.",
     },
     manage: "Aboneliği yönet",
-    legal: { terms: "Kullanım koşulları", refund: "İade politikası" },
+    legal: { terms: "Koşullar", privacy: "Gizlilik", refund: "İade" },
     soon: "Premium çok yakında geliyor",
     onPremium: "Premium’dasın.",
     until: (date: string) => `${date} tarihine kadar`,
+
+    offer: {
+      headline: "Her gün daha çok mekan kaydet.",
+      more: (free: string, premium: string) => `Günde ${free} yerine ${premium} analiz yap.`,
+      fair: "Sadece mekan bulan analizler sayılır.",
+      cancel: "İstediğin an iptal et.",
+    },
   },
 };
