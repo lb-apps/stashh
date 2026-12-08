@@ -59,13 +59,21 @@ export type EventCatalog = {
 
   /** The Premium sheet came up: from the DM's quota reply, or from the profile. */
   paywall_viewed: { source: PaywallSource };
+  /** The other plan card was chosen on the paywall (yearly is pre-selected). */
+  premium_period_changed: { period: PremiumPeriod };
   /** Premium's button was tapped. `available` is false while it can't be bought here (the fake door). */
   premium_plan_selected: { period: PremiumPeriod; available: boolean };
+  /** Paddle's checkout was closed without paying. */
+  premium_checkout_closed: { period: PremiumPeriod };
+  /** The checkout could not open or the purchase could not go through. */
+  premium_checkout_failed: { period: PremiumPeriod };
   /**
    * A purchase went through: `paddle` through Paddle's checkout (RevenueCat), `mock` when the owner
    * grants Premium from the paywall while payments are off.
    */
   premium_purchased: { period: PremiumPeriod; store: "paddle" | "mock" };
+  /** A Premium member opened Paddle's portal ("Manage subscription"), where they change or cancel. */
+  subscription_manage_opened: Record<string, never>;
   /** A task's credits were earned, seen by the reader as they came in. */
   credits_earned: { task: BillingTask; credits: number };
 };

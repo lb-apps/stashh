@@ -170,10 +170,14 @@ export function usePremiumPurchase() {
       return { outcome: "purchased" as const, status: await api.billing.sync().catch(() => null) };
     },
     onSuccess: ({ outcome, status }, { offer }) => {
-      if (outcome === "cancelled") return;
+      if (outcome === "cancelled") {
+        track("premium_checkout_closed", { period: offer.period });
+        return;
+      }
       if (status) client.setQueryData(keys.billing, status);
       else void client.invalidateQueries({ queryKey: keys.billing });
       track("premium_purchased", { period: offer.period, store: "paddle" });
     },
+    onError: (_error, { offer }) => track("premium_checkout_failed", { period: offer.period }),
   });
 }
