@@ -151,8 +151,12 @@ user id in both projects.
 | `location_permission_answered` | location asked for from profile or home | `is_granted`, `surface` |
 | `user_signed_out` | sign-out confirmed | — |
 | `paywall_viewed` | the Premium screen opened | `source`: dm, profile |
+| `premium_period_changed` | the other plan card chosen (yearly is pre-selected) | `period` |
 | `premium_plan_selected` | Premium's button tapped | `period`: monthly, yearly; `available` (false = the "coming soon" fake door) |
+| `premium_checkout_closed` | Paddle's checkout closed without paying | `period` |
+| `premium_checkout_failed` | the checkout could not open or the purchase failed | `period` |
 | `premium_purchased` | Premium bought or granted, once the purchase resolves on the web | `period`, `store`: paddle (Paddle checkout through RevenueCat), mock (the owner's mock paywall) |
+| `subscription_manage_opened` | a member opened Paddle's portal ("Manage subscription"), where they change or cancel | — |
 | `credits_earned` | a task's credits were granted | `task`: first_list, first_web_visit; `credits` |
 
 **From the DM conversation** (`instagram/src/analytics/events.ts`):
@@ -188,8 +192,10 @@ Lexicon in both projects.
 - **Arrival:** `map_link_opened` → `place_viewed`.
 - **Going:** `place_viewed` → `directions_opened`.
 - **Landing:** `$mp_web_page_view` (path `/`) → `instagram_cta_clicked`.
-- **Premium demand:** `recognition_failed` (`daily_limit`) → `paywall_viewed` (`source`: dm) →
-  `premium_plan_selected`; the profile property `plan` splits every report by plan.
+- **Paywall:** `recognition_failed` (`daily_limit`) → `paywall_viewed` (`source`: dm) →
+  `premium_plan_selected` → `premium_purchased` (`store`: paddle); the same from `paywall_viewed`
+  (`source`: profile). Where it leaks: `premium_checkout_closed` and `premium_checkout_failed`
+  after `premium_plan_selected`, by `period`. The profile property `plan` splits every report by plan.
 - **Credits:** `credits_earned` by `task`; `recognition_completed` by `paid_with`.
 
 ## Meta: Pixel and Conversions API

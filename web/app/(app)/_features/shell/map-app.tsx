@@ -14,7 +14,7 @@ import { HomeSheet } from "../home/home-sheet";
 import { LibrarySheet } from "../library/library-sheet";
 import { ListDetailSheet } from "../lists/list-detail-sheet";
 import { PlaceSheet } from "../place/place-sheet";
-import { PremiumSheet, usePremiumSheetTone } from "../premium/premium-sheet";
+import { PremiumSheet } from "../premium/premium-sheet";
 import { ProfileSheet } from "../profile/profile-sheet";
 import { ListPickerSheet } from "../recognize/list-picker-sheet";
 import { EditListSheet } from "../lists/edit-list-sheet";
@@ -96,7 +96,6 @@ function AppScreens() {
   const c = useCopy(shellCopy);
   const nav = useSheetNav();
   const { path, stack } = nav.state;
-  const premiumTone = usePremiumSheetTone();
 
   return (
     <div style={{ position: "absolute", inset: 0, overflow: "hidden", background: "var(--ink)" }}>
@@ -124,7 +123,6 @@ function AppScreens() {
             onClose={() => nav.close(depth)}
             closeLabel={t.common.close}
             aria-label={route.name === "profile" ? c.profile : route.name === "premium" ? c.premium : "Stashh"}
-            tone={route.name === "premium" ? premiumTone : "utility"}
           >
             <PresentedAt depth={depth}>
               <SheetScreen route={route} />

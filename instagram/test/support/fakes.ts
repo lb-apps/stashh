@@ -137,7 +137,7 @@ export class FakeStashh implements StashhApi {
   eraseSteps: Array<Step<void>> = [];
   minted: string[] = [];
   mintSteps: Array<Step<{ url: string }>> = [];
-  /** Billing reads; an empty queue answers with a free plan and 4 credits. */
+  /** Billing reads; an empty queue answers with a free plan, 4 credits and 3 / 50 analyses a day. */
   billingSteps: Array<Step<Billing>> = [];
   /** Assistant turns asked for, with their messages. */
   turns: Array<{ userId: string; messages: TurnMessage[] }> = [];
@@ -189,7 +189,7 @@ export class FakeStashh implements StashhApi {
   }
 
   async getBilling() {
-    const step = this.billingSteps.shift() ?? { plan: "free" as const, credits: 4 };
+    const step = this.billingSteps.shift() ?? { plan: "free" as const, credits: 4, plan_limits: { free: 3, premium: 50 } };
     if (step instanceof Error) throw step;
     return step;
   }

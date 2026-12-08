@@ -1,10 +1,9 @@
 import type { Plan, PremiumPeriod } from "@/lib/stashh/types";
-import type { PaywallVariant } from "./variant";
 
 /**
- * Copy for the Premium sheet. The headlines, the benefit lines and each
- * variant's pitch were drafted with content-writer (GPT-6.1 Sol, Apple voice)
- * and reviewed; the rest is microcopy.
+ * Copy for the Premium sheet. The headlines and benefit lines were drafted
+ * with content-writer (GPT-6.1 Sol, Apple voice) and reviewed; the rest is
+ * microcopy.
  */
 export const premiumCopy = {
   en: {
@@ -34,38 +33,13 @@ export const premiumCopy = {
     onPremium: "You’re on Premium.",
     until: (date: string) => `Until ${date}`,
 
-    /** A — two plan cards under three benefits. */
-    stack: {
+    /** The paywall: the headline in the wheel and its three-line checklist. */
+    offer: {
       headline: "Save more places every day.",
       more: (free: string, premium: string) => `${premium} analyses a day instead of ${free}.`,
       fair: "Only analyses that find places count.",
       cancel: "Cancel anytime.",
     },
-    /** B — the moment the day's free analyses ran out. */
-    limit: {
-      title: (free: string) => `You’ve used today’s ${free} free analyses.`,
-      wait: (when: string) => `Your next free analysis comes back ${when}.`,
-      waitButton: "Wait for the free one",
-    },
-    /** C — full-bleed cobalt, one number. */
-    brand: {
-      lines: ["Reels a day.", "Places on your map."],
-      sub: "Your places and lists stay free. So does your map.",
-    },
-    /** D — the yearly plan first, priced per day. */
-    daily: {
-      headline: "More Reels become places. All year.",
-      perDay: (price: string) => `Billed yearly. That’s ${price} a day.`,
-      toMonthly: "Choose monthly billing",
-      toYearly: "Choose yearly billing",
-    },
-    /** E — their own saved places. */
-    yours: {
-      headline: (places: string) => `You’ve saved ${places} places from Reels.`,
-      pitch: (premium: string) => `With Premium, turn ${premium} Reels a day into places.`,
-    },
-    /** Development only: the variant switch. */
-    variants: { stack: "Plans", limit: "Limit", brand: "Brand", daily: "Daily", yours: "Yours" } satisfies Record<PaywallVariant, string>,
   },
   tr: {
     title: "Premium",
@@ -94,31 +68,11 @@ export const premiumCopy = {
     onPremium: "Premium’dasın.",
     until: (date: string) => `${date} tarihine kadar`,
 
-    stack: {
+    offer: {
       headline: "Her gün daha çok mekan kaydet.",
       more: (free: string, premium: string) => `Günde ${free} yerine ${premium} analiz yap.`,
       fair: "Sadece mekan bulan analizler sayılır.",
       cancel: "İstediğin an iptal et.",
     },
-    limit: {
-      title: (free: string) => `Bugünkü ${free} ücretsiz analiz hakkını kullandın.`,
-      wait: (when: string) => `Sıradaki ücretsiz analiz hakkın ${when} açılıyor.`,
-      waitButton: "Ücretsiz hakkı bekle",
-    },
-    brand: {
-      lines: ["Reel, her gün.", "Mekanları haritanda."],
-      sub: "Mekanların ve listelerin ücretsiz kalır. Haritan da öyle.",
-    },
-    daily: {
-      headline: "Bir yıl boyunca Reel’lerden daha çok mekan kaydet.",
-      perDay: (price: string) => `Yıllık ödemeyle günde ${price}.`,
-      toMonthly: "Aylık ödemeyi seç",
-      toYearly: "Yıllık ödemeyi seç",
-    },
-    yours: {
-      headline: (places: string) => `Reel’lerden ${places} mekan kaydettin.`,
-      pitch: (premium: string) => `Premium’la günde ${premium} Reel’den mekan kaydet.`,
-    },
-    variants: { stack: "Planlar", limit: "Limit", brand: "Marka", daily: "Günlük", yours: "Senin" },
   },
 };

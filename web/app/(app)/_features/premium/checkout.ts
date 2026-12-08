@@ -16,9 +16,8 @@ import type { BillingStatus, PremiumPeriod } from "@/lib/stashh/types";
 export interface PremiumPrices {
   /** The billed amounts: "₺129,99", "₺999,99". */
   billed: Record<PremiumPeriod, string>;
-  /** The yearly price spread over twelve months and over a year's days. */
+  /** The yearly price spread over twelve months. */
   yearlyPerMonth: string;
-  yearlyPerDay: string;
   /** What yearly saves against twelve monthly payments, as a whole percent ("36"). */
   savePercent: string;
 }
@@ -89,7 +88,6 @@ function pricesFor(amounts: { currency: string; monthly: number; yearly: number 
   return {
     billed: { monthly: money(amounts.monthly), yearly: money(amounts.yearly) },
     yearlyPerMonth: money(amounts.yearly / 12),
-    yearlyPerDay: money(amounts.yearly / 365),
     savePercent: String(Math.round((1 - amounts.yearly / (12 * amounts.monthly)) * 100)),
   };
 }

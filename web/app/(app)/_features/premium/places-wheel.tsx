@@ -5,14 +5,14 @@ import { PlacePhoto } from "@/lib/discovery/components/PlacePhoto";
 import { usePlaces } from "@/lib/stashh/queries";
 import { newestFirst } from "@/lib/stashh/selectors";
 import type { SavedPlace } from "@/lib/stashh/types";
-import { CATEGORY_GLYPH } from "../../places/category-glyph";
+import { CATEGORY_GLYPH } from "../places/category-glyph";
 
 /**
  * The wheel: `slots` cards of `card` px, close enough that each overlaps the
  * one before it, round a circle of `radius` px whose centre sits `drop` px under
  * the hero's bottom edge, so its upper half shows, curving down past both sides
  * of the headline: a headline no wider than `inner` px clears every card at
- * every angle. The subtitle is wider, so it sits under the wheel.
+ * every angle.
  * One clockwise turn in `turn` seconds. Under `min` photos the wheel would
  * repeat the same few, so the headline stands alone.
  */
@@ -24,23 +24,18 @@ const HEADROOM = 6;
 
 /**
  * The places a person saved last, as level cards riding the top half of a big
- * wheel that turns slowly clockwise, with the paywall's headline inside the
- * arc and any subtitle under it. The cards are decoration (the headline says
- * what they mean), so they are hidden from assistive tech. Still for people
- * who ask for reduced motion.
+ * wheel that turns slowly clockwise, with the paywall's headline (`children`)
+ * inside the arc. The cards are decoration (the headline says what they mean),
+ * so they are hidden from assistive tech. Still for people who ask for
+ * reduced motion.
  */
-export function PlacesWheel({ headline, sub }: { headline: React.ReactNode; sub?: React.ReactNode }) {
+export function PlacesWheel({ children }: { children: React.ReactNode }) {
   const all = usePlaces().data;
   const photos = React.useMemo(
     () => newestFirst(all ?? []).filter((place) => place.thumbnail_url).slice(0, WHEEL.slots),
     [all],
   );
-  return (
-    <div style={{ display: "flex", flexDirection: "column", gap: "var(--sp-3)", textAlign: "center" }}>
-      {photos.length < WHEEL.min ? headline : <Wheel photos={photos}>{headline}</Wheel>}
-      {sub}
-    </div>
-  );
+  return <div style={{ textAlign: "center" }}>{photos.length < WHEEL.min ? children : <Wheel photos={photos}>{children}</Wheel>}</div>;
 }
 
 function Wheel({ photos, children }: { photos: SavedPlace[]; children: React.ReactNode }) {

@@ -13,30 +13,20 @@ import { formatCount, formatDay } from "@/lib/stashh/format";
 import { useBilling, useSubscriptionManagementUrl } from "@/lib/stashh/queries";
 import type { BillingStatus, Plan } from "@/lib/stashh/types";
 import { QuietNote, SheetBody, SheetTitle } from "../shell/sheet-parts";
-import { usePremiumCheckout } from "./checkout";
 import { premiumCopy } from "./copy";
 import { Benefit, numeral } from "./offer-parts";
-import { usePaywallPreview, type PaywallVariant } from "./variant";
-import { BrandPaywall } from "./variants/brand";
-import { DailyPaywall } from "./variants/daily";
-import { LimitPaywall } from "./variants/limit";
-import { StackPaywall } from "./variants/stack";
-import { YoursPaywall } from "./variants/yours";
+import { Paywall } from "./paywall";
+import { usePreviewAsFree } from "./preview";
 
 /** How far ahead a preview as free puts the next free analysis when the account has none pending (ms). */
 const PREVIEW_NEXT_FREE_MS = 4 * 60 * 60 * 1000;
 
-/**
- * Premium: the paywall for someone on free, their plan for someone on
- * Premium. Five paywall designs are built side by side until the owner picks
- * one (`variant.ts`); each is composed from `offer-parts` and sells through
- * the same `usePremiumCheckout`.
- */
+/** Premium: the paywall for someone on free, their plan for someone on Premium. */
 export function PremiumSheet({ source }: { source: PaywallSource }) {
   const c = useCopy(premiumCopy);
   const t = useT();
   const billing = useBilling();
-  const { variant, asFree } = usePaywallPreview();
+  const asFree = usePreviewAsFree();
   const [previewNextFree] = React.useState(() => new Date(Date.now() + PREVIEW_NEXT_FREE_MS).toISOString());
   const seen = React.useRef(false);
 
@@ -60,34 +50,7 @@ export function PremiumSheet({ source }: { source: PaywallSource }) {
       </>
     );
   }
-  return status.plan === "premium" ? <Member status={status} /> : <Paywall variant={variant} status={status} />;
-}
-
-/**
- * How the page sheet presenting Premium is drawn: cobalt for the brand
- * variant's paywall, which commits the whole screen to brand mode; the
- * utility sheet for everything else, the Premium member's view included.
- */
-export function usePremiumSheetTone(): "utility" | "brand" {
-  const { variant, asFree } = usePaywallPreview();
-  const plan = useBilling().data?.plan;
-  return variant === "brand" && plan !== undefined && (plan !== "premium" || asFree) ? "brand" : "utility";
-}
-
-function Paywall({ variant, status }: { variant: PaywallVariant; status: BillingStatus }) {
-  const checkout = usePremiumCheckout(status);
-  switch (variant) {
-    case "stack":
-      return <StackPaywall status={status} checkout={checkout} />;
-    case "limit":
-      return <LimitPaywall status={status} checkout={checkout} />;
-    case "brand":
-      return <BrandPaywall status={status} checkout={checkout} />;
-    case "daily":
-      return <DailyPaywall status={status} checkout={checkout} />;
-    case "yours":
-      return <YoursPaywall status={status} checkout={checkout} />;
-  }
+  return status.plan === "premium" ? <Member status={status} /> : <Paywall status={status} />;
 }
 
 /** Development only: the account as a free one that has just spent today's allowance. */
@@ -162,7 +125,15 @@ function ManageSubscription() {
   const c = useCopy(premiumCopy);
   const url = useSubscriptionManagementUrl(true).data;
   return url ? (
-    <ButtonLink href={url} target="_blank" rel="noopener noreferrer" variant="ghost" size="md" shape="pill">
+    <ButtonLink
+      href={url}
+      target="_blank"
+      rel="noopener noreferrer"
+      variant="ghost"
+      size="md"
+      shape="pill"
+      onClick={() => track("subscription_manage_opened", {}, { leavesPage: true })}
+    >
       {c.manage}
     </ButtonLink>
   ) : null;

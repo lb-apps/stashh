@@ -49,15 +49,24 @@ export function composeRecognitionReply(places: Place[], kind: SourceKind, optio
 }
 
 /**
- * A share refused for want of allowance and credits. On the free plan it carries a button to
- * the paywall (the person's sign-in link, opening on Premium) when one could be minted. A
- * refusal whose details could not be read says so without the numbers.
+ * A share refused for want of allowance and credits. On the free plan it offers Premium — its
+ * daily allowance when known, and a button to the paywall (the person's sign-in link, opening on
+ * Premium) — when a link could be minted. A refusal whose details could not be read says so
+ * without the numbers.
  */
-export function quotaReply(quota: RecognitionQuota | null, now: Date, paywallUrl: string | null): OutboundMessage {
+export function quotaReply(
+  quota: RecognitionQuota | null,
+  now: Date,
+  offer: { paywallUrl: string; premiumLimit: number | null } | null,
+): OutboundMessage {
   const until = quota?.next_free_at ? untilText(new Date(quota.next_free_at), now) : null;
   const text = copy.quotaReached(quota?.daily_limit ?? null, until);
-  if (quota?.plan === "premium" || !paywallUrl) return { kind: "text", text };
-  return { kind: "button", text: `${text} ${copy.quotaPremium}`, buttons: [{ type: "web_url", title: copy.seePremium, url: paywallUrl }] };
+  if (quota?.plan === "premium" || !offer) return { kind: "text", text };
+  return {
+    kind: "button",
+    text: `${text} ${copy.quotaPremium(offer.premiumLimit)}`,
+    buttons: [{ type: "web_url", title: copy.seePremium, url: offer.paywallUrl }],
+  };
 }
 
 /** `text` with the button that opens the person's map through their sign-in link. */

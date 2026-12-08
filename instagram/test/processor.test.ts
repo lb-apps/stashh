@@ -335,11 +335,20 @@ describe("failures and retries", () => {
 
     expect(store.row(mid)).toMatchObject({ status: "failed", lastError: "no free analyses or credits left" });
     const [reply] = messenger.sent.map((s) => s.message);
-    expect(reply).toMatchObject({ kind: "button", text: `${copy.quotaReached(3, "3 saat sonra")} ${copy.quotaPremium}` });
+    expect(reply).toMatchObject({ kind: "button", text: `${copy.quotaReached(3, "3 saat sonra")} ${copy.quotaPremium(50)}` });
     const button = reply?.kind === "button" ? reply.buttons[0] : undefined;
     expect(button).toMatchObject({ type: "web_url", title: copy.seePremium });
     expect(new URL(button && "url" in button ? button.url : "").searchParams.get("next")).toBe("premium");
     expect(messenger.sent).toHaveLength(1);
+  });
+
+  it("still offers Premium, without its number, when the plan limits cannot be read", async () => {
+    stashh.createSteps.push(quotaError("free", null));
+    stashh.billingSteps.push(new StashhApiError(503, null, "unavailable"));
+    await reel();
+    await tick();
+
+    expect(messenger.sent[0]?.message).toMatchObject({ kind: "button", text: `${copy.quotaReached(3, null)} ${copy.quotaPremium(null)}` });
   });
 
   it("does not offer Premium to someone already on it", async () => {
@@ -357,7 +366,7 @@ describe("failures and retries", () => {
     await tick();
 
     expect(store.row(mid).status).toBe("failed");
-    expect(messenger.sent[0]?.message).toMatchObject({ text: `${copy.quotaReached(null, null)} ${copy.quotaPremium}` });
+    expect(messenger.sent[0]?.message).toMatchObject({ text: `${copy.quotaReached(null, null)} ${copy.quotaPremium(50)}` });
   });
 
   it("does not try to apologise when Instagram itself refuses the reply", async () => {
@@ -866,7 +875,7 @@ describe("product analytics", () => {
     const mid = await reel();
     await tick();
     stashh.getSteps.push({ ...recognition("completed", [place(1)]), charge: "credit", charge_status: "charged" });
-    stashh.billingSteps.push({ plan: "free", credits: 2 });
+    stashh.billingSteps.push({ plan: "free", credits: 2, plan_limits: { free: 3, premium: 50 } });
     await next(mid);
 
     expect(messenger.texts().at(-1)).toBe(`${copy.found(1, "reel")} ${copy.creditUsed(2)}`);

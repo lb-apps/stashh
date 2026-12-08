@@ -113,8 +113,10 @@ Each is a single screen, annual pre-selected, cobalt the only accent.
 | D | **Daily** (`daily`) | A small per-day figure (₺2,74) lowers the barrier | One yearly card with the billed price at display size and the per-day line under it; monthly behind a text toggle |
 | E | **Yours** (`yours`) | People's own saved places make the value concrete | A fan of the person's saved-place photos, "Reel'lerden 17 mekan kaydettin.", a period switch, the price |
 
-Dev-only switch: `/app?sheet=premium&paywall=<stack|limit|brand|daily|yours>&as=free`, or all five side by side in
-Instagram frames at `/app/dev/paywalls`. Production shows `SHIPPED_VARIANT` in `premium/variant.ts`.
+**Outcome (2026-12-08):** the owner chose A, reworked: a slowly turning wheel of the person's saved places
+around the headline "Her gün daha çok mekan kaydet.", a three-line checklist, and two upright plan cards with
+the saving on the yearly card's edge (`premium/paywall.tsx`, `premium/places-wheel.tsx`). B–E and the side-by-side
+board were removed. To preview it on a Premium account: `/app/dev/iab?sheet=premium&as=free`.
 
 ## Recommendation
 

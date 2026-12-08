@@ -159,8 +159,8 @@ export class MessageProcessor {
         } catch (error) {
           if (error instanceof StashhApiError && error.code === RECOGNITION_QUOTA) {
             const { quota } = error;
-            const paywallUrl = quota?.plan === "premium" ? null : await this.paywallUrl(userId, message.mid);
-            await this.reply(message, [quotaReply(quota, this.now(), paywallUrl)], "failed", "no free analyses or credits left");
+            const offer = quota?.plan === "premium" ? null : await this.premiumOffer(userId, message.mid);
+            await this.reply(message, [quotaReply(quota, this.now(), offer)], "failed", "no free analyses or credits left");
             return this.recognitionEnded(message, userId, { reason: "daily_limit", ...(quota ? { plan: quota.plan } : {}) });
           }
           throw error;
@@ -320,13 +320,27 @@ export class MessageProcessor {
     }
   }
 
-  /** The sign-in link opening on Premium, for a refused share's button; null drops the button. */
-  private async paywallUrl(userId: string, mid: string): Promise<string | null> {
-    const url = await this.mapUrl(userId, mid);
+  /**
+   * Premium as a refused share offers it: the sign-in link opening on Premium for the button, and
+   * Premium's daily allowance for the line above it. No link, no offer; an allowance that could not
+   * be read leaves the line without the number.
+   */
+  private async premiumOffer(userId: string, mid: string): Promise<{ paywallUrl: string; premiumLimit: number | null } | null> {
+    const [url, premiumLimit] = await Promise.all([this.mapUrl(userId, mid), this.premiumLimit(userId, mid)]);
     if (!url) return null;
     const paywall = new URL(url);
     paywall.searchParams.set("next", "premium");
-    return paywall.toString();
+    return { paywallUrl: paywall.toString(), premiumLimit };
+  }
+
+  /** Premium's daily allowance, from the person's billing; null when it could not be read. */
+  private async premiumLimit(userId: string, mid: string): Promise<number | null> {
+    try {
+      return (await this.stashh.getBilling(userId)).plan_limits.premium;
+    } catch (error) {
+      this.log.warn({ err: error, mid }, "plan limits not read; offering Premium without the number");
+      return null;
+    }
   }
 
   /** Credits left after a credit-paid analysis; the reply goes out without the line when unknown. */
