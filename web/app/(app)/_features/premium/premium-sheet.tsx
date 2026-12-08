@@ -16,17 +16,21 @@ import { QuietNote, SheetBody, SheetTitle } from "../shell/sheet-parts";
 import { premiumCopy } from "./copy";
 import { Benefit, numeral } from "./offer-parts";
 import { Paywall } from "./paywall";
-import { usePreviewAsFree } from "./preview";
+import { usePremiumPreview } from "./preview";
+import { Welcome } from "./welcome";
 
 /** How far ahead a preview as free puts the next free analysis when the account has none pending (ms). */
 const PREVIEW_NEXT_FREE_MS = 4 * 60 * 60 * 1000;
 
-/** Premium: the paywall for someone on free, their plan for someone on Premium. */
+/**
+ * Premium: the paywall for someone on free, their plan for someone on Premium, and the welcome
+ * for someone who went from one to the other while the sheet was open.
+ */
 export function PremiumSheet({ source }: { source: PaywallSource }) {
   const c = useCopy(premiumCopy);
   const t = useT();
   const billing = useBilling();
-  const asFree = usePreviewAsFree();
+  const preview = usePremiumPreview();
   const [previewNextFree] = React.useState(() => new Date(Date.now() + PREVIEW_NEXT_FREE_MS).toISOString());
   const seen = React.useRef(false);
 
@@ -37,7 +41,10 @@ export function PremiumSheet({ source }: { source: PaywallSource }) {
     track("paywall_viewed", { source });
   }, [source]);
 
-  const status = billing.data && asFree ? previewAsFree(billing.data, previewNextFree) : billing.data;
+  const status = billing.data && preview === "free" ? previewAsFree(billing.data, previewNextFree) : billing.data;
+  // The plan the sheet first showed: a purchase made here turns free into Premium under it.
+  const [openedOn, setOpenedOn] = React.useState<Plan | null>(null);
+  if (status && openedOn === null) setOpenedOn(status.plan);
   if (!status) {
     return (
       <>
@@ -50,7 +57,8 @@ export function PremiumSheet({ source }: { source: PaywallSource }) {
       </>
     );
   }
-  return status.plan === "premium" ? <Member status={status} /> : <Paywall status={status} />;
+  if (status.plan !== "premium") return <Paywall status={status} />;
+  return openedOn === "free" || preview === "welcome" ? <Welcome status={status} /> : <Member status={status} />;
 }
 
 /** Development only: the account as a free one that has just spent today's allowance. */
