@@ -57,7 +57,7 @@ export type EventCatalog = {
   location_permission_answered: { is_granted: boolean; surface: "profile" | "home_prompt" };
   user_signed_out: Record<string, never>;
 
-  /** The Premium sheet came up: from the DM's quota reply, or from the profile. */
+  /** The paywall came up, for someone on free: from the DM's quota reply, or from the profile. A member's own plan is not counted. */
   paywall_viewed: { source: PaywallSource };
   /** The other plan card was chosen on the paywall (yearly is pre-selected). */
   premium_period_changed: { period: PremiumPeriod };
@@ -68,10 +68,13 @@ export type EventCatalog = {
   /** The checkout could not open or the purchase could not go through. */
   premium_checkout_failed: { period: PremiumPeriod };
   /**
-   * A purchase went through: `paddle` through Paddle's checkout (RevenueCat), `mock` when the owner
-   * grants Premium from the paywall while payments are off.
+   * A purchase went through: `paddle` through Paddle's checkout (RevenueCat), with what it cost
+   * (`price` in `currency`'s units, ₺999.99 → 999.99; ISO 4217 code) for revenue reports; `mock`
+   * when the owner grants Premium from the paywall while payments are off, which costs nothing.
    */
-  premium_purchased: { period: PremiumPeriod; store: "paddle" | "mock" };
+  premium_purchased:
+    | { period: PremiumPeriod; store: "paddle"; price: number; currency: string }
+    | { period: PremiumPeriod; store: "mock" };
   /** A Premium member opened Paddle's portal ("Manage subscription"), where they change or cancel. */
   subscription_manage_opened: Record<string, never>;
   /** A task's credits were earned, seen by the reader as they came in. */
