@@ -28,7 +28,7 @@ export function Welcome({ status }: { status: BillingStatus }) {
   return (
     <>
       <SheetTitle title={c.title} />
-      <SheetBody gap="var(--sp-7)" end="var(--sp-10)" center>
+      <SheetBody gap="var(--sp-9)" end="var(--sp-10)" center>
         <PlacesRows />
         <div style={{ display: "flex", flexDirection: "column", gap: "var(--sp-3)", textAlign: "center" }}>
           <div style={{ position: "relative" }}>

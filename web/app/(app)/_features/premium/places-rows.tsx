@@ -9,11 +9,12 @@ import { CATEGORY_GLYPH } from "../places/category-glyph";
 
 /**
  * `count` rows of `card` px cards, `gap` px apart, as many cards as cover the width. Each row
- * slides sideways at `speed` px a second, the next row the other way. Each row
- * starts `offset` places further into the person's places, so no two rows line up. Under `min`
+ * slides sideways at `speed` px a second, the next row the other way. Each row starts `offset`
+ * places further into the person's places, and every other row runs them in reverse order: two
+ * rows sliding past each other over the same order would line up for a moment. Under `min`
  * photos the rows would repeat the same few, so there are none. Like the paywall's wheel.
  */
-const ROWS = { count: 2, card: 120, gap: 12, speed: 24, offset: 3, min: 4, slots: 27 } as const;
+const ROWS = { count: 3, card: 104, gap: 12, speed: 24, offset: 3, min: 4, slots: 27 } as const;
 /** A white edge between cards, as Discovery's avatar stacks have, under the floating shadow. */
 const EDGE = "0 0 0 3px var(--white), var(--sh-float)";
 /** Room around each card for its edge and shadow, px. */
@@ -64,7 +65,11 @@ function Rows({ photos }: { photos: SavedPlace[] }) {
       }}
     >
       {Array.from({ length: ROWS.count }, (_, row) => {
-        const pass = Array.from({ length: perPass }, (_, i) => photos[(i + row * ROWS.offset) % photos.length]);
+        const n = photos.length;
+        const pass = Array.from({ length: perPass }, (_, i) => {
+          const at = i + row * ROWS.offset;
+          return photos[row % 2 ? n - 1 - (at % n) : at % n];
+        });
         return (
           <div key={row} style={{ display: "flex" }}>
             <div
