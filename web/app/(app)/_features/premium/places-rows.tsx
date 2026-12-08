@@ -8,12 +8,14 @@ import type { SavedPlace } from "@/lib/stashh/types";
 import { CATEGORY_GLYPH } from "../places/category-glyph";
 
 /**
- * Cards of `card` px, `gap` px apart, as many whole rows as the height holds and as many as cover
- * the width; each row slides sideways at `speed` px a second, the next row the other way. Each row
+ * Cards at least `minCard` px, `gap` px apart: as many whole rows as the height holds at that
+ * size, then each card grown so those rows fill the height exactly, leaving no band above or
+ * below; as many cards as cover the width. Each row slides sideways at `speed` px a second, the
+ * next row the other way. Each row
  * starts `offset` places further into the person's places, so no two rows line up. Under `min`
  * photos the rows would repeat the same few, so there are none. Like the paywall's wheel.
  */
-const ROWS = { card: 104, gap: 12, speed: 24, offset: 3, min: 4, slots: 27 } as const;
+const ROWS = { minCard: 104, gap: 12, speed: 24, offset: 3, min: 4, slots: 27 } as const;
 /** A white edge between cards, as Discovery's avatar stacks have, under the floating shadow. */
 const EDGE = "0 0 0 3px var(--white), var(--sh-float)";
 /** Room around each card for its edge and shadow, px. */
@@ -49,8 +51,9 @@ function Rows({ photos }: { photos: SavedPlace[] }) {
     return () => observer.disconnect();
   }, []);
 
-  const pitch = ROWS.card + ROWS.gap;
-  const rows = size ? Math.max(0, Math.floor((size.height + ROWS.gap) / pitch)) : 0;
+  const rows = size ? Math.max(0, Math.floor((size.height + ROWS.gap) / (ROWS.minCard + ROWS.gap))) : 0;
+  const card = size && rows ? Math.floor((size.height - (rows - 1) * ROWS.gap) / rows) : ROWS.minCard;
+  const pitch = card + ROWS.gap;
   // One pass of a row is wider than the sheet, so the second pass is in place as the first leaves.
   const perPass = size ? Math.max(photos.length, Math.ceil(size.width / pitch) + 1) : 0;
 
@@ -88,8 +91,8 @@ function Rows({ photos }: { photos: SavedPlace[] }) {
                   src={place.thumbnail_url}
                   category={place.category_group}
                   glyph={CATEGORY_GLYPH[place.category_group]}
-                  width={ROWS.card}
-                  height={ROWS.card}
+                  width={card}
+                  height={card}
                   radius="var(--r-icon-sq)"
                   raised
                   style={{ flexShrink: 0, marginRight: ROWS.gap, overflow: "hidden", boxShadow: EDGE }}
