@@ -13,7 +13,7 @@ import { useCloseScreen } from "../shell/sheet-state";
 import { SheetBody, SheetTitle } from "../shell/sheet-parts";
 import { ConfettiBurst } from "./confetti";
 import { premiumCopy } from "./copy";
-import { numeral } from "./offer-parts";
+import { FooterStack, numeral } from "./offer-parts";
 import { PlacesRows } from "./places-rows";
 
 /**
@@ -24,8 +24,9 @@ const BEAT = { settle: 0.25, count: 0.9 } as const;
 
 /**
  * Right after the purchase, once: the person's places sliding by in rows that fill the sheet
- * above "Welcome to Premium!", confetti bursting from the headline, the daily allowance counting
- * up from free's to Premium's, when the plan renews, and the way back to the map.
+ * above "Welcome to Premium!", confetti bursting from the headline, and under it, as one block, the
+ * daily allowance counting up from free's to Premium's. The way back to the map, with when the
+ * plan renews under it, as the paywall keeps its terms under its button.
  */
 export function Welcome({ status }: { status: BillingStatus }) {
   const c = useCopy(premiumCopy);
@@ -38,29 +39,33 @@ export function Welcome({ status }: { status: BillingStatus }) {
       <SheetTitle title={c.title} />
       <SheetBody gap="var(--sp-7)" end="var(--sp-10)" center>
         <PlacesRows />
-        <div style={{ position: "relative", textAlign: "center" }}>
-          <h2 className="ds-title-1" style={{ margin: 0, fontWeight: "var(--fw-bold)", textWrap: "balance" }}>
-            {c.welcome.title}
-          </h2>
-          {/* From the middle of the headline. */}
-          <ConfettiBurst delay={BEAT.settle + BEAT.count} style={{ left: "50%", top: "50%" }} />
+        <div style={{ display: "flex", flexDirection: "column", gap: "var(--sp-5)", textAlign: "center" }}>
+          <div style={{ position: "relative" }}>
+            <h2 className="ds-title-1" style={{ margin: 0, fontWeight: "var(--fw-bold)", textWrap: "balance" }}>
+              {c.welcome.title}
+            </h2>
+            {/* From the middle of the headline. */}
+            <ConfettiBurst delay={BEAT.settle + BEAT.count} style={{ left: "50%", top: "50%" }} />
+          </div>
+          <div>
+            <Allowance from={status.plan_limits.free} to={status.plan_limits.premium} />
+            <p className="ds-caption" style={{ margin: 0, color: TEXT_SECONDARY_STRONG }}>
+              {c.perDay}
+            </p>
+          </div>
         </div>
-        <div style={{ textAlign: "center" }}>
-          <Allowance from={status.plan_limits.free} to={status.plan_limits.premium} />
-          <p className="ds-caption" style={{ margin: 0, color: TEXT_SECONDARY_STRONG }}>
-            {c.perDay}
-          </p>
-        </div>
-        {day ? (
-          <p className="ds-body" style={{ margin: 0, textAlign: "center", color: TEXT_SECONDARY_STRONG }}>
-            {status.plan_source === "revenuecat" ? c.welcome.renews(day) : c.until(day)}
-          </p>
-        ) : null}
       </SheetBody>
       <ScreenFooter>
-        <Button variant="primary" size="lg" shape="pill" fullWidth onClick={() => close()}>
-          {c.welcome.done}
-        </Button>
+        <FooterStack>
+          <Button variant="primary" size="lg" shape="pill" fullWidth onClick={() => close()}>
+            {c.welcome.done}
+          </Button>
+          {day ? (
+            <p className="ds-caption" style={{ margin: 0, textAlign: "center", color: TEXT_SECONDARY_STRONG }}>
+              {status.plan_source === "revenuecat" ? c.welcome.renews(day) : c.until(day)}
+            </p>
+          ) : null}
+        </FooterStack>
       </ScreenFooter>
     </>
   );
