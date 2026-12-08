@@ -22,10 +22,11 @@ export const premiumCopy = {
       yearly: (price: string) => `${price} / year`,
     } satisfies Record<PremiumPeriod, (price: string) => string>,
     perMonth: (price: string) => `${price} / month`,
+    billedMonthly: "Billed monthly",
     save: (pct: string) => `Save ${pct}%`,
     renews: {
-      monthly: "Renews every month. Cancel anytime.",
-      yearly: "Renews every year. Cancel anytime.",
+      monthly: "Renews monthly, cancel anytime.",
+      yearly: "Renews yearly, cancel anytime.",
     } satisfies Record<PremiumPeriod, string>,
     manage: "Manage subscription",
     legal: { terms: "Terms", privacy: "Privacy", refund: "Refunds" },
@@ -35,10 +36,10 @@ export const premiumCopy = {
 
     /** A — two plan cards under three benefits. */
     stack: {
-      headline: "More Reels become places. Every day.",
+      headline: "Save more places every day.",
       more: (free: string, premium: string) => `${premium} analyses a day instead of ${free}.`,
-      fair: "Only analyses that find places count; empty or failed ones are free.",
-      keep: "Credits you buy never expire.",
+      fair: "Only analyses that find places count.",
+      cancel: "Cancel anytime.",
     },
     /** B — the moment the day's free analyses ran out. */
     limit: {
@@ -81,10 +82,11 @@ export const premiumCopy = {
       yearly: (price: string) => `${price} / yıl`,
     },
     perMonth: (price: string) => `${price} / ay`,
+    billedMonthly: "Her ay faturalanır",
     save: (pct: string) => `%${pct} tasarruf`,
     renews: {
-      monthly: "Her ay yenilenir. İstediğin zaman iptal edebilirsin.",
-      yearly: "Her yıl yenilenir. İstediğin zaman iptal edebilirsin.",
+      monthly: "Her ay yenilenir, istediğin an iptal et.",
+      yearly: "Her yıl yenilenir, istediğin an iptal et.",
     },
     manage: "Aboneliği yönet",
     legal: { terms: "Koşullar", privacy: "Gizlilik", refund: "İade" },
@@ -93,10 +95,10 @@ export const premiumCopy = {
     until: (date: string) => `${date} tarihine kadar`,
 
     stack: {
-      headline: "Her gün daha çok Reel’den mekan kaydet.",
+      headline: "Her gün daha çok mekan kaydet.",
       more: (free: string, premium: string) => `Günde ${free} yerine ${premium} analiz yap.`,
-      fair: "Sadece mekan bulan analizler sayılır; boş veya hatalıysa ücretsiz.",
-      keep: "Satın aldığın kredilerin süresi dolmaz.",
+      fair: "Sadece mekan bulan analizler sayılır.",
+      cancel: "İstediğin an iptal et.",
     },
     limit: {
       title: (free: string) => `Bugünkü ${free} ücretsiz analiz hakkını kullandın.`,

@@ -34,6 +34,8 @@ const PERIODS_YEARLY_FIRST: PremiumPeriod[] = ["yearly", "monthly"];
 const CTA_H = 58;
 /** The plan cards' radio mark, px. */
 const MARK = 24;
+/** The edge of a plan card and its radio mark when not chosen, drawn inside so it takes no room. */
+const UNCHOSEN_EDGE = "inset 0 0 0 2px var(--grey-300)";
 /** Secondary text on cobalt: white, softened, still over 4.5:1 on cobalt-500. */
 export const ON_BRAND_SECONDARY = "color-mix(in srgb, var(--white) 82%, transparent)";
 
@@ -63,32 +65,85 @@ export function Benefit({ icon, children }: { icon: LucideIcon; children: React.
 }
 
 /**
+ * What Premium gives, as a short checklist: a cobalt check beside each line.
+ * The lines keep one left edge; the list as a whole sits centred under a
+ * centred headline.
+ */
+export function Checklist({ items }: { items: React.ReactNode[] }) {
+  return (
+    <ul style={{ display: "flex", flexDirection: "column", gap: "var(--sp-3)", width: "fit-content", maxWidth: "100%", margin: "0 auto", padding: 0, listStyle: "none" }}>
+      {items.map((item, i) => (
+        <li key={i} className="ds-body" style={{ display: "flex", alignItems: "center", gap: "var(--sp-6)" }}>
+          <span
+            aria-hidden="true"
+            style={{
+              flex: "0 0 auto",
+              display: "grid",
+              placeItems: "center",
+              width: MARK,
+              height: MARK,
+              borderRadius: "var(--r-circle)",
+              background: "var(--fill-primary)",
+              boxShadow: "var(--gloss-top)",
+              color: "var(--white)",
+            }}
+          >
+            <Glyph icon={Check} size={14} strokeWidth={3} />
+          </span>
+          {item}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/**
  * Yearly and monthly as two cards to choose between — a radio group of native
  * inputs, so arrows and focus work as a form's do. The billed amount is the
  * card's largest price; the yearly card adds its monthly equivalent, smaller,
- * and the saving. On cobalt the chosen card turns white.
+ * and the saving. On cobalt the chosen card turns white. `rows` stacks the
+ * cards as full-width rows; `tiles` sets them side by side as upright cards
+ * of the same three centred lines (period, price, then the yearly card's
+ * monthly equivalent or "billed monthly"), with the saving on the yearly
+ * card's top edge. Either way both cards are one size.
  */
 export function PlanOptions({
   value,
   onChange,
   prices,
   tone = "utility",
+  layout = "rows",
 }: {
   value: PremiumPeriod;
   onChange: (period: PremiumPeriod) => void;
   prices: PremiumPrices | null;
   tone?: Tone;
+  layout?: PlanLayout;
 }) {
   const c = useCopy(premiumCopy);
   const name = React.useId();
+  // Tiles leave room above for the saving that rides the yearly card's top edge, and a little more, so the cards stand apart from what is above.
+  const grid: React.CSSProperties =
+    layout === "tiles" ? { gridTemplateColumns: "repeat(2, minmax(0, 1fr))", paddingTop: "var(--sp-8)" } : { gridAutoRows: "1fr" };
   return (
-    <div role="radiogroup" aria-label={c.period} style={{ display: "flex", flexDirection: "column", gap: "var(--sp-5)" }}>
+    <div role="radiogroup" aria-label={c.period} style={{ display: "grid", ...grid, gap: "var(--sp-5)" }}>
       {PERIODS_YEARLY_FIRST.map((period) => (
-        <PlanOption key={period} name={name} period={period} checked={value === period} onChange={onChange} prices={prices} tone={tone} />
+        <PlanOption
+          key={period}
+          name={name}
+          period={period}
+          checked={value === period}
+          onChange={onChange}
+          prices={prices}
+          tone={tone}
+          layout={layout}
+        />
       ))}
     </div>
   );
 }
+
+export type PlanLayout = "rows" | "tiles";
 
 function PlanOption({
   name,
@@ -97,6 +152,7 @@ function PlanOption({
   onChange,
   prices,
   tone,
+  layout,
 }: {
   name: string;
   period: PremiumPeriod;
@@ -104,6 +160,7 @@ function PlanOption({
   onChange: (period: PremiumPeriod) => void;
   prices: PremiumPrices | null;
   tone: Tone;
+  layout: PlanLayout;
 }) {
   const c = useCopy(premiumCopy);
   const [focused, setFocused] = React.useState(false);
@@ -117,22 +174,53 @@ function PlanOption({
     ? checked
       ? "var(--white)"
       : "color-mix(in srgb, var(--white) 14%, transparent)"
-    : checked
-      ? "var(--surface-card)"
-      : "var(--surface-sunken)";
+    : "var(--surface-card)";
+  // On bone both cards are white: the chosen one lifts on its shadow, the other is outlined (the owner's call:
+  // an edge, not a grey fill, reads as "not chosen"). Inset, so choosing a card never moves its contents.
+  const edge = brand ? "none" : checked ? "var(--sh-card-lg)" : UNCHOSEN_EDGE;
+  const tiles = layout === "tiles";
+  // A no-break space holds the price's line while the prices load, so the card does not jump.
+  const billed = prices ? prices.billed[period] : "\u00a0";
+
+  const mark = (
+    <span
+      aria-hidden="true"
+      style={{
+        flex: "0 0 auto",
+        display: "grid",
+        placeItems: "center",
+        width: MARK,
+        height: MARK,
+        borderRadius: "var(--r-circle)",
+        background: checked ? "var(--fill-primary)" : brand ? "color-mix(in srgb, var(--white) 22%, transparent)" : "transparent",
+        boxShadow: checked ? "var(--gloss-top)" : brand ? "inset 0 1px 2px rgba(28,25,20,0.12)" : UNCHOSEN_EDGE,
+        color: "var(--white)",
+      }}
+    >
+      {checked ? <Glyph icon={Check} size={14} strokeWidth={3} /> : null}
+    </span>
+  );
+  const badge = yearly && prices ? <Badge tone={brand && !checked ? "onBrand" : "cobalt"}>{c.save(prices.savePercent)}</Badge> : null;
+  const perMonth = yearly ? (
+    <span className="ds-caption" style={{ display: "block", color: secondary, fontVariantNumeric: "tabular-nums" }}>
+      {prices ? c.perMonth(prices.yearlyPerMonth) : " "}
+    </span>
+  ) : null;
 
   return (
     <label
       style={{
         position: "relative",
         display: "flex",
+        flexDirection: tiles ? "column" : "row",
         alignItems: "center",
-        gap: "var(--sp-6)",
+        textAlign: tiles ? "center" : undefined,
+        gap: tiles ? "var(--sp-5)" : "var(--sp-6)",
         minHeight: "var(--hit-min)",
-        padding: "var(--sp-7) var(--sp-8)",
+        padding: tiles ? "var(--sp-9) var(--sp-7) var(--sp-7)" : "var(--sp-6) var(--sp-8)",
         borderRadius: "var(--r-card-lg)",
         background,
-        boxShadow: checked && !brand ? "var(--sh-card-lg)" : "none",
+        boxShadow: edge,
         color: ink,
         cursor: "pointer",
         transition: "background var(--dur-fast) var(--ease-out), box-shadow var(--dur-fast) var(--ease-out)",
@@ -149,38 +237,41 @@ function PlanOption({
         onBlur={() => setFocused(false)}
         style={{ position: "absolute", opacity: 0, width: 1, height: 1, margin: 0, pointerEvents: "none" }}
       />
-      <span
-        aria-hidden="true"
-        style={{
-          flex: "0 0 auto",
-          display: "grid",
-          placeItems: "center",
-          width: MARK,
-          height: MARK,
-          borderRadius: "var(--r-circle)",
-          background: checked ? "var(--fill-primary)" : brand ? "color-mix(in srgb, var(--white) 22%, transparent)" : "var(--grey-200)",
-          boxShadow: checked ? "var(--gloss-top)" : "inset 0 1px 2px rgba(28,25,20,0.12)",
-          color: "var(--white)",
-        }}
-      >
-        {checked ? <Glyph icon={Check} size={14} strokeWidth={3} /> : null}
-      </span>
-      <span style={{ flex: 1, minWidth: 0 }}>
-        <span style={{ display: "flex", alignItems: "center", gap: "var(--sp-4)", flexWrap: "wrap" }}>
-          <span className="ds-headline" style={{ color: "inherit" }}>
+      {tiles ? (
+        <>
+          {/* The saving rides the top edge and the mark sits in the corner, so both cards stack the same three centred lines. */}
+          {badge ? <span style={{ position: "absolute", top: 0, left: "50%", transform: "translate(-50%, -50%)" }}>{badge}</span> : null}
+          <span style={{ position: "absolute", top: "var(--sp-6)", right: "var(--sp-6)" }}>{mark}</span>
+          <span className="ds-label" style={{ color: "inherit" }}>
             {c.periods[period]}
           </span>
-          {yearly && prices ? <Badge tone={brand && !checked ? "onBrand" : "cobalt"}>{c.save(prices.savePercent)}</Badge> : null}
-        </span>
-        {yearly ? (
-          <span className="ds-caption" style={{ display: "block", color: secondary, fontVariantNumeric: "tabular-nums" }}>
-            {prices ? c.perMonth(prices.yearlyPerMonth) : " "}
+          {/* The price and its sub-line read as one group, set apart from the period above. */}
+          <span style={{ display: "flex", flexDirection: "column", alignItems: "center" }}>
+            <span className="ds-headline" style={{ color: "inherit", fontVariantNumeric: "tabular-nums" }}>
+              {billed}
+            </span>
+            <span className="ds-caption" style={{ color: secondary, fontVariantNumeric: "tabular-nums" }}>
+              {prices ? (yearly ? c.perMonth(prices.yearlyPerMonth) : c.billedMonthly) : " "}
+            </span>
           </span>
-        ) : null}
-      </span>
-      <span className="ds-headline" style={{ flex: "0 0 auto", color: "inherit", fontVariantNumeric: "tabular-nums" }}>
-        {prices ? prices.billed[period] : " "}
-      </span>
+        </>
+      ) : (
+        <>
+          {mark}
+          <span style={{ flex: 1, minWidth: 0 }}>
+            <span style={{ display: "flex", alignItems: "center", gap: "var(--sp-4)", flexWrap: "wrap" }}>
+              <span className="ds-headline" style={{ color: "inherit" }}>
+                {c.periods[period]}
+              </span>
+              {badge}
+            </span>
+            {perMonth}
+          </span>
+          <span className="ds-headline" style={{ flex: "0 0 auto", color: "inherit", fontVariantNumeric: "tabular-nums" }}>
+            {billed}
+          </span>
+        </>
+      )}
     </label>
   );
 }
@@ -267,18 +358,18 @@ export function Terms({ prices, period, tone = "utility" }: { prices: PremiumPri
   const color = tone === "brand" ? ON_BRAND_SECONDARY : TEXT_SECONDARY_STRONG;
   return (
     <div style={{ display: "flex", flexDirection: "column", alignItems: "center" }}>
-      <p className="ds-caption" style={{ margin: "var(--sp-4) 0 0", textAlign: "center", color, fontVariantNumeric: "tabular-nums", textWrap: "balance" }}>
+      <p style={{ ...FINE_PRINT, margin: "var(--sp-3) 0 0", textAlign: "center", color, fontVariantNumeric: "tabular-nums", textWrap: "balance" }}>
         {prices ? `${c.price[period](prices.billed[period])}. ` : null}
         {c.renews[period]}
       </p>
-      <p className="ds-caption" style={{ display: "flex", justifyContent: "center", gap: "var(--sp-6)", margin: 0, color }}>
+      <p style={{ ...FINE_PRINT, display: "flex", justifyContent: "center", gap: "var(--sp-6)", margin: "var(--sp-3) 0 0", color }}>
         {(["terms", "privacy", "refund"] as const).map((page) => (
           <a
             key={page}
             href={`/${page}`}
             target="_blank"
             rel="noopener"
-            style={{ display: "inline-flex", alignItems: "center", minHeight: "var(--hit-min)", color: "inherit", fontWeight: "inherit", textDecoration: "underline", textUnderlineOffset: 4 }}
+            style={{ ...LINK_HIT, color: "inherit", fontWeight: "inherit", textDecoration: "underline", textUnderlineOffset: 4 }}
           >
             {c.legal[page]}
           </a>
@@ -287,6 +378,25 @@ export function Terms({ prices, period, tone = "utility" }: { prices: PremiumPri
     </div>
   );
 }
+
+/** The terms' type: the micro size in regular text, one step under caption, so the price and renewal fit one line. */
+const FINE_PRINT: React.CSSProperties = {
+  fontFamily: "var(--font-text)",
+  fontSize: "var(--fs-micro)",
+  lineHeight: "var(--lh-micro)",
+  fontWeight: "var(--fw-regular)",
+};
+
+/**
+ * A terms link keeps a full-size tap target (`--hit-min` tall) while taking only its text's
+ * height in the layout: the padding that makes the target is given back with a negative
+ * margin, so the fine print sits tight under the button and close to the screen's edge.
+ */
+const LINK_HIT: React.CSSProperties = {
+  display: "inline-block",
+  paddingBlock: "calc((var(--hit-min) - var(--lh-micro)) / 2)",
+  marginBlock: "calc((var(--lh-micro) - var(--hit-min)) / 2)",
+};
 
 /** The footer's column: error, button, any second action, terms. */
 export function FooterStack({ children }: { children: React.ReactNode }) {
