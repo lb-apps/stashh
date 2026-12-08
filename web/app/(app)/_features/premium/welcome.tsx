@@ -14,7 +14,7 @@ import { SheetBody, SheetTitle } from "../shell/sheet-parts";
 import { ConfettiBurst } from "./confetti";
 import { premiumCopy } from "./copy";
 import { numeral } from "./offer-parts";
-import { PlacesWheel } from "./places-wheel";
+import { PlacesRows } from "./places-rows";
 
 /**
  * The welcome's timing, in seconds: the daily allowance starts counting up from free's once the
@@ -23,9 +23,9 @@ import { PlacesWheel } from "./places-wheel";
 const BEAT = { settle: 0.25, count: 0.9 } as const;
 
 /**
- * Right after the purchase, once: the paywall's wheel of the person's places again, now round
- * "Welcome to Premium", confetti bursting from behind it, the daily allowance counting up from
- * free's to Premium's, when the plan renews, and the way back to the map.
+ * Right after the purchase, once: the person's places sliding by in rows that fill the sheet
+ * above "Welcome to Premium!", confetti bursting from the headline, the daily allowance counting
+ * up from free's to Premium's, when the plan renews, and the way back to the map.
  */
 export function Welcome({ status }: { status: BillingStatus }) {
   const c = useCopy(premiumCopy);
@@ -37,14 +37,13 @@ export function Welcome({ status }: { status: BillingStatus }) {
     <>
       <SheetTitle title={c.title} />
       <SheetBody gap="var(--sp-7)" end="var(--sp-10)" center>
-        <div style={{ position: "relative" }}>
-          <PlacesWheel>
-            <h2 className="ds-title-1" style={{ margin: 0, fontWeight: "var(--fw-bold)", textWrap: "balance" }}>
-              {c.welcome.title}
-            </h2>
-          </PlacesWheel>
-          {/* From the middle of the headline's two lines. */}
-          <ConfettiBurst delay={BEAT.settle + BEAT.count} style={{ left: "50%", bottom: "var(--lh-title-1)" }} />
+        <PlacesRows />
+        <div style={{ position: "relative", textAlign: "center" }}>
+          <h2 className="ds-title-1" style={{ margin: 0, fontWeight: "var(--fw-bold)", textWrap: "balance" }}>
+            {c.welcome.title}
+          </h2>
+          {/* From the middle of the headline. */}
+          <ConfettiBurst delay={BEAT.settle + BEAT.count} style={{ left: "50%", top: "50%" }} />
         </div>
         <div style={{ textAlign: "center" }}>
           <Allowance from={status.plan_limits.free} to={status.plan_limits.premium} />
