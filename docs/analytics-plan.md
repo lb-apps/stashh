@@ -150,12 +150,12 @@ user id in both projects.
 | `source_post_opened` | open the post, from a place | `surface` |
 | `location_permission_answered` | location asked for from profile or home | `is_granted`, `surface` |
 | `user_signed_out` | sign-out confirmed | — |
-| `paywall_viewed` | the Premium screen opened | `source`: dm, profile |
+| `paywall_viewed` | the paywall opened, for someone on free (a member's own plan screen is not counted) | `source`: dm, profile |
 | `premium_period_changed` | the other plan card chosen (yearly is pre-selected) | `period` |
 | `premium_plan_selected` | Premium's button tapped | `period`: monthly, yearly; `available` (false = the "coming soon" fake door) |
 | `premium_checkout_closed` | Paddle's checkout closed without paying | `period` |
 | `premium_checkout_failed` | the checkout could not open or the purchase failed | `period` |
-| `premium_purchased` | Premium bought or granted, once the purchase resolves on the web | `period`, `store`: paddle (Paddle checkout through RevenueCat), mock (the owner's mock paywall) |
+| `premium_purchased` | Premium bought or granted, once the purchase resolves on the web | `period`, `store`: paddle (Paddle checkout through RevenueCat), mock (the owner's mock paywall); with paddle, `price` (in the currency's units, 999.99) and `currency` (ISO 4217) |
 | `subscription_manage_opened` | a member opened Paddle's portal ("Manage subscription"), where they change or cancel | — |
 | `credits_earned` | a task's credits were granted | `task`: first_list, first_web_visit; `credits` |
 

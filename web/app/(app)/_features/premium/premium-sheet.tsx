@@ -32,14 +32,6 @@ export function PremiumSheet({ source }: { source: PaywallSource }) {
   const billing = useBilling();
   const preview = usePremiumPreview();
   const [previewNextFree] = React.useState(() => new Date(Date.now() + PREVIEW_NEXT_FREE_MS).toISOString());
-  const seen = React.useRef(false);
-
-  // Reported once the sheet is on screen, once per presentation (Strict Mode re-runs effects in development).
-  React.useEffect(() => {
-    if (seen.current) return;
-    seen.current = true;
-    track("paywall_viewed", { source });
-  }, [source]);
 
   const status = billing.data && preview === "free" ? previewAsFree(billing.data, previewNextFree) : billing.data;
   // The plan the sheet first showed: a purchase made here turns free into Premium under it.
@@ -57,7 +49,7 @@ export function PremiumSheet({ source }: { source: PaywallSource }) {
       </>
     );
   }
-  if (status.plan !== "premium") return <Paywall status={status} />;
+  if (status.plan !== "premium") return <Paywall status={status} source={source} />;
   return openedOn === "free" || preview === "welcome" ? <Welcome status={status} /> : <Member status={status} />;
 }
 

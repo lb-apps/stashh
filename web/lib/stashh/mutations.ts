@@ -176,7 +176,7 @@ export function usePremiumPurchase() {
       }
       if (status) client.setQueryData(keys.billing, status);
       else void client.invalidateQueries({ queryKey: keys.billing });
-      track("premium_purchased", { period: offer.period, store: "paddle" });
+      track("premium_purchased", { period: offer.period, store: "paddle", price: offer.amountMicros / 1_000_000, currency: offer.currency });
     },
     onError: (_error, { offer }) => track("premium_checkout_failed", { period: offer.period }),
   });
