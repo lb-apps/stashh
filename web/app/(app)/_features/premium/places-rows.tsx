@@ -13,7 +13,7 @@ import { CATEGORY_GLYPH } from "../places/category-glyph";
  * starts `offset` places further into the person's places, so no two rows line up. Under `min`
  * photos the rows would repeat the same few, so there are none. Like the paywall's wheel.
  */
-const ROWS = { card: 88, gap: 12, speed: 24, offset: 3, min: 4, slots: 27 } as const;
+const ROWS = { card: 104, gap: 12, speed: 24, offset: 3, min: 4, slots: 27 } as const;
 /** A white edge between cards, as Discovery's avatar stacks have, under the floating shadow. */
 const EDGE = "0 0 0 3px var(--white), var(--sh-float)";
 /** Room around each card for its edge and shadow, px. */

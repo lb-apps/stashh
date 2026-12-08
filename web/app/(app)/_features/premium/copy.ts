@@ -36,7 +36,7 @@ export const premiumCopy = {
     /** Right after the purchase. */
     welcome: {
       title: "Welcome to Premium!",
-      renews: (date: string) => `Renews ${date}.`,
+      sub: (count: string) => `Now ${count} Reel analyses every day.`,
       done: "Back to my map",
     },
 
@@ -77,7 +77,7 @@ export const premiumCopy = {
 
     welcome: {
       title: "Premium’a hoş geldin!",
-      renews: (date: string) => `${date} tarihinde yenilenir.`,
+      sub: (count: string) => `Artık her gün ${count} Reel analizi.`,
       done: "Haritama dön",
     },
 
