@@ -18,6 +18,10 @@ conversation. Where this file disagrees with them, this file is wrong.
     DM service sends what the person lives there: sign-up, a share taken in, its answer.
   - iOS is paused; when it resumes it sends the web's catalog, the same names and the same
     user id.
+  - A subscription's life after the purchase (renewals, cancellations, expiry, failed
+    charges), from RevenueCat's Mixpanel integration (owner's call, 2026-12-09). No
+    interface sees those: they happen at Paddle or the App Store. See "Subscriptions, from
+    RevenueCat".
 - **Not measured here:** the backend, the recognition worker, the hooks relay and `ops/`
   carry no Mixpanel code. How the system did its work (recognition runs and their steps,
   DM intents, assistant turns, cost) stays in the ops SQL functions behind the dashboard.
@@ -87,6 +91,37 @@ user id in both projects.
 - **`app_env`** on every event, from the instance (`production` on the production host,
   `development` elsewhere). There is no `channel` property: every DM event comes from the
   DM.
+
+## Subscriptions, from RevenueCat
+
+RevenueCat's own Mixpanel integration (RevenueCat → project Stashh → Integrations →
+Mixpanel), configured in its dashboard, not in code. It is the one sender that is not an
+interface: a renewal or a cancellation at Paddle reaches no screen of ours.
+
+- **Residency EU.** The project token goes to Stashh - Production; the sandbox token to
+  Stashh - Staging, so Paddle sandbox purchases land in Staging.
+- **Identity:** RevenueCat's App User ID is the Supabase user id, which is the Mixpanel
+  user id, so these events land on the same profile as the person's web and DM events.
+- **Names are set in RevenueCat's form**, in this repo's style; RevenueCat's own
+  `rc_…_event` defaults are not used. Each event carries RevenueCat's properties
+  (`revenue`, `product_id`, `store`, …) and appends to the profile's `$transactions`;
+  `total_spend` on the profile adds up revenue (gross, before Paddle's share).
+
+| Event | When |
+|---|---|
+| `subscription_started` | a new subscription was bought |
+| `subscription_renewed` | a subscription renewed, or a lapsed one was bought again |
+| `subscription_cancelled` | renewal was turned off, or the purchase was refunded (negative `revenue`) |
+| `subscription_uncancelled` | renewal was turned back on before the end |
+| `subscription_expired` | the paid period ended without renewal; Premium is gone |
+| `subscription_billing_failed` | a renewal charge failed; the subscription has not ended yet |
+| `subscription_product_changed` | monthly ↔ yearly |
+| `trial_started`, `trial_converted`, `trial_cancelled` | required by the form; Stashh has no trial, so they do not fire |
+
+`subscription_started` and the web's `premium_purchased` describe the same purchase from
+two sides: the web event carries the paywall context (`period`, the funnel), RevenueCat's
+the store's record. Funnels end in `premium_purchased`; revenue reports read
+`subscription_*`.
 ## Identity
 
 - The **Supabase user id is the Mixpanel user id**, on every surface. The id is the same
@@ -124,8 +159,8 @@ user id in both projects.
 - A property with only one possible value is not a property.
 - No personal data in properties: no usernames, note text or source URLs.
 - A name is coined in exactly one catalog, the one of the interface where the person
-  acts (web or DM). Title Case lives in Lexicon as the display name. It is never the name
-  in code.
+  acts (web or DM), or in RevenueCat's integration form for the subscription events. Title
+  Case lives in Lexicon as the display name. It is never the name in code.
 - Retire an event by hiding it in Lexicon in both projects; never delete it.
 
 ## Catalog
@@ -197,6 +232,8 @@ Lexicon in both projects.
   (`source`: profile). Where it leaks: `premium_checkout_closed` and `premium_checkout_failed`
   after `premium_plan_selected`, by `period`. The profile property `plan` splits every report by plan.
 - **Credits:** `credits_earned` by `task`; `recognition_completed` by `paid_with`.
+- **Keeping members:** `subscription_started` → `subscription_renewed`;
+  `subscription_cancelled` and `subscription_expired` by `product_id`.
 
 ## Meta: Pixel and Conversions API
 
