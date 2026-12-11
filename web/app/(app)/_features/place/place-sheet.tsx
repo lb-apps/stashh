@@ -37,15 +37,21 @@ export function PlaceSheet({ placeId }: { placeId: string }) {
 }
 
 function PlaceDetail({ place }: { place: SavedPlace }) {
-  const { data: photoUrls } = usePlacePhotos(place, PHOTO_MAX_W);
-  const photos = photoUrls?.length ? photoUrls : place.thumbnail_url ? [place.thumbnail_url] : [];
+  const { data, hasNextPage, isFetchingNextPage, fetchNextPage } = usePlacePhotos(place, PHOTO_MAX_W);
+  const google = data?.urls.length ? data : null;
+  const photos = google ? google.urls : place.thumbnail_url ? [place.thumbnail_url] : [];
 
   return (
     <>
       <PlaceHeader place={place} photo={photos[0] ?? null} />
       <div style={{ padding: "var(--sp-4) var(--gutter) max(var(--safe-area-bottom, env(safe-area-inset-bottom)), var(--sp-10))" }}>
         <PlaceSummary place={place} />
-        <PhotoStrip place={place} photos={photos} />
+        <PhotoStrip
+          place={place}
+          photos={photos}
+          pending={google?.pending ?? 0}
+          onReachMore={hasNextPage && !isFetchingNextPage ? fetchNextPage : undefined}
+        />
         <HoursBlock place={place} />
         <VideoTips place={place} />
         <SourceBlock place={place} />

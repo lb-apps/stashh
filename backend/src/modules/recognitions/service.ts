@@ -79,6 +79,18 @@ export interface RecognitionResultPlace {
   recommendations: VenueRecommendation[];
 }
 
+/**
+ * Each result place with its canonical row's rating. The search leaves the rating out (one
+ * Enterprise field bills the whole search as Enterprise); Place Details fills the row's when the
+ * place is first seen, so the DM card and the stored result read the same value the app shows.
+ */
+export function withRowRatings(
+  places: RecognitionResultPlace[],
+  rows: Map<string, { rating: number | null }>,
+): RecognitionResultPlace[] {
+  return places.map((place) => ({ ...place, rating: rows.get(place.google_place_id)?.rating ?? null }));
+}
+
 function normalizeErrorMessage(error: unknown): string {
   if (error instanceof Error) return error.message;
   if (typeof error === "string") return error;
@@ -216,6 +228,8 @@ export class RecognitionService {
         const { first_photo_name: _, ...place } = matched_place;
         return {
           ...place,
+          // The search does not ask for ratings; `withRowRatings` adds each place's once its row exists.
+          rating: null,
           thumbnail_url: thumbnailUrls.get(place.google_place_id) ?? null,
           instagram_username: entry.instagram_username,
           recommendations: entry.recommendations,

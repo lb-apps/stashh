@@ -51,6 +51,15 @@ class FakePlacesRepository {
   async getPlaceById(id: string) {
     return this.places.find((p) => p.id === id) ?? null;
   }
+  thumbnailQueries: string[][] = [];
+  async getThumbnailsByGooglePlaceIds(ids: string[]) {
+    this.thumbnailQueries.push(ids);
+    return this.places.flatMap((p) =>
+      p.google_place_id && p.thumbnail_url && ids.includes(p.google_place_id)
+        ? [{ google_place_id: p.google_place_id, thumbnail_url: p.thumbnail_url }]
+        : [],
+    );
+  }
   async insertPlaceIfAbsent(row: Partial<PlaceRow> & { google_place_id: string | null }) {
     const existing = this.places.find((p) => p.google_place_id === row.google_place_id);
     if (existing) return existing;
@@ -111,12 +120,12 @@ const google = {
 } as unknown as IGooglePlacesClient;
 const photos = { resolvePhotoUri: async (name: string) => `https://lh3/${name}` } as unknown as IGooglePhotoMediaClient;
 
-function setup() {
+function setup(googleClient: IGooglePlacesClient = google) {
   const repo = new FakePlacesRepository();
   const service = new PlacesService(
     repo as unknown as PlacesRepository,
     new FakeRecognitionRepository() as unknown as RecognitionRepository,
-    google,
+    googleClient,
     photos,
     rootLogger,
   );
@@ -153,11 +162,11 @@ describe("PlacesService.addPlaces from a recognition", () => {
 describe("PlacesService.ensureRecognitionPlaces", () => {
   it("returns a row for every place, creating only the missing ones, and saves nothing", async () => {
     const { repo, service } = setup();
-    const ids = await service.ensureRecognitionPlaces([resultPlace("g-a"), resultPlace("g-new"), resultPlace("g-a")]);
+    const rows = await service.ensureRecognitionPlaces([resultPlace("g-a"), resultPlace("g-new"), resultPlace("g-a")]);
 
-    expect(ids.get("g-a")).toBe("place-a");
-    expect(ids.get("g-new")).toBe("place-3");
-    expect(ids.size).toBe(2);
+    expect(rows.get("g-a")?.id).toBe("place-a");
+    expect(rows.get("g-new")?.id).toBe("place-3");
+    expect(rows.size).toBe(2);
     expect(repo.places).toHaveLength(3);
     expect(repo.saved).toHaveLength(0);
   });
@@ -168,6 +177,46 @@ describe("PlacesService.ensureRecognitionPlaces", () => {
     await service.ensureRecognitionPlaces([{ ...resultPlace("g-a"), recommendations: [] }]);
 
     expect(repo.places[0]!.recommendations).toEqual([{ summary: "Try the flat white", kind: "drink" }]);
+  });
+
+  it("gives a new place the rating Place Details reports, the one the DM card then shows", async () => {
+    const details = {
+      ...google,
+      getPlaceDetails: async (id: string) => ({ id, displayName: { text: "New" }, rating: 4.6, userRatingCount: 120 }),
+    } as unknown as IGooglePlacesClient;
+    const { service } = setup(details);
+    const rows = await service.ensureRecognitionPlaces([resultPlace("g-new")]);
+
+    expect(rows.get("g-new")).toMatchObject({ rating: 4.6, rating_count: 120 });
+  });
+
+  it("keeps an existing place's stored rating", async () => {
+    const { repo, service } = setup();
+    repo.places[0]!.rating = 4.2;
+    const rows = await service.ensureRecognitionPlaces([resultPlace("g-a")]);
+
+    expect(rows.get("g-a")?.rating).toBe(4.2);
+  });
+});
+
+describe("PlacesService.storedThumbnails", () => {
+  it("returns the thumbnails Stashh keeps, by Google place id, asking once per place", async () => {
+    const { repo, service } = setup();
+    repo.places[0]!.thumbnail_url = "https://storage/place-thumbnails/g-a.jpg";
+
+    const urls = await service.storedThumbnails(["g-a", "g-b", "g-a", "g-unknown"]);
+
+    expect([...urls]).toEqual([["g-a", "https://storage/place-thumbnails/g-a.jpg"]]);
+    expect(repo.thumbnailQueries).toEqual([["g-a", "g-b", "g-unknown"]]);
+  });
+
+  it("is empty when the read fails, so the recognition buys fresh thumbnails as before", async () => {
+    const { repo, service } = setup();
+    repo.getThumbnailsByGooglePlaceIds = async () => {
+      throw new Error("connection reset");
+    };
+
+    expect((await service.storedThumbnails(["g-a"])).size).toBe(0);
   });
 });
 
@@ -195,7 +244,24 @@ describe("PlacesService.getPlacePhotoUrls", () => {
   it("serves photos of a saved place", async () => {
     const { repo, service } = setup();
     await repo.tryInsertSavedPlace({ owner_user_id: OWNER, place_id: "place-a" });
-    expect(await service.getPlacePhotoUrls(OWNER, "place-a", 2, 800)).toEqual({ urls: ["https://lh3/photos/1", "https://lh3/photos/2"] });
+    expect(await service.getPlacePhotoUrls(OWNER, "place-a", 2, 800)).toEqual({ urls: ["https://lh3/photos/1", "https://lh3/photos/2"], total: 3 });
+  });
+
+  it("serves the next photos from an offset, buying only those", async () => {
+    const resolved: string[] = [];
+    const counting = { resolvePhotoUri: async (name: string) => (resolved.push(name), `https://lh3/${name}`) } as unknown as IGooglePhotoMediaClient;
+    const repo = new FakePlacesRepository();
+    const service = new PlacesService(
+      repo as unknown as PlacesRepository,
+      new FakeRecognitionRepository() as unknown as RecognitionRepository,
+      google,
+      counting,
+      rootLogger,
+    );
+    await repo.tryInsertSavedPlace({ owner_user_id: OWNER, place_id: "place-a" });
+
+    expect(await service.getPlacePhotoUrls(OWNER, "place-a", 2, 800, 2)).toEqual({ urls: ["https://lh3/photos/3"], total: 3 });
+    expect(resolved).toEqual(["photos/3"]);
   });
 
   it("is a 404 for a place the caller has not saved, even one that exists", async () => {

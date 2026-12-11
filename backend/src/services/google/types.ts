@@ -26,7 +26,6 @@ export interface TextSearchResult {
   displayName?: { text: string; languageCode?: string };
   shortFormattedAddress?: string;
   location?: { latitude?: number; longitude?: number };
-  rating?: number;
   photos?: Array<{ name: string }>;
   /** Place types (https://developers.google.com/maps/documentation/places/web-service/place-types); a street is `route`. */
   types?: string[];

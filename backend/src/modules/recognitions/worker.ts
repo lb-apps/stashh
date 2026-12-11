@@ -14,7 +14,7 @@ import { GooglePhotoMediaClient } from "../../services/google/google-photo-media
 import { uploadPlaceThumbnail } from "../../lib/thumbnailUploader.js";
 import { createRecognitionServiceWithServiceRole } from "./factory.js";
 import { buildRunRecord } from "./run-record.js";
-import type { RecognitionResultPlace, RecognitionService } from "./service.js";
+import { withRowRatings, type RecognitionResultPlace, type RecognitionService } from "./service.js";
 import { createPlacesServiceWithServiceRole } from "../places/factory.js";
 import type { PlacesService } from "../places/service.js";
 import { autoSavePlaces } from "./auto-save.js";
@@ -185,14 +185,17 @@ async function processRecognition(
       .map((p) => placeMatches.get(p.name))
       .filter((match): match is NonNullable<typeof match> => Boolean(match));
 
+    let reusedThumbnails = 0;
     const thumbnailUrls = await tl.step(
       "thumbnails saved",
       async (stepLog) => {
         const supabase = createSupabaseServiceClient();
-        const urls = new Map<string, string>();
+        // A place Stashh already keeps a thumbnail for reuses it: each new one is a billed photo call.
+        const urls = await placesService.storedThumbnails(matchedPlaces.map((mp) => mp.google_place_id));
+        reusedThumbnails = urls.size;
         await Promise.all(
           matchedPlaces.map(async (mp) => {
-            if (!mp.first_photo_name) return;
+            if (urls.has(mp.google_place_id) || !mp.first_photo_name) return;
             try {
               const url = await uploadPlaceThumbnail(
                 mp.google_place_id,
@@ -211,7 +214,12 @@ async function processRecognition(
         );
         return urls;
       },
-      (urls) => ({ total: matchedPlaces.length, saved: urls.size, failed: matchedPlaces.length - urls.size }),
+      (urls) => ({
+        total: matchedPlaces.length,
+        saved: urls.size,
+        reused: reusedThumbnails,
+        failed: matchedPlaces.length - urls.size,
+      }),
     );
 
     const extractedPlaces = analysis.places.map((place) => ({
@@ -223,7 +231,7 @@ async function processRecognition(
       source: place.source,
       matched_place: placeMatches.get(place.name) ?? null,
     }));
-    const places = recognitionService.mapPipelineResultToStoredPlaces(
+    const mappedPlaces = recognitionService.mapPipelineResultToStoredPlaces(
       { status: "completed", source_url: recognition.source_url, source_content: sourceContent, extracted_places: extractedPlaces },
       thumbnailUrls,
     );
@@ -231,11 +239,13 @@ async function processRecognition(
     await stage("saving");
     // Every matched place gets its canonical row now, saved or not, so the result's places and
     // their mentions point at real rows.
-    const placeIds = await tl.step(
+    const placeRows = await tl.step(
       "places ensured",
-      () => placesService.ensureRecognitionPlaces(places),
-      (ids) => ({ total: places.length, rows: ids.size }),
+      () => placesService.ensureRecognitionPlaces(mappedPlaces),
+      (rows) => ({ total: mappedPlaces.length, rows: rows.size }),
     );
+    const places = withRowRatings(mappedPlaces, placeRows);
+    const placeIds = new Map([...placeRows].map(([googlePlaceId, row]) => [googlePlaceId, row.id]));
     const resultPlaces = buildResultPlaces(analysis.places, placeMatches, placeIds);
     const resultId = await tl.step(
       "result saved",

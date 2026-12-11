@@ -21,9 +21,11 @@ export const api = {
     all: () => requestAll<SavedPlace>("/places", { query: { sort: "recent" } }),
     /** GET /places/:id */
     get: (placeId: string) => request<SavedPlace>("GET", `/places/${placeId}`),
-    /** GET /places/photos/:id */
-    photos: (placeId: string, maxWidthPx: number) =>
-      request<{ urls: string[] }>("GET", `/places/photos/${placeId}`, { query: { limit: 6, max_width_px: maxWidthPx } }),
+    /** GET /places/photos/:id — `limit` photos from `offset`, and how many Google lists. */
+    photos: (placeId: string, page: { offset: number; limit: number; maxWidthPx: number }) =>
+      request<{ urls: string[]; total: number }>("GET", `/places/photos/${placeId}`, {
+        query: { offset: page.offset, limit: page.limit, max_width_px: page.maxWidthPx },
+      }),
     /** POST /places — saves recognised places to the library. */
     addFromRecognition: (recognitionResultId: string, googlePlaceIds: string[]) =>
       request<AddPlacesResult>("POST", "/places", {

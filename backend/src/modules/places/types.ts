@@ -38,6 +38,8 @@ export const placeIdParamsSchema = z.object({
 
 export const placePhotosQuerySchema = z.object({
   limit: z.coerce.number().int().min(1).max(20).default(10),
+  /** Photos to skip, in Google's order: a strip asks for a few, then the next few as it scrolls. */
+  offset: z.coerce.number().int().min(0).max(19).default(0),
   max_width_px: z.coerce.number().int().min(100).max(1600).default(800),
 });
 
