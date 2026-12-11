@@ -73,6 +73,7 @@ placesRouter.get("/photos/:placeId", async (req, res, next) => {
   }
   const parsedQuery = placePhotosQuerySchema.safeParse({
     limit: req.query["limit"],
+    offset: req.query["offset"],
     max_width_px: req.query["max_width_px"],
   });
   if (!parsedQuery.success) {
@@ -92,6 +93,7 @@ placesRouter.get("/photos/:placeId", async (req, res, next) => {
       parsedParams.data.placeId,
       parsedQuery.data.limit,
       parsedQuery.data.max_width_px,
+      parsedQuery.data.offset,
     );
     // Photo links stay valid for days; the browser keeps them for one, for this user only.
     res.set("Cache-Control", "private, max-age=86400");

@@ -43,7 +43,7 @@ Uses `LocationManager` for device coordinates. Already wired in [ExploreViewMode
 | Need | Swift builder | Route |
 |---|---|---|
 | Single saved place | `APIEndpoint.place(id:)` | `GET /places/:id` |
-| Google photo URLs (saved places only; `Cache-Control: private, max-age=86400`) | `APIEndpoint.placePhotos(id:limit:maxWidth:)` | `GET /places/photos/:placeId` |
+| Google photo URLs (saved places only; `Cache-Control: private, max-age=86400`). `limit` photos from `offset`, plus `total`, how many Google lists. Each photo is a billed Google call: the web asks for 2, then the next 2 when the strip scrolls to them, up to 6 | `APIEndpoint.placePhotos(id:limit:maxWidth:)` | `GET /places/photos/:placeId` |
 | "Been there" on / off | — | `PUT` / `DELETE /places/:id/visit` |
 
 ## Save / edit / remove a place

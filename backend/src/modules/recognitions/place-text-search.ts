@@ -158,7 +158,6 @@ function toMatchedPlace(extracted: ExtractedPlace, place: TextSearchResult): Mat
       place.location?.latitude != null && place.location?.longitude != null
         ? { latitude: place.location.latitude, longitude: place.location.longitude }
         : null,
-    rating: place.rating ?? null,
     first_photo_name: place.photos?.[0]?.name ?? null,
   };
 }

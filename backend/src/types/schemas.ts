@@ -148,7 +148,6 @@ export interface MatchedPlace {
   name: string;
   address: string;
   location: { latitude: number; longitude: number } | null;
-  rating: number | null;
   /**
    * First Places API photo resource name (e.g. places/.../photos/...).
    * Persist to storage only when the user saves the place via POST /places.

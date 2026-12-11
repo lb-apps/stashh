@@ -109,6 +109,20 @@ export class PlacesRepository {
     return data;
   }
 
+  /** The stored thumbnail of each of these Google places that has a row and a thumbnail. */
+  async getThumbnailsByGooglePlaceIds(googlePlaceIds: string[]): Promise<Array<{ google_place_id: string; thumbnail_url: string }>> {
+    if (googlePlaceIds.length === 0) return [];
+    const { data, error } = await this.serviceSupabase
+      .from("places")
+      .select("google_place_id, thumbnail_url")
+      .in("google_place_id", googlePlaceIds)
+      .not("thumbnail_url", "is", null);
+    if (error) throw error;
+    return data.flatMap((row) =>
+      row.google_place_id && row.thumbnail_url ? [{ google_place_id: row.google_place_id, thumbnail_url: row.thumbnail_url }] : [],
+    );
+  }
+
   async getPlaceById(placeId: string): Promise<PlaceRow | null> {
     const { data, error } = await this.serviceSupabase
       .from("places")

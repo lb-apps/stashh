@@ -21,12 +21,17 @@ const PLACE_DETAILS_FIELD_MASK = [
   "utcOffsetMinutes",
 ].join(",");
 
-const TEXT_SEARCH_FIELD_MASK = [
+/**
+ * Text and Nearby Search fields. Google bills a call at the highest tier among the fields it asks
+ * for, so this list stays inside the Pro tier: one Enterprise field (rating, hours, phone, website)
+ * would bill every search at the Enterprise rate, with a fifth of Pro's free allowance. A matched
+ * place's rating comes from its row, which Place Details fills (test/google-field-masks.test.ts).
+ */
+export const TEXT_SEARCH_FIELD_MASK = [
   "places.id",
   "places.displayName",
   "places.shortFormattedAddress",
   "places.location",
-  "places.rating",
   "places.photos",
   "places.types",
   "places.primaryType",
