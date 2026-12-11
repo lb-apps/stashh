@@ -53,7 +53,6 @@ const meyhane: TextSearchResult = {
   displayName: { text: "Sofyalı Meyhane" },
   shortFormattedAddress: "Asmalı Mescit, Sofyalı Sk. No:7, Beyoğlu",
   location: { latitude: 41.03, longitude: 28.97 },
-  rating: 4.4,
   photos: [{ name: "places/sofyali-meyhane/photos/1" }],
   types: ["turkish_restaurant", "bar", "restaurant", "food", "point_of_interest", "establishment"],
   primaryType: "bar",
@@ -68,7 +67,6 @@ describe("matchPlaces", () => {
       name: "Sofyalı Meyhane",
       address: "Asmalı Mescit, Sofyalı Sk. No:7, Beyoğlu",
       location: { latitude: 41.03, longitude: 28.97 },
-      rating: 4.4,
       first_photo_name: "places/sofyali-meyhane/photos/1",
     });
     expect(client.queries).toEqual(["Sofyalı 9, Beyoğlu, İstanbul"]);

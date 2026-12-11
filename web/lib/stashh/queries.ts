@@ -1,6 +1,6 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
+import { useInfiniteQuery, useQuery, type InfiniteData } from "@tanstack/react-query";
 import { useSignedInUserId } from "@/lib/auth/session";
 import { loadPremiumOffers, subscriptionManagementUrl } from "@/lib/billing/purchases";
 import { publicEnv } from "@/lib/env";
@@ -68,12 +68,41 @@ export function useSubscriptionManagementUrl(enabled: boolean) {
   });
 }
 
-/** Google photos of a saved place; places without a Google id have none to ask for. */
+/** Photos asked for at a time, and the most a place shows. Each photo is a billed Google call. */
+const PHOTO_PAGE = 2;
+const PHOTO_MAX = 6;
+
+type PhotoPage = { urls: string[]; total: number };
+
+/** Where the next page of photos starts, or undefined when the strip has all it will show. */
+function nextPhotoOffset(lastPage: PhotoPage, lastOffset: number): number | undefined {
+  const next = lastOffset + PHOTO_PAGE;
+  return next < Math.min(lastPage.total, PHOTO_MAX) ? next : undefined;
+}
+
+/** The photos so far, and how many the next page will add. */
+function photosSoFar(data: InfiniteData<PhotoPage, number>): { urls: string[]; pending: number } {
+  // Google may reorder its list between two pages; a photo seen once is shown once.
+  const urls = [...new Set(data.pages.flatMap((page) => page.urls))];
+  const last = data.pages.at(-1);
+  const next = last ? nextPhotoOffset(last, data.pageParams.at(-1) ?? 0) : undefined;
+  const pending = last && next !== undefined ? Math.min(PHOTO_PAGE, Math.min(last.total, PHOTO_MAX) - next) : 0;
+  return { urls, pending };
+}
+
+/**
+ * Google photos of a saved place, two at a time: the ones on screen when the place opens, the
+ * next two once the strip scrolls to them (`fetchNextPage`), up to six. Places without a Google
+ * id have none to ask for.
+ */
 export function usePlacePhotos(place: SavedPlace | null, maxWidthPx: number) {
   const placeId = place?.google_place_id ? place.id : null;
-  return useQuery({
+  return useInfiniteQuery({
     queryKey: keys.photos(placeId ?? ""),
-    queryFn: async () => (await api.places.photos(placeId!, maxWidthPx)).urls,
+    queryFn: ({ pageParam }) => api.places.photos(placeId!, { offset: pageParam, limit: PHOTO_PAGE, maxWidthPx }),
+    initialPageParam: 0,
+    getNextPageParam: (lastPage, _pages, lastOffset) => nextPhotoOffset(lastPage, lastOffset),
+    select: photosSoFar,
     enabled: Boolean(placeId),
     staleTime: 24 * 60 * 60 * 1000,
   });

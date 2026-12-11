@@ -275,15 +275,17 @@ export class PlacesService {
   }
 
   /**
-   * Returns fresh photo URLs for a place the owner has saved. Each call costs Places API
-   * requests, so a place outside the owner's library is a 404 like any other unknown id.
+   * Returns fresh photo URLs for a place the owner has saved: `limit` photos from `offset`, in
+   * Google's order, and how many Google lists. Each photo is a billed Places API call, so a
+   * place outside the owner's library is a 404 like any other unknown id.
    */
   async getPlacePhotoUrls(
     ownerUserId: string,
     placeId: string,
     limit: number,
     maxWidthPx: number,
-  ): Promise<{ urls: string[] }> {
+    offset = 0,
+  ): Promise<{ urls: string[]; total: number }> {
     if (!(await this.placesRepo.userOwnsPlace(ownerUserId, placeId))) {
       throw new AppHttpError(404, "Place not found", "PLACE_NOT_FOUND");
     }
@@ -295,14 +297,14 @@ export class PlacesService {
       throw new AppHttpError(404, "Place not found", "PLACE_NOT_FOUND");
     }
     const names = await this.googlePlacesClient.getPlacePhotos(place.google_place_id);
-    const slice = names.slice(0, limit);
+    const slice = names.slice(offset, offset + limit);
     const urls: string[] = [];
     for (const name of slice) {
       const u = await this.googlePhotoMediaClient.resolvePhotoUri(name, maxWidthPx);
       if (u) urls.push(u);
     }
-    this.log.debug({ placeId, photoCount: urls.length }, "photo urls resolved");
-    return { urls };
+    this.log.debug({ placeId, offset, photoCount: urls.length, total: names.length }, "photo urls resolved");
+    return { urls, total: names.length };
   }
 
   async addPlaces(ownerUserId: string, body: AddPlacesBody): Promise<{ results: AddPlaceResultEntry[] }> {
@@ -351,10 +353,25 @@ export class PlacesService {
    * their mentions point at real rows whether or not anyone saves them. Saves nothing to a library
    * and starts no menu discovery: both still happen when a place is saved.
    */
-  async ensureRecognitionPlaces(items: RecognitionResultPlace[]): Promise<Map<string, string>> {
+  /**
+   * The thumbnails Stashh already keeps for these Google places, by Google place id. A recognition
+   * reuses them instead of buying the same photo again. A failed read is an empty map: every place
+   * then gets a fresh thumbnail, as before.
+   */
+  async storedThumbnails(googlePlaceIds: string[]): Promise<Map<string, string>> {
+    try {
+      const rows = await this.placesRepo.getThumbnailsByGooglePlaceIds([...new Set(googlePlaceIds)]);
+      return new Map(rows.map((row) => [row.google_place_id, row.thumbnail_url]));
+    } catch (err) {
+      this.log.warn({ err }, "stored thumbnails not read");
+      return new Map();
+    }
+  }
+
+  async ensureRecognitionPlaces(items: RecognitionResultPlace[]): Promise<Map<string, PlaceRow>> {
     const unique = [...new Map(items.map((item) => [item.google_place_id, item])).values()];
     const entries = await Promise.all(
-      unique.map(async (item) => [item.google_place_id, (await this.ensurePlace(item.google_place_id, item)).row.id] as const),
+      unique.map(async (item) => [item.google_place_id, (await this.ensurePlace(item.google_place_id, item)).row] as const),
     );
     return new Map(entries);
   }

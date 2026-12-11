@@ -16,10 +16,38 @@ const PHOTO_W = 160;
 /**
  * The place's photos in a horizontal, snapping strip that runs to the sheet's
  * edges. Drawn only when there is a photo — the header already shows the
- * category stand-in.
+ * category stand-in. `pending` photos still to come are drawn as tiles that
+ * look like a photo loading; each photo is a billed Google call, so they are
+ * asked for (`onReachMore`) only when the reader scrolls to the first of them.
  */
-export function PhotoStrip({ place, photos }: { place: SavedPlace; photos: string[] }) {
+export function PhotoStrip({
+  place,
+  photos,
+  pending = 0,
+  onReachMore,
+}: {
+  place: SavedPlace;
+  photos: string[];
+  pending?: number;
+  onReachMore?: () => void;
+}) {
   const copy = useCopy(placeSheetCopy);
+  // The strip scrolling is outside React: the first stand-in tile watches it.
+  const askWhenSeen = React.useCallback(
+    (tile: HTMLLIElement) => {
+      if (!onReachMore) return;
+      const observer = new IntersectionObserver(
+        ([entry]) => {
+          if (entry?.isIntersecting) onReachMore();
+        },
+        { root: tile.parentElement, threshold: 0.25 },
+      );
+      observer.observe(tile);
+      return () => observer.disconnect();
+    },
+    [onReachMore],
+  );
+
   if (!photos.length) return null;
 
   return (
@@ -51,6 +79,11 @@ export function PhotoStrip({ place, photos }: { place: SavedPlace; photos: strin
             radius="var(--r-card)"
             raised
           />
+        </li>
+      ))}
+      {Array.from({ length: pending }, (_, i) => (
+        <li key={`next-${i}`} ref={i === 0 ? askWhenSeen : undefined} aria-hidden="true" style={{ flex: "0 0 auto", scrollSnapAlign: "start" }}>
+          <PlacePhoto category={place.category_group} width={PHOTO_W} height={PHOTO_H} radius="var(--r-card)" raised />
         </li>
       ))}
     </ul>
