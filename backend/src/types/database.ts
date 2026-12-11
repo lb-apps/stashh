@@ -429,6 +429,74 @@ export type Database = {
           },
         ]
       }
+      place_photos: {
+        Row: {
+          author_name: string | null
+          author_uri: string | null
+          fingerprint: string
+          from_venue: boolean
+          google_maps_uri: string | null
+          height: number | null
+          place_id: string
+          position: number
+          storage_path: string
+          stored_at: string
+          width: number | null
+        }
+        Insert: {
+          author_name?: string | null
+          author_uri?: string | null
+          fingerprint: string
+          from_venue?: boolean
+          google_maps_uri?: string | null
+          height?: number | null
+          place_id: string
+          position: number
+          storage_path: string
+          stored_at?: string
+          width?: number | null
+        }
+        Update: {
+          author_name?: string | null
+          author_uri?: string | null
+          fingerprint?: string
+          from_venue?: boolean
+          google_maps_uri?: string | null
+          height?: number | null
+          place_id?: string
+          position?: number
+          storage_path?: string
+          stored_at?: string
+          width?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "place_photos_place_id_fkey"
+            columns: ["place_id"]
+            isOneToOne: false
+            referencedRelation: "places"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      place_refresh_usage: {
+        Row: {
+          day: string
+          refreshes: number
+          tier: string
+        }
+        Insert: {
+          day: string
+          refreshes?: number
+          tier: string
+        }
+        Update: {
+          day?: string
+          refreshes?: number
+          tier?: string
+        }
+        Relationships: []
+      }
       places: {
         Row: {
           address: string | null
@@ -439,8 +507,13 @@ export type Database = {
           created_at: string
           district: string | null
           geo_location: unknown
+          google_basics_refreshed_at: string
+          google_details_refreshed_at: string | null
           google_maps_uri: string | null
+          google_missing_at: string | null
+          google_moved_place_id: string | null
           google_place_id: string | null
+          google_refresh_claimed_at: string | null
           id: string
           instagram_username: string | null
           location: Json | null
@@ -467,8 +540,13 @@ export type Database = {
           created_at?: string
           district?: string | null
           geo_location?: unknown
+          google_basics_refreshed_at?: string
+          google_details_refreshed_at?: string | null
           google_maps_uri?: string | null
+          google_missing_at?: string | null
+          google_moved_place_id?: string | null
           google_place_id?: string | null
+          google_refresh_claimed_at?: string | null
           id?: string
           instagram_username?: string | null
           location?: Json | null
@@ -495,8 +573,13 @@ export type Database = {
           created_at?: string
           district?: string | null
           geo_location?: unknown
+          google_basics_refreshed_at?: string
+          google_details_refreshed_at?: string | null
           google_maps_uri?: string | null
+          google_missing_at?: string | null
+          google_moved_place_id?: string | null
           google_place_id?: string | null
+          google_refresh_claimed_at?: string | null
           id?: string
           instagram_username?: string | null
           location?: Json | null
@@ -1423,6 +1506,20 @@ export type Database = {
           isOneToOne: false
           isSetofReturn: true
         }
+      }
+      claim_place_refreshes: {
+        Args: {
+          p_daily_budget: number
+          p_max: number
+          p_place_ids: string[]
+          p_stale_days: number
+          p_tier: string
+        }
+        Returns: {
+          google_place_id: string
+          name: string
+          place_id: string
+        }[]
       }
       enqueue_result_attribution: {
         Args: { p_result_ids: string[] }
