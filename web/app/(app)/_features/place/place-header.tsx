@@ -16,6 +16,7 @@ import { TEXT_SECONDARY_STRONG } from "@/lib/discovery/pending-tokens";
 import { useCopy, useIntlLocale, useT } from "@/lib/i18n/provider";
 import { usePlatform } from "@/lib/platform/provider";
 import { formatCount } from "@/lib/stashh/format";
+import { closedStatus } from "@/lib/stashh/selectors";
 import type { SavedPlace } from "@/lib/stashh/types";
 import { CATEGORY_GLYPH } from "../places/category-glyph";
 import { usePlaceMeta } from "../places/use-place-meta";
@@ -138,10 +139,23 @@ function PlaceFacts({ place }: { place: SavedPlace }) {
   );
 }
 
-/** The open sign at chip scale and when that changes: "Open · until 9:00 PM", "Closed · Opens Tue 8:00 AM". */
+/**
+ * The open sign at chip scale and when that changes: "Open · until 9:00 PM",
+ * "Closed · Opens Tue 8:00 AM". A venue Google reports closed says only that,
+ * for good or for now: its hours no longer tell when to go.
+ */
 function OpenState({ place }: { place: SavedPlace }) {
   const copy = useCopy(placeSheetCopy);
   const locale = useIntlLocale();
+  const closed = closedStatus(place);
+  if (closed) {
+    return (
+      <div style={{ display: "flex", marginTop: "var(--sp-6)" }}>
+        <OpenChip open={false}>{closed === "closed_permanently" ? copy.closedPermanently : copy.closedTemporarily}</OpenChip>
+      </div>
+    );
+  }
+
   const change = nextChange(place.opening_hours, place.utc_offset_minutes);
   if (!change) return null;
 

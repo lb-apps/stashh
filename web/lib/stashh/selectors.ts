@@ -41,8 +41,21 @@ export function periodCovers(period: OpeningPeriod, t: number): boolean {
   return (t >= open && t < close) || (t + MINUTES_PER_WEEK >= open && t + MINUTES_PER_WEEK < close);
 }
 
-/** Open right now? `null` when there are no hours. "Now" is placed in the venue's day by its UTC offset. */
+/** Google's word that a venue has closed, for now or for good. */
+export type ClosedStatus = "closed_temporarily" | "closed_permanently";
+
+/** The closure Google reports for the place; null while it is operating or its status is unknown. */
+export function closedStatus(place: Pick<SavedPlace, "business_status">): ClosedStatus | null {
+  const status = place.business_status;
+  return status === "closed_temporarily" || status === "closed_permanently" ? status : null;
+}
+
+/**
+ * Open right now? Never while the venue is closed, whatever its hours say;
+ * `null` when there are no hours. "Now" is placed in the venue's day by its UTC offset.
+ */
 export function isOpenNow(place: SavedPlace, now = new Date()): boolean | null {
+  if (closedStatus(place)) return false;
   const periods = place.opening_hours;
   if (!periods?.length) return null;
   const t = localWeekMinute(now, venueOffset(place.utc_offset_minutes, now));
