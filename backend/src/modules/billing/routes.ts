@@ -49,7 +49,7 @@ billingRouter.post("/mock-purchase", async (req, res, next) => {
   }
   const body = mockPurchaseSchema.safeParse(req.body);
   if (!body.success) {
-    sendError(res, req, 400, "VALIDATION_ERROR", "Invalid request body", body.error.flatten().fieldErrors);
+    sendError(res, req, 400, "VALIDATION_ERROR", "Invalid request body", z.flattenError(body.error).fieldErrors);
     return;
   }
   try {

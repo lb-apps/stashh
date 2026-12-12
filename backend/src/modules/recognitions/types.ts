@@ -30,7 +30,6 @@ export function isSupportedSourceUrl(url: string): boolean {
 
 export const createRecognitionRequestSchema = z.object({
   source_url: z
-    .string()
     .url()
     .refine(isSupportedSourceUrl, "Must be an Instagram post, Reel or IGTV link, or a TikTok video link"),
 });
@@ -65,7 +64,7 @@ const sharedMediaSchema = z.object({
   /** A feed post (default) or a story; a story's media is read but never stored. */
   format: z.enum(["post", "story"]).default("post"),
   media_id: z.string().regex(/^\d{1,32}$/, "media_id must be numeric"),
-  media_url: z.string().url().refine(isSharedMediaUrl, "media_url must be an https Instagram CDN link"),
+  media_url: z.url().refine(isSharedMediaUrl, "media_url must be an https Instagram CDN link"),
   caption: z.string().max(10_000).nullable().optional(),
 });
 
@@ -82,7 +81,7 @@ export function toRecognitionSource(body: z.infer<typeof createInternalRecogniti
 }
 
 export const recognitionIdentifierSchema = z.object({
-  id: z.string().uuid("Recognition id must be a UUID"),
+  id: z.uuid("Recognition id must be a UUID"),
 });
 
 /** Query for GET /recognitions?limit= */
@@ -92,5 +91,5 @@ export const listRecognitionsQuerySchema = z.object({
 
 /** Query for GET /recognitions/result?id= */
 export const recognitionResultQuerySchema = z.object({
-  id: z.string().uuid("Result id must be a UUID"),
+  id: z.uuid("Result id must be a UUID"),
 });

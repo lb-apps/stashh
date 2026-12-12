@@ -1,4 +1,5 @@
 import { Router } from "express";
+import { z } from "zod";
 import { sendCreated, sendError, sendSuccess } from "../../http/response.js";
 import { createListsServiceFromRequest } from "./factory.js";
 import {
@@ -30,7 +31,7 @@ listsRouter.get("/", async (req, res, next) => {
 listsRouter.post("/", async (req, res, next) => {
   const parsed = createListBodySchema.safeParse(req.body);
   if (!parsed.success) {
-    sendError(res, req, 400, "VALIDATION_ERROR", "Invalid request body", parsed.error.flatten().fieldErrors);
+    sendError(res, req, 400, "VALIDATION_ERROR", "Invalid request body", z.flattenError(parsed.error).fieldErrors);
     return;
   }
   const ownerUserId = req.user?.sub;
@@ -50,7 +51,7 @@ listsRouter.post("/", async (req, res, next) => {
 listsRouter.get("/:listId/places", async (req, res, next) => {
   const parsedParams = listIdParamsSchema.safeParse(req.params);
   if (!parsedParams.success) {
-    sendError(res, req, 400, "VALIDATION_ERROR", "Invalid list id", parsedParams.error.flatten().fieldErrors);
+    sendError(res, req, 400, "VALIDATION_ERROR", "Invalid list id", z.flattenError(parsedParams.error).fieldErrors);
     return;
   }
   const parsedQuery = listPlacesQuerySchema.safeParse({
@@ -58,7 +59,7 @@ listsRouter.get("/:listId/places", async (req, res, next) => {
     cursor: typeof req.query["cursor"] === "string" ? req.query["cursor"] : undefined,
   });
   if (!parsedQuery.success) {
-    sendError(res, req, 400, "VALIDATION_ERROR", "Invalid query", parsedQuery.error.flatten().fieldErrors);
+    sendError(res, req, 400, "VALIDATION_ERROR", "Invalid query", z.flattenError(parsedQuery.error).fieldErrors);
     return;
   }
   const ownerUserId = req.user?.sub;
@@ -78,12 +79,12 @@ listsRouter.get("/:listId/places", async (req, res, next) => {
 listsRouter.post("/:listId/places", async (req, res, next) => {
   const parsedParams = listIdParamsSchema.safeParse(req.params);
   if (!parsedParams.success) {
-    sendError(res, req, 400, "VALIDATION_ERROR", "Invalid list id", parsedParams.error.flatten().fieldErrors);
+    sendError(res, req, 400, "VALIDATION_ERROR", "Invalid list id", z.flattenError(parsedParams.error).fieldErrors);
     return;
   }
   const parsedBody = addListPlaceBodySchema.safeParse(req.body);
   if (!parsedBody.success) {
-    sendError(res, req, 400, "VALIDATION_ERROR", "Invalid request body", parsedBody.error.flatten().fieldErrors);
+    sendError(res, req, 400, "VALIDATION_ERROR", "Invalid request body", z.flattenError(parsedBody.error).fieldErrors);
     return;
   }
   const ownerUserId = req.user?.sub;
@@ -103,7 +104,7 @@ listsRouter.post("/:listId/places", async (req, res, next) => {
 listsRouter.delete("/:listId/places/:listPlaceId", async (req, res, next) => {
   const parsedParams = listPlaceParamsSchema.safeParse(req.params);
   if (!parsedParams.success) {
-    sendError(res, req, 400, "VALIDATION_ERROR", "Invalid parameters", parsedParams.error.flatten().fieldErrors);
+    sendError(res, req, 400, "VALIDATION_ERROR", "Invalid parameters", z.flattenError(parsedParams.error).fieldErrors);
     return;
   }
   const ownerUserId = req.user?.sub;
@@ -127,7 +128,7 @@ listsRouter.delete("/:listId/places/:listPlaceId", async (req, res, next) => {
 listsRouter.get("/:listId", async (req, res, next) => {
   const parsedParams = listIdParamsSchema.safeParse(req.params);
   if (!parsedParams.success) {
-    sendError(res, req, 400, "VALIDATION_ERROR", "Invalid list id", parsedParams.error.flatten().fieldErrors);
+    sendError(res, req, 400, "VALIDATION_ERROR", "Invalid list id", z.flattenError(parsedParams.error).fieldErrors);
     return;
   }
   const ownerUserId = req.user?.sub;
@@ -147,12 +148,12 @@ listsRouter.get("/:listId", async (req, res, next) => {
 listsRouter.patch("/:listId", async (req, res, next) => {
   const parsedParams = listIdParamsSchema.safeParse(req.params);
   if (!parsedParams.success) {
-    sendError(res, req, 400, "VALIDATION_ERROR", "Invalid list id", parsedParams.error.flatten().fieldErrors);
+    sendError(res, req, 400, "VALIDATION_ERROR", "Invalid list id", z.flattenError(parsedParams.error).fieldErrors);
     return;
   }
   const parsedBody = patchListBodySchema.safeParse(req.body);
   if (!parsedBody.success) {
-    sendError(res, req, 400, "VALIDATION_ERROR", "Invalid request body", parsedBody.error.flatten().fieldErrors);
+    sendError(res, req, 400, "VALIDATION_ERROR", "Invalid request body", z.flattenError(parsedBody.error).fieldErrors);
     return;
   }
   const ownerUserId = req.user?.sub;
@@ -172,7 +173,7 @@ listsRouter.patch("/:listId", async (req, res, next) => {
 listsRouter.delete("/:listId", async (req, res, next) => {
   const parsedParams = listIdParamsSchema.safeParse(req.params);
   if (!parsedParams.success) {
-    sendError(res, req, 400, "VALIDATION_ERROR", "Invalid list id", parsedParams.error.flatten().fieldErrors);
+    sendError(res, req, 400, "VALIDATION_ERROR", "Invalid list id", z.flattenError(parsedParams.error).fieldErrors);
     return;
   }
   const ownerUserId = req.user?.sub;

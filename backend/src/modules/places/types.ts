@@ -19,7 +19,7 @@ export const addPlacesBodySchema = z.discriminatedUnion("source", [
   }),
   z.object({
     source: z.literal("recognition"),
-    recognition_result_id: z.string().uuid(),
+    recognition_result_id: z.uuid(),
     place_ids: placeIdsArray,
   }),
 ]);
@@ -33,7 +33,7 @@ export const patchSavedPlaceBodySchema = z.object({
 export type PatchSavedPlaceBody = z.infer<typeof patchSavedPlaceBodySchema>;
 
 export const placeIdParamsSchema = z.object({
-  placeId: z.string().uuid(),
+  placeId: z.uuid(),
 });
 
 export const placePhotosQuerySchema = z.object({

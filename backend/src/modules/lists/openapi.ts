@@ -19,22 +19,22 @@ import {
 
 const listSummarySchema = z
   .object({
-    id: z.string().uuid(),
+    id: z.uuid(),
     title: z.string(),
     description: z.string().nullable(),
     emoji: z.string().nullable().describe("Emoji character displayed on the list card. null if not set."),
     cover_category: z.enum(CATEGORY_GROUPS).nullable().describe("Category group drawn as the list cover; null for the default art."),
-    created_at: z.string().datetime(),
-    updated_at: z.string().datetime(),
+    created_at: z.iso.datetime(),
+    updated_at: z.iso.datetime(),
     place_count: z.number().int(),
   })
   .openapi("ListSummary");
 
 const listPlaceItemSchema = z
   .object({
-    list_place_id: z.string().uuid(),
-    place_id: z.string().uuid(),
-    created_at: z.string().datetime(),
+    list_place_id: z.uuid(),
+    place_id: z.uuid(),
+    created_at: z.iso.datetime(),
     place: savedPlaceSchema.describe("The full saved place, same shape as `GET /places/{placeId}`"),
   })
   .openapi("ListPlaceItem");
@@ -45,19 +45,19 @@ const listPlacesDataSchema = z
 
 const addListPlaceResultSchema = z
   .object({
-    list_place_id: z.string().uuid(),
-    list_id: z.string().uuid(),
-    place_id: z.string().uuid(),
-    created_at: z.string().datetime(),
+    list_place_id: z.uuid(),
+    list_id: z.uuid(),
+    place_id: z.uuid(),
+    created_at: z.iso.datetime(),
   })
   .openapi("AddListPlaceResult");
 
 const deleteListResultSchema = z
-  .object({ id: z.string().uuid(), deleted: z.literal(true) })
+  .object({ id: z.uuid(), deleted: z.literal(true) })
   .openapi("DeleteListResult");
 
 const removeListPlaceResultSchema = z
-  .object({ list_place_id: z.string().uuid(), deleted: z.literal(true) })
+  .object({ list_place_id: z.uuid(), deleted: z.literal(true) })
   .openapi("RemoveListPlaceResult");
 
 // ── Register paths ───────────────────────────────────────────────────────────

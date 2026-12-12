@@ -28,7 +28,7 @@ export const opsRouter = Router();
 opsRouter.get("/recognitions", async (req, res, next) => {
   const query = opsQuerySchema.safeParse(req.query);
   if (!query.success) {
-    sendError(res, req, 400, "VALIDATION_ERROR", "Invalid range", query.error.flatten().fieldErrors);
+    sendError(res, req, 400, "VALIDATION_ERROR", "Invalid range", z.flattenError(query.error).fieldErrors);
     return;
   }
 
@@ -65,7 +65,7 @@ opsRouter.get("/recognitions", async (req, res, next) => {
 });
 
 opsRouter.get("/recognitions/:id", async (req, res, next) => {
-  const params = z.object({ id: z.string().uuid() }).safeParse(req.params);
+  const params = z.object({ id: z.uuid() }).safeParse(req.params);
   if (!params.success) {
     sendError(res, req, 400, "VALIDATION_ERROR", "Recognition id must be a UUID");
     return;
@@ -98,7 +98,7 @@ opsRouter.use("/billing", billingOpsRouter);
 opsRouter.get("/places", async (req, res, next) => {
   const query = opsQuerySchema.safeParse(req.query);
   if (!query.success) {
-    sendError(res, req, 400, "VALIDATION_ERROR", "Invalid range", query.error.flatten().fieldErrors);
+    sendError(res, req, 400, "VALIDATION_ERROR", "Invalid range", z.flattenError(query.error).fieldErrors);
     return;
   }
 
@@ -123,7 +123,7 @@ opsRouter.get("/places", async (req, res, next) => {
 opsRouter.get("/assistant", async (req, res, next) => {
   const query = opsQuerySchema.safeParse(req.query);
   if (!query.success) {
-    sendError(res, req, 400, "VALIDATION_ERROR", "Invalid range", query.error.flatten().fieldErrors);
+    sendError(res, req, 400, "VALIDATION_ERROR", "Invalid range", z.flattenError(query.error).fieldErrors);
     return;
   }
 
@@ -145,7 +145,7 @@ opsRouter.get("/assistant", async (req, res, next) => {
 });
 
 opsRouter.get("/assistant/turns/:id", async (req, res, next) => {
-  const params = z.object({ id: z.string().uuid() }).safeParse(req.params);
+  const params = z.object({ id: z.uuid() }).safeParse(req.params);
   if (!params.success) {
     sendError(res, req, 400, "VALIDATION_ERROR", "Turn id must be a UUID");
     return;
@@ -189,7 +189,7 @@ opsRouter.get("/assistant/settings", async (req, res, next) => {
 opsRouter.put("/assistant/settings", async (req, res, next) => {
   const body = assistantSettingsPatchSchema.safeParse(req.body);
   if (!body.success) {
-    sendError(res, req, 400, "VALIDATION_ERROR", "Invalid settings", body.error.flatten().fieldErrors);
+    sendError(res, req, 400, "VALIDATION_ERROR", "Invalid settings", z.flattenError(body.error).fieldErrors);
     return;
   }
   try {

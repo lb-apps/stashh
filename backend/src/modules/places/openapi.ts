@@ -18,16 +18,16 @@ import {
 
 const savedPlaceSourceSchema = z
   .object({
-    url: z.string().url().nullable().describe("The post's link; null for a post shared in a DM, which has none"),
+    url: z.url().nullable().describe("The post's link; null for a post shared in a DM, which has none"),
     type: z.enum(["reel", "post", "story", "tiktok"]).nullable(),
-    thumbnail_url: z.string().url().nullable().describe("The post's cover; null for a story or when it could not be copied"),
+    thumbnail_url: z.url().nullable().describe("The post's cover; null for a story or when it could not be copied"),
     author_username: z.string().nullable().describe("The post's author, without @; null when the source does not name one"),
   })
   .openapi("SavedPlaceSource");
 
 export const savedPlaceSchema = z
   .object({
-    id: z.string().uuid(),
+    id: z.uuid(),
     google_place_id: z.string().nullable(),
     name: z.string(),
     address: z.string().nullable(),
@@ -58,9 +58,9 @@ export const savedPlaceSchema = z
     instagram_username: z.string().nullable(),
     recommendations: z.unknown(),
     notes: z.string().nullable(),
-    saved_at: z.string().datetime(),
-    list_ids: z.array(z.string().uuid()).describe("Your lists that hold this place"),
-    visited_at: z.string().datetime().nullable().describe("When you marked it visited (\"Been there\"); null when not visited"),
+    saved_at: z.iso.datetime(),
+    list_ids: z.array(z.uuid()).describe("Your lists that hold this place"),
+    visited_at: z.iso.datetime().nullable().describe("When you marked it visited (\"Been there\"); null when not visited"),
     source: savedPlaceSourceSchema
       .nullable()
       .describe("The post the place was found in; null when saved from search or before sources were kept (2026-11)"),
@@ -77,7 +77,7 @@ const savedPlaceListDataSchema = z
 const addPlaceResultEntrySchema = z
   .object({
     google_place_id: z.string(),
-    place_id: z.string().uuid(),
+    place_id: z.uuid(),
     created: z.boolean().describe("true if a new entry was created in your saved places; false if the place was already saved"),
   })
   .openapi("AddPlaceResultEntry");
@@ -88,7 +88,7 @@ const addPlacesResultSchema = z
 
 const placePhotosDataSchema = z
   .object({
-    urls: z.array(z.string().url()).describe("The requested photos, in pick order (the venue's own first, then Google's order); a photo that could not be served is left out"),
+    urls: z.array(z.url()).describe("The requested photos, in pick order (the venue's own first, then Google's order); a photo that could not be served is left out"),
     total: z.number().int().describe("How many photos the place shows (at most 8), so a client knows whether to ask for the next ones"),
   })
   .openapi("PlacePhotosData");
@@ -107,7 +107,7 @@ const nearbyPlacesListDataSchema = z
 // ── Path params ──────────────────────────────────────────────────────────────
 
 const placeIdParamsSchema = z.object({
-  placeId: z.string().uuid(),
+  placeId: z.uuid(),
 });
 
 // ── Register paths ───────────────────────────────────────────────────────────

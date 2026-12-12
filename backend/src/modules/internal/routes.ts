@@ -31,9 +31,9 @@ export const internalRouter = Router();
 internalRouter.use("/ops", opsRouter);
 internalRouter.use("/users/:userId/assistant", assistantRouter);
 
-const userParamsSchema = z.object({ userId: z.string().uuid("userId must be a UUID") });
+const userParamsSchema = z.object({ userId: z.uuid("userId must be a UUID") });
 const userRecognitionParamsSchema = userParamsSchema.extend({
-  id: z.string().uuid("Recognition id must be a UUID"),
+  id: z.uuid("Recognition id must be a UUID"),
 });
 const idempotencyKeySchema = z.string().trim().min(1).max(255);
 
@@ -46,7 +46,7 @@ internalRouter.get("/channel-identities/:provider", async (req, res, next) => {
   if (!provider.success || !query.success) {
     sendError(res, req, 400, "VALIDATION_ERROR", "Invalid request", {
       ...(provider.success ? {} : { provider: ["Unknown provider"] }),
-      ...(query.success ? {} : query.error.flatten().fieldErrors),
+      ...(query.success ? {} : z.flattenError(query.error).fieldErrors),
     });
     return;
   }
@@ -69,8 +69,8 @@ internalRouter.put("/channel-identities/:provider/:externalId", async (req, res,
   const body = resolveChannelIdentityBodySchema.safeParse(req.body ?? {});
   if (!params.success || !body.success) {
     sendError(res, req, 400, "VALIDATION_ERROR", "Invalid channel identity", {
-      ...(params.success ? {} : params.error.flatten().fieldErrors),
-      ...(body.success ? {} : body.error.flatten().fieldErrors),
+      ...(params.success ? {} : z.flattenError(params.error).fieldErrors),
+      ...(body.success ? {} : z.flattenError(body.error).fieldErrors),
     });
     return;
   }
@@ -94,8 +94,8 @@ internalRouter.put("/channel-identities/:provider/:externalId/profile", async (r
   const body = channelProfileSchema.safeParse(req.body);
   if (!params.success || !body.success) {
     sendError(res, req, 400, "VALIDATION_ERROR", "Invalid profile", {
-      ...(params.success ? {} : params.error.flatten().fieldErrors),
-      ...(body.success ? {} : body.error.flatten().fieldErrors),
+      ...(params.success ? {} : z.flattenError(params.error).fieldErrors),
+      ...(body.success ? {} : z.flattenError(body.error).fieldErrors),
     });
     return;
   }
@@ -119,7 +119,7 @@ internalRouter.put("/channel-identities/:provider/:externalId/profile", async (r
 internalRouter.delete("/channel-identities/:provider/:externalId", async (req, res, next) => {
   const params = channelIdentityParamsSchema.safeParse(req.params);
   if (!params.success) {
-    sendError(res, req, 400, "VALIDATION_ERROR", "Invalid channel identity", params.error.flatten().fieldErrors);
+    sendError(res, req, 400, "VALIDATION_ERROR", "Invalid channel identity", z.flattenError(params.error).fieldErrors);
     return;
   }
 
@@ -142,8 +142,8 @@ internalRouter.post("/users/:userId/recognitions", async (req, res, next) => {
 
   if (!params.success || !body.success || idempotencyKey?.success === false) {
     sendError(res, req, 400, "VALIDATION_ERROR", "Invalid request", {
-      ...(params.success ? {} : params.error.flatten().fieldErrors),
-      ...(body.success ? {} : body.error.flatten().fieldErrors),
+      ...(params.success ? {} : z.flattenError(params.error).fieldErrors),
+      ...(body.success ? {} : z.flattenError(body.error).fieldErrors),
       ...(idempotencyKey?.success === false ? { "Idempotency-Key": ["Must be 1–255 characters"] } : {}),
     });
     return;
@@ -166,7 +166,7 @@ internalRouter.post("/users/:userId/recognitions", async (req, res, next) => {
 internalRouter.get("/users/:userId/recognitions/:id", async (req, res, next) => {
   const params = userRecognitionParamsSchema.safeParse(req.params);
   if (!params.success) {
-    sendError(res, req, 400, "VALIDATION_ERROR", "Invalid path", params.error.flatten().fieldErrors);
+    sendError(res, req, 400, "VALIDATION_ERROR", "Invalid path", z.flattenError(params.error).fieldErrors);
     return;
   }
 
@@ -191,7 +191,7 @@ internalRouter.get("/users/:userId/recognitions/:id", async (req, res, next) => 
 internalRouter.get("/users/:userId/billing", async (req, res, next) => {
   const params = userParamsSchema.safeParse(req.params);
   if (!params.success) {
-    sendError(res, req, 400, "VALIDATION_ERROR", "Invalid path", params.error.flatten().fieldErrors);
+    sendError(res, req, 400, "VALIDATION_ERROR", "Invalid path", z.flattenError(params.error).fieldErrors);
     return;
   }
 
@@ -220,7 +220,7 @@ internalRouter.get("/billing/plans", async (req, res, next) => {
 internalRouter.post("/users/:userId/sign-in-links", async (req, res, next) => {
   const params = userParamsSchema.safeParse(req.params);
   if (!params.success) {
-    sendError(res, req, 400, "VALIDATION_ERROR", "Invalid path", params.error.flatten().fieldErrors);
+    sendError(res, req, 400, "VALIDATION_ERROR", "Invalid path", z.flattenError(params.error).fieldErrors);
     return;
   }
 
@@ -235,7 +235,7 @@ internalRouter.post("/users/:userId/sign-in-links", async (req, res, next) => {
 internalRouter.post("/sign-in-links/redeem", async (req, res, next) => {
   const body = redeemSignInLinkBodySchema.safeParse(req.body);
   if (!body.success) {
-    sendError(res, req, 400, "VALIDATION_ERROR", "Invalid request body", body.error.flatten().fieldErrors);
+    sendError(res, req, 400, "VALIDATION_ERROR", "Invalid request body", z.flattenError(body.error).fieldErrors);
     return;
   }
 
