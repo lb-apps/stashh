@@ -32,12 +32,12 @@ const channelIdentitySchema = z
   .object({
     provider: z.enum(["instagram"]),
     external_id: z.string(),
-    user_id: z.string().uuid(),
+    user_id: z.uuid(),
     created: z.boolean(),
   })
   .openapi("ChannelIdentity");
 
-const userParams = z.object({ userId: z.string().uuid() });
+const userParams = z.object({ userId: z.uuid() });
 
 registry.registerPath({
   ...internal(),
@@ -100,7 +100,7 @@ registry.registerPath({
   responses: {
     200: {
       description: "Erased, or nothing existed",
-      content: { "application/json": { schema: successEnvelope(z.object({ user_id: z.string().uuid(), erased: z.boolean() }), "EraseChannelIdentity") } },
+      content: { "application/json": { schema: successEnvelope(z.object({ user_id: z.uuid(), erased: z.boolean() }), "EraseChannelIdentity") } },
     },
     ...commonErrorResponses,
   },
@@ -141,7 +141,7 @@ registry.registerPath({
   path: "/users/{userId}/recognitions/{id}",
   summary: "Get recognition for a user",
   description: "Same shape as the public `GET /recognitions/{id}`, scoped to `userId`. Poll until `status` is terminal.",
-  request: { params: userParams.extend({ id: z.string().uuid() }) },
+  request: { params: userParams.extend({ id: z.uuid() }) },
   responses: {
     200: { description: "Recognition task", content: { "application/json": { schema: successEnvelope(recognitionStatusSchema, "InternalGetRecognition") } } },
     ...commonErrorResponses,
@@ -194,7 +194,7 @@ registry.registerPath({
   path: "/ops/recognitions/{id}",
   summary: "One recognition, in full",
   description: "Source (type, channel, caption, cover), timestamps, every worker attempt with step timings, model usage and cost, and the result places. For the ops dashboard's detail view.",
-  request: { params: z.object({ id: z.string().uuid() }) },
+  request: { params: z.object({ id: z.uuid() }) },
   responses: {
     200: { description: "Recognition detail", content: { "application/json": { schema: successEnvelope(z.record(z.string(), z.unknown()), "InternalOpsRecognitionDetail") } } },
     ...commonErrorResponses,
@@ -214,7 +214,7 @@ registry.registerPath({
       content: {
         "application/json": {
           schema: successEnvelope(
-            z.object({ access_token: z.string(), email: z.string().email().nullable() }).openapi("InternalOpsTestUserToken"),
+            z.object({ access_token: z.string(), email: z.email().nullable() }).openapi("InternalOpsTestUserToken"),
             "InternalOpsTestUserTokenResponse",
           ),
         },
@@ -239,7 +239,7 @@ The link never expires and works every time it is opened, until the user is eras
       content: {
         "application/json": {
           schema: successEnvelope(
-            z.object({ url: z.string().url() }).openapi("SignInLink"),
+            z.object({ url: z.url() }).openapi("SignInLink"),
             "MintSignInLink",
           ),
         },
@@ -266,7 +266,7 @@ A code can be redeemed any number of times; an unknown code, or one whose owner 
           schema: successEnvelope(
             z
               .object({
-                user_id: z.string().uuid(),
+                user_id: z.uuid(),
                 token_hash: z.string(),
                 type: z.literal("magiclink"),
                 reward: z
@@ -294,7 +294,7 @@ registry.registerPath({
   summary: "Get a person's plan and credits",
   description:
     "What `GET /api/v1/billing` returns, for the channel: the plan, the day's free analyses and when the next one comes back, credits, and tasks. The DM quotes the credits left after an analysis paid with one.",
-  request: { params: z.object({ userId: z.string().uuid() }) },
+  request: { params: z.object({ userId: z.uuid() }) },
   responses: {
     200: { description: "Plan and credits", content: { "application/json": { schema: successEnvelope(billingStatusOpenApiSchema, "GetUserBilling") } } },
     ...commonErrorResponses,
@@ -354,11 +354,11 @@ registry.registerPath({
           schema: successEnvelope(
             z.object({
               range: z.enum(OPS_RANGES),
-              since: z.string().datetime(),
+              since: z.iso.datetime(),
               bucket: z.enum(["hour", "day"]),
-              generated_at: z.string().datetime(),
-              stats: z.record(z.unknown()),
-              turns: z.array(z.record(z.unknown())),
+              generated_at: z.iso.datetime(),
+              stats: z.record(z.string(), z.unknown()),
+              turns: z.array(z.record(z.string(), z.unknown())),
             }),
             "InternalOpsAssistant",
           ),
@@ -384,11 +384,11 @@ registry.registerPath({
           schema: successEnvelope(
             z.object({
               range: z.enum(OPS_RANGES),
-              since: z.string().datetime(),
+              since: z.iso.datetime(),
               bucket: z.literal("day"),
-              generated_at: z.string().datetime(),
+              generated_at: z.iso.datetime(),
               budgets: z.object({ basics: z.number().int(), details: z.number().int() }),
-              stats: z.record(z.unknown()),
+              stats: z.record(z.string(), z.unknown()),
             }),
             "InternalOpsPlaces",
           ),
@@ -405,9 +405,9 @@ registry.registerPath({
   path: "/ops/assistant/turns/{id}",
   summary: "Assistant turn detail",
   description: "One assistant turn in full: usage, cost, the plan it sent, and the messages around it (the turn's own and the ten before). For the ops dashboard's detail view.",
-  request: { params: z.object({ id: z.string().uuid() }) },
+  request: { params: z.object({ id: z.uuid() }) },
   responses: {
-    200: { description: "The turn", content: { "application/json": { schema: successEnvelope(z.record(z.unknown()), "InternalOpsAssistantTurn") } } },
+    200: { description: "The turn", content: { "application/json": { schema: successEnvelope(z.record(z.string(), z.unknown()), "InternalOpsAssistantTurn") } } },
     ...commonErrorResponses,
   },
 });

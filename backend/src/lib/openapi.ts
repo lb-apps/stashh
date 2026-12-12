@@ -32,7 +32,7 @@ const apiPaginationMetaSchema = z
 
 const apiMetaSchema = z
   .object({
-    request_id: z.string().uuid(),
+    request_id: z.uuid(),
     pagination: apiPaginationMetaSchema.nullable(),
   })
   .openapi("ApiMeta");
@@ -54,7 +54,7 @@ export const errorEnvelopeSchema = z
   })
   .openapi("ErrorResponse");
 
-export function successEnvelope<T extends z.ZodTypeAny>(dataSchema: T, name: string) {
+export function successEnvelope<T extends z.ZodType>(dataSchema: T, name: string) {
   return z
     .object({
       ok: z.literal(true),

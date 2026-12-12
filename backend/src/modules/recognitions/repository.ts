@@ -23,7 +23,7 @@ export type CreateRecognitionTaskOutcome =
   | { status: "quota"; quota: RecognitionQuota };
 
 const createRecognitionTaskOutcomeSchema = z.discriminatedUnion("status", [
-  z.object({ status: z.enum(["created", "existing"]), task: z.object({ id: z.string().uuid() }).passthrough() }),
+  z.object({ status: z.enum(["created", "existing"]), task: z.looseObject({ id: z.uuid() }) }),
   recognitionQuotaSchema.extend({ status: z.literal("quota") }),
 ]);
 
@@ -256,7 +256,7 @@ export class RecognitionRepository {
       p_places: params.resultPlaces as unknown as Json,
     });
     if (error) throw error;
-    return z.string().uuid().parse(data);
+    return z.uuid().parse(data);
   }
 
   async setStage(recognitionId: string, stage: RecognitionStage): Promise<void> {

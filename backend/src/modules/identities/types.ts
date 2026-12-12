@@ -25,7 +25,7 @@ export const resolveChannelIdentityBodySchema = z.object({ profile: channelProfi
 
 /** Query of `GET /internal/v1/channel-identities/:provider`: identities whose profile is due a refresh. */
 export const staleChannelIdentitiesQuerySchema = z.object({
-  synced_before: z.string().datetime({ offset: true }).transform((value) => new Date(value)),
+  synced_before: z.iso.datetime({ offset: true }).transform((value) => new Date(value)),
   /** Keyset cursor: the last `external_id` of the previous page. */
   after: z.string().max(128).optional(),
   limit: z.coerce.number().int().min(1).max(500).default(100),

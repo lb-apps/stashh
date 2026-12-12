@@ -12,7 +12,7 @@ export const librarySummaryCategorySchema = z.object({
 });
 
 export const librarySummaryListSchema = z.object({
-  id: z.string().uuid(),
+  id: z.uuid(),
   title: z.string(),
   emoji: z.string().nullable(),
   place_count: z.number().int(),

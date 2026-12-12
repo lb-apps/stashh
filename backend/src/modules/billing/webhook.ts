@@ -13,7 +13,7 @@ import type { BillingService } from "./service.js";
  * https://www.revenuecat.com/docs/integrations/webhooks
  */
 
-const uuid = z.string().uuid();
+const uuid = z.uuid();
 
 const webhookSchema = z.object({
   event: z.object({

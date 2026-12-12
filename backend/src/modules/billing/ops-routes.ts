@@ -14,7 +14,7 @@ export const billingOpsRouter = Router();
 billingOpsRouter.get("/", async (req, res, next) => {
   const query = opsQuerySchema.safeParse(req.query);
   if (!query.success) {
-    sendError(res, req, 400, "VALIDATION_ERROR", "Invalid range", query.error.flatten().fieldErrors);
+    sendError(res, req, 400, "VALIDATION_ERROR", "Invalid range", z.flattenError(query.error).fieldErrors);
     return;
   }
   try {
@@ -57,7 +57,7 @@ billingOpsRouter.get("/settings", async (req, res, next) => {
 billingOpsRouter.put("/settings", async (req, res, next) => {
   const body = billingSettingsPatchSchema.safeParse(req.body);
   if (!body.success) {
-    sendError(res, req, 400, "VALIDATION_ERROR", "Invalid settings", body.error.flatten().fieldErrors);
+    sendError(res, req, 400, "VALIDATION_ERROR", "Invalid settings", z.flattenError(body.error).fieldErrors);
     return;
   }
   const repository = createBillingRepository();
@@ -84,7 +84,7 @@ const peopleQuerySchema = z.object({ q: z.string().trim().min(2).max(100) });
 billingOpsRouter.get("/people", async (req, res, next) => {
   const query = peopleQuerySchema.safeParse(req.query);
   if (!query.success) {
-    sendError(res, req, 400, "VALIDATION_ERROR", "Invalid query", query.error.flatten().fieldErrors);
+    sendError(res, req, 400, "VALIDATION_ERROR", "Invalid query", z.flattenError(query.error).fieldErrors);
     return;
   }
   try {
@@ -94,13 +94,13 @@ billingOpsRouter.get("/people", async (req, res, next) => {
   }
 });
 
-const userParamsSchema = z.object({ userId: z.string().uuid("userId must be a UUID") });
+const userParamsSchema = z.object({ userId: z.uuid("userId must be a UUID") });
 
 const grantBodySchema = z.object({
   /** Credits to add, or remove when negative. */
   delta: z.number().int().min(-1000).max(1000).refine((n) => n !== 0, "Must not be 0"),
   /** The dashboard's id for this change, so a retried request applies once. */
-  request_id: z.string().uuid(),
+  request_id: z.uuid(),
 });
 
 billingOpsRouter.post("/people/:userId/credits", async (req, res, next) => {
@@ -108,8 +108,8 @@ billingOpsRouter.post("/people/:userId/credits", async (req, res, next) => {
   const body = grantBodySchema.safeParse(req.body);
   if (!params.success || !body.success) {
     sendError(res, req, 400, "VALIDATION_ERROR", "Invalid request", {
-      ...(params.success ? {} : params.error.flatten().fieldErrors),
-      ...(body.success ? {} : body.error.flatten().fieldErrors),
+      ...(params.success ? {} : z.flattenError(params.error).fieldErrors),
+      ...(body.success ? {} : z.flattenError(body.error).fieldErrors),
     });
     return;
   }
@@ -123,7 +123,7 @@ billingOpsRouter.post("/people/:userId/credits", async (req, res, next) => {
 const planBodySchema = z.object({
   plan: z.enum(PLANS),
   /** When Premium ends; null or absent = until changed. Ignored for free. */
-  expires_at: z.string().datetime({ offset: true }).nullable().optional(),
+  expires_at: z.iso.datetime({ offset: true }).nullable().optional(),
 });
 
 billingOpsRouter.put("/people/:userId/plan", async (req, res, next) => {
@@ -131,8 +131,8 @@ billingOpsRouter.put("/people/:userId/plan", async (req, res, next) => {
   const body = planBodySchema.safeParse(req.body);
   if (!params.success || !body.success) {
     sendError(res, req, 400, "VALIDATION_ERROR", "Invalid request", {
-      ...(params.success ? {} : params.error.flatten().fieldErrors),
-      ...(body.success ? {} : body.error.flatten().fieldErrors),
+      ...(params.success ? {} : z.flattenError(params.error).fieldErrors),
+      ...(body.success ? {} : z.flattenError(body.error).fieldErrors),
     });
     return;
   }

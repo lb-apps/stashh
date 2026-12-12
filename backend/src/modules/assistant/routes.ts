@@ -4,7 +4,7 @@ import { sendError, sendSuccess } from "../../http/response.js";
 import { createAssistantService } from "./factory.js";
 import { assistantTurnBodySchema } from "./types.js";
 
-const userParamsSchema = z.object({ userId: z.string().uuid("userId must be a UUID") });
+const userParamsSchema = z.object({ userId: z.uuid("userId must be a UUID") });
 
 /**
  * `/internal/v1/users/:userId/assistant` — one conversational turn for a channel user. Mounted
@@ -17,8 +17,8 @@ assistantRouter.post("/turns", async (req, res, next) => {
   const body = assistantTurnBodySchema.safeParse(req.body);
   if (!params.success || !body.success) {
     sendError(res, req, 400, "VALIDATION_ERROR", "Invalid request", {
-      ...(params.success ? {} : params.error.flatten().fieldErrors),
-      ...(body.success ? {} : body.error.flatten().fieldErrors),
+      ...(params.success ? {} : z.flattenError(params.error).fieldErrors),
+      ...(body.success ? {} : z.flattenError(body.error).fieldErrors),
     });
     return;
   }

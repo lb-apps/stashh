@@ -14,7 +14,7 @@ import { createSupabaseServiceClient } from "../../db/supabaseClient.js";
 export const placesRouter = Router();
 
 const placeIdParamsSchema = z.object({
-  placeId: z.string().uuid(),
+  placeId: z.uuid(),
 });
 
 placesRouter.get("/", async (req, res, next) => {
@@ -31,7 +31,7 @@ placesRouter.get("/", async (req, res, next) => {
     category: typeof req.query["category"] === "string" ? req.query["category"] : undefined,
   });
   if (!parsedQuery.success) {
-    sendError(res, req, 400, "VALIDATION_ERROR", "Invalid query", parsedQuery.error.flatten().fieldErrors);
+    sendError(res, req, 400, "VALIDATION_ERROR", "Invalid query", z.flattenError(parsedQuery.error).fieldErrors);
     return;
   }
   try {
@@ -47,7 +47,7 @@ placesRouter.get("/", async (req, res, next) => {
 placesRouter.post("/", async (req, res, next) => {
   const parsedBody = addPlacesBodySchema.safeParse(req.body);
   if (!parsedBody.success) {
-    sendError(res, req, 400, "VALIDATION_ERROR", "Invalid request body", parsedBody.error.flatten().fieldErrors);
+    sendError(res, req, 400, "VALIDATION_ERROR", "Invalid request body", z.flattenError(parsedBody.error).fieldErrors);
     return;
   }
   const ownerUserId = req.user?.sub;
@@ -68,7 +68,7 @@ placesRouter.post("/", async (req, res, next) => {
 placesRouter.get("/photos/:placeId", async (req, res, next) => {
   const parsedParams = placeIdParamsSchema.safeParse(req.params);
   if (!parsedParams.success) {
-    sendError(res, req, 400, "VALIDATION_ERROR", "Invalid place id", parsedParams.error.flatten().fieldErrors);
+    sendError(res, req, 400, "VALIDATION_ERROR", "Invalid place id", z.flattenError(parsedParams.error).fieldErrors);
     return;
   }
   const parsedQuery = placePhotosQuerySchema.safeParse({
@@ -77,7 +77,7 @@ placesRouter.get("/photos/:placeId", async (req, res, next) => {
     max_width_px: req.query["max_width_px"],
   });
   if (!parsedQuery.success) {
-    sendError(res, req, 400, "VALIDATION_ERROR", "Invalid query", parsedQuery.error.flatten().fieldErrors);
+    sendError(res, req, 400, "VALIDATION_ERROR", "Invalid query", z.flattenError(parsedQuery.error).fieldErrors);
     return;
   }
   const ownerUserId = req.user?.sub;
@@ -106,12 +106,12 @@ placesRouter.get("/photos/:placeId", async (req, res, next) => {
 placesRouter.patch("/:placeId", async (req, res, next) => {
   const parsedParams = placeIdParamsSchema.safeParse(req.params);
   if (!parsedParams.success) {
-    sendError(res, req, 400, "VALIDATION_ERROR", "Invalid place id", parsedParams.error.flatten().fieldErrors);
+    sendError(res, req, 400, "VALIDATION_ERROR", "Invalid place id", z.flattenError(parsedParams.error).fieldErrors);
     return;
   }
   const parsedBody = patchSavedPlaceBodySchema.safeParse(req.body);
   if (!parsedBody.success) {
-    sendError(res, req, 400, "VALIDATION_ERROR", "Invalid request body", parsedBody.error.flatten().fieldErrors);
+    sendError(res, req, 400, "VALIDATION_ERROR", "Invalid request body", z.flattenError(parsedBody.error).fieldErrors);
     return;
   }
   const ownerUserId = req.user?.sub;
@@ -132,7 +132,7 @@ placesRouter.patch("/:placeId", async (req, res, next) => {
 placesRouter.delete("/:placeId", async (req, res, next) => {
   const parsedParams = placeIdParamsSchema.safeParse(req.params);
   if (!parsedParams.success) {
-    sendError(res, req, 400, "VALIDATION_ERROR", "Invalid place id", parsedParams.error.flatten().fieldErrors);
+    sendError(res, req, 400, "VALIDATION_ERROR", "Invalid place id", z.flattenError(parsedParams.error).fieldErrors);
     return;
   }
   const ownerUserId = req.user?.sub;
@@ -155,7 +155,7 @@ for (const method of ["put", "delete"] as const) {
   placesRouter[method]("/:placeId/visit", async (req, res, next) => {
     const parsedParams = placeIdParamsSchema.safeParse(req.params);
     if (!parsedParams.success) {
-      sendError(res, req, 400, "VALIDATION_ERROR", "Invalid place id", parsedParams.error.flatten().fieldErrors);
+      sendError(res, req, 400, "VALIDATION_ERROR", "Invalid place id", z.flattenError(parsedParams.error).fieldErrors);
       return;
     }
     const ownerUserId = req.user?.sub;
@@ -190,7 +190,7 @@ placesRouter.get("/nearby", async (req, res, next) => {
     category: typeof req.query["category"] === "string" ? req.query["category"] : undefined,
   });
   if (!parsedQuery.success) {
-    sendError(res, req, 400, "VALIDATION_ERROR", "Invalid query", parsedQuery.error.flatten().fieldErrors);
+    sendError(res, req, 400, "VALIDATION_ERROR", "Invalid query", z.flattenError(parsedQuery.error).fieldErrors);
     return;
   }
   try {
@@ -206,7 +206,7 @@ placesRouter.get("/nearby", async (req, res, next) => {
 placesRouter.get("/:placeId", async (req, res, next) => {
   const parsedParams = placeIdParamsSchema.safeParse(req.params);
   if (!parsedParams.success) {
-    sendError(res, req, 400, "VALIDATION_ERROR", "Invalid place id", parsedParams.error.flatten().fieldErrors);
+    sendError(res, req, 400, "VALIDATION_ERROR", "Invalid place id", z.flattenError(parsedParams.error).fieldErrors);
     return;
   }
   const ownerUserId = req.user?.sub;

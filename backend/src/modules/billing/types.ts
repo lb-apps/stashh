@@ -23,7 +23,7 @@ export const PREMIUM_ENTITLEMENT = "premium";
 export const MOCK_PERIODS = ["monthly", "yearly"] as const;
 export type MockPeriod = (typeof MOCK_PERIODS)[number];
 
-const timestamp = z.string().datetime({ offset: true });
+const timestamp = z.iso.datetime({ offset: true });
 
 /** `billing_status()`: what a person's plan allows right now. */
 export const billingStatusSchema = z.object({

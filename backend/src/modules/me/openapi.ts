@@ -3,10 +3,10 @@ import { commonErrorResponses, registry, successEnvelope } from "../../lib/opena
 
 const meSchema = z
   .object({
-    user_id: z.string().uuid(),
+    user_id: z.uuid(),
     display_name: z.string().nullable().describe("Name on the person's Instagram profile; null when they have none or it is not known yet"),
     instagram_username: z.string().nullable().describe("Instagram username, without @; null for an account not linked to Instagram"),
-    created_at: z.string().datetime().describe("When the account was created"),
+    created_at: z.iso.datetime().describe("When the account was created"),
     saved_count: z.number().int().describe("Places in the library"),
   })
   .openapi("Me");
