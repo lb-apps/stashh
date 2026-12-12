@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Item, ItemContent, ItemDescription, ItemMedia, ItemTitle } from "@/components/ui/item";
 import { formatClock, formatRating } from "@/lib/format";
 import { MENTION_SOURCE } from "@/lib/labels";
+import { googleMapsUrl } from "@/lib/maps";
 import type { PlaceMention, RecognitionPlace } from "@/lib/ops-types";
 import { Thumb } from "./recognition-thumb";
 
@@ -12,9 +13,7 @@ import { Thumb } from "./recognition-thumb";
  * detail, the parts of the reel tied to it.
  */
 export function PlaceItem({ place, mentions }: { place: RecognitionPlace; mentions?: PlaceMention[] }) {
-  const maps =
-    place.google_maps_uri ??
-    `https://www.google.com/maps/search/?${new URLSearchParams({ api: "1", query: place.name, query_place_id: place.google_place_id })}`;
+  const maps = googleMapsUrl(place.name, place.google_place_id, place.google_maps_uri);
   const meta = [place.category, place.district].filter(Boolean).join(" · ");
   return (
     <Item role="listitem" variant="muted" size="sm" className="items-start px-3.5 py-3">
