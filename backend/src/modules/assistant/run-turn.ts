@@ -1,4 +1,4 @@
-import { z } from "zod/v4";
+import { z } from "zod";
 import type { ChatCompletion, ChatCompletionRequest, ChatMessage, ModelUsage, ToolCall, ToolDefinition } from "../../lib/openrouter.js";
 import type { Logger } from "../../lib/logger.js";
 import { cleanUntrustedText, contactKey, findContactTokens } from "../../lib/untrusted-text.js";

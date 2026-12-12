@@ -41,6 +41,12 @@ describe("tool definitions", () => {
   it("keeps the same order on every call, so the cached prefix stays identical", () => {
     expect(JSON.stringify(toolDefinitions())).toBe(JSON.stringify(toolDefinitions()));
   });
+
+  it("writes unions as anyOf, never oneOf, so every provider's tool-schema subset takes them", () => {
+    const json = JSON.stringify(toolDefinitions());
+    expect(json).not.toContain('"oneOf"');
+    expect(json).toContain('"anyOf"');
+  });
 });
 
 describe("reply schema", () => {

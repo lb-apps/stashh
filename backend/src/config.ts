@@ -31,14 +31,14 @@ const envSchema = z.object({
   GOOGLE_PLACES_API_KEY: z.string().min(1, "GOOGLE_PLACES_API_KEY is required"),
   PORT: z.coerce.number().default(3000),
   LOG_LEVEL: z.enum(["fatal", "error", "warn", "info", "debug", "trace"]).default("info"),
-  SUPABASE_URL: z.string().url("SUPABASE_URL is required"),
+  SUPABASE_URL: z.url("SUPABASE_URL is required"),
   /** Dashboard publishable key (`sb_publishable_...`). Preferred. */
   SUPABASE_PUBLISHABLE_KEY: z.string().optional(),
   /** Legacy anon JWT key — same privilege class as publishable during migration. */
   SUPABASE_ANON_KEY: z.string().optional(),
   /** Elevated key for server-only jobs (`sb_secret_...`). Bypasses RLS; never expose to clients. */
   SUPABASE_SECRET_KEY: z.string().optional(),
-  DEV_TEST_EMAIL: z.string().email().optional(),
+  DEV_TEST_EMAIL: z.email().optional(),
   DEV_TEST_PASSWORD: z.string().optional(),
   RECOGNITIONS_WORKER_CONCURRENCY: z.coerce.number().int().min(1).default(2),
   RECOGNITIONS_CLAIM_BATCH_SIZE: z.coerce.number().int().min(1).default(2),
@@ -111,11 +111,10 @@ const envSchema = z.object({
     .pipe(z.array(z.enum(["sandbox", "production"])).min(1)),
   /** The web app's base URL; DM sign-in links open `<WEB_APP_URL>/a/<code>`. */
   WEB_APP_URL: z
-    .string()
     .url()
     .default("https://stashh.me/app")
     .transform((value) => value.replace(/\/$/, "")),
-  MENU_SERVICE_URL: z.string().url().optional(),
+  MENU_SERVICE_URL: z.url().optional(),
   MENU_SERVICE_TOKEN: z.string().min(32).optional(),
   /**
    * Instagram `sessionid` cookie value. When set, the scraper sends it with page requests so
@@ -129,7 +128,7 @@ const parsed = envSchema.safeParse(process.env);
 
 if (!parsed.success) {
   console.error("❌ Invalid environment variables:");
-  console.error(parsed.error.flatten().fieldErrors);
+  console.error(z.flattenError(parsed.error).fieldErrors);
   process.exit(1);
 }
 

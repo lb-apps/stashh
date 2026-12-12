@@ -1,4 +1,4 @@
-import { z } from "zod/v4";
+import { z } from "zod";
 import { AppHttpError } from "../../errors/appHttpError.js";
 import type { ToolDefinition } from "../../lib/openrouter.js";
 import type { Json } from "../../types/database.js";
@@ -14,8 +14,8 @@ import { cleanUntrustedText, findContactTokens } from "../../lib/untrusted-text.
 /**
  * The tools the DM assistant can call, each a thin wrapper over an existing service bound to
  * the owner. Results are compact: ids plus the fields the model needs to answer, never whole
- * DTOs. Schemas are zod v4 so they can be turned into JSON schema for the model; the backend's
- * HTTP layer stays on classic zod, so nothing here is passed to `.openapi()`.
+ * DTOs. Each schema is turned into the JSON schema the model sees (`z.toJSONSchema`), so what
+ * it says (`.describe()`, bounds, enums) is model-facing.
  */
 
 /** The limits Instagram puts on what the `reply` tool can ask the channel to send. */
@@ -28,7 +28,7 @@ export const REPLY_LIMITS = {
 
 export const QUICK_REPLY_PAYLOAD_MAX = 1000;
 
-const uuid = z.string().uuid();
+const uuid = z.uuid();
 
 /**
  * Irreversible actions and the payload of the button that confirms each. Only `render.ts`
@@ -433,8 +433,19 @@ export function toolDefinitions(): ToolDefinition[] {
 }
 
 export function toFunctionDefinition(name: string, description: string, schema: z.ZodType): ToolDefinition {
-  const { $schema: _dropped, ...parameters } = z.toJSONSchema(schema) as Record<string, unknown> & { $schema?: string };
+  const { $schema: _dropped, ...parameters } = z.toJSONSchema(schema, { override: unionsAsAnyOf }) as Record<string, unknown> & { $schema?: string };
   return { type: "function", function: { name, description, parameters } };
+}
+
+/**
+ * zod writes a discriminated union as `oneOf`; the schema subsets providers enforce for tools
+ * (Anthropic's strict tool use, for one) take `anyOf` and not `oneOf`. A discriminated union's
+ * branches never overlap, so `anyOf` accepts exactly the same arguments.
+ */
+function unionsAsAnyOf({ jsonSchema }: { jsonSchema: { oneOf?: unknown[]; anyOf?: unknown[] } }): void {
+  if (!jsonSchema.oneOf) return;
+  jsonSchema.anyOf = jsonSchema.oneOf;
+  delete jsonSchema.oneOf;
 }
 
 /** Runs one tool call for the owner. Validation and expected service errors come back as results, never as throws. */

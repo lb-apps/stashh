@@ -1,4 +1,5 @@
 import { Router } from "express";
+import { z } from "zod";
 import { sendAccepted, sendError, sendSuccess } from "../../http/response.js";
 import { createRecognitionServiceForRequest, createRecognitionServiceWithServiceRole } from "./factory.js";
 import { presentAcceptedRecognition, presentRecognition, presentRecognitionSummary } from "./presenter.js";
@@ -14,7 +15,7 @@ export const recognitionsRouter = Router();
 recognitionsRouter.get("/", async (req, res, next) => {
   const parsedQuery = listRecognitionsQuerySchema.safeParse({ limit: req.query["limit"] });
   if (!parsedQuery.success) {
-    sendError(res, req, 400, "VALIDATION_ERROR", "Invalid query", parsedQuery.error.flatten().fieldErrors);
+    sendError(res, req, 400, "VALIDATION_ERROR", "Invalid query", z.flattenError(parsedQuery.error).fieldErrors);
     return;
   }
 
@@ -37,7 +38,7 @@ recognitionsRouter.get("/result", async (req, res, next) => {
   const id = Array.isArray(idRaw) ? idRaw[0] : idRaw;
   const parsedQuery = recognitionResultQuerySchema.safeParse({ id });
   if (!parsedQuery.success) {
-    sendError(res, req, 400, "VALIDATION_ERROR", "Invalid query", parsedQuery.error.flatten().fieldErrors);
+    sendError(res, req, 400, "VALIDATION_ERROR", "Invalid query", z.flattenError(parsedQuery.error).fieldErrors);
     return;
   }
 
@@ -76,7 +77,7 @@ recognitionsRouter.get("/result", async (req, res, next) => {
 recognitionsRouter.post("/", async (req, res, next) => {
   const parsedBody = createRecognitionRequestSchema.safeParse(req.body);
   if (!parsedBody.success) {
-    sendError(res, req, 400, "VALIDATION_ERROR", "Invalid request body", parsedBody.error.flatten().fieldErrors);
+    sendError(res, req, 400, "VALIDATION_ERROR", "Invalid request body", z.flattenError(parsedBody.error).fieldErrors);
     return;
   }
 
@@ -107,7 +108,7 @@ recognitionsRouter.post("/", async (req, res, next) => {
 recognitionsRouter.get("/:id", async (req, res, next) => {
   const parsedParameters = recognitionIdentifierSchema.safeParse(req.params);
   if (!parsedParameters.success) {
-    sendError(res, req, 400, "VALIDATION_ERROR", "Invalid recognition id", parsedParameters.error.flatten().fieldErrors);
+    sendError(res, req, 400, "VALIDATION_ERROR", "Invalid recognition id", z.flattenError(parsedParameters.error).fieldErrors);
     return;
   }
 
@@ -137,7 +138,7 @@ recognitionsRouter.get("/:id", async (req, res, next) => {
 recognitionsRouter.post("/:id/commit", async (req, res, next) => {
   const parsedParameters = recognitionIdentifierSchema.safeParse(req.params);
   if (!parsedParameters.success) {
-    sendError(res, req, 400, "VALIDATION_ERROR", "Invalid recognition id", parsedParameters.error.flatten().fieldErrors);
+    sendError(res, req, 400, "VALIDATION_ERROR", "Invalid recognition id", z.flattenError(parsedParameters.error).fieldErrors);
     return;
   }
 

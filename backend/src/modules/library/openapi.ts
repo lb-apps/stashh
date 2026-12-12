@@ -24,7 +24,7 @@ const libraryCategorySchema = z
 
 const libraryListSchema = z
   .object({
-    id: z.string().uuid(),
+    id: z.uuid(),
     title: z.string(),
     emoji: z.string().nullable().describe("Emoji displayed on the list card. null if not set."),
     place_count: z.number().int().describe("Number of places in this list"),

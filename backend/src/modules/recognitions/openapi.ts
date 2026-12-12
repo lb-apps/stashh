@@ -18,22 +18,22 @@ import {
 
 export const recognitionEnqueuedSchema = z
   .object({
-    recognition_id: z.string().uuid(),
+    recognition_id: z.uuid(),
     status: z.string(),
-    created_at: z.string().datetime(),
+    created_at: z.iso.datetime(),
   })
   .openapi("RecognitionEnqueued");
 
 export const recognitionStatusSchema = z
   .object({
-    recognition_id: z.string().uuid(),
+    recognition_id: z.uuid(),
     status: z.string(),
     stage: z
       .enum(RECOGNITION_STAGES)
       .nullable()
       .describe("The step a processing task is on: `fetching` the post → `analyzing` its media → `matching` venues to places → `saving` the result. Null while queued; the last step stays once finished."),
-    source_url: z.string().url(),
-    result_id: z.string().uuid().nullable(),
+    source_url: z.url(),
+    result_id: z.uuid().nullable(),
     places: z.unknown().nullable(),
     names_elsewhere: z
       .boolean()
@@ -54,45 +54,45 @@ export const recognitionStatusSchema = z
       .describe("`reserved` while it runs; `charged` once it found at least one place; `released` when it failed or found none, so it cost nothing."),
     started_at: z.string().nullable(),
     finished_at: z.string().nullable(),
-    created_at: z.string().datetime(),
-    updated_at: z.string().datetime(),
+    created_at: z.iso.datetime(),
+    updated_at: z.iso.datetime(),
   })
   .openapi("RecognitionStatus");
 
 const recognitionSummarySchema = z
   .object({
-    recognition_id: z.string().uuid(),
+    recognition_id: z.uuid(),
     status: z.string(),
     stage: z.enum(RECOGNITION_STAGES).nullable(),
-    source_url: z.string().url().nullable().describe("The post's link; null for a post or story shared in a DM, which has none"),
+    source_url: z.url().nullable().describe("The post's link; null for a post or story shared in a DM, which has none"),
     source_type: z.enum(["reel", "post", "story", "tiktok"]).nullable().describe("Null until the post has been read"),
-    source_thumbnail_url: z.string().url().nullable().describe("The post's cover; null for a story or before the post has been read"),
+    source_thumbnail_url: z.url().nullable().describe("The post's cover; null for a story or before the post has been read"),
     author_username: z.string().nullable().describe("The post's author, without @; null when the source does not name one"),
-    result_id: z.string().uuid().nullable(),
+    result_id: z.uuid().nullable(),
     place_count: z.number().int().describe("Places found; 0 until completed"),
-    created_at: z.string().datetime(),
-    finished_at: z.string().datetime().nullable(),
+    created_at: z.iso.datetime(),
+    finished_at: z.iso.datetime().nullable(),
   })
   .openapi("RecognitionSummary");
 
 const recognitionCommitSchema = z
   .object({
-    recognition_id: z.string().uuid(),
+    recognition_id: z.uuid(),
     status: z.string(),
-    updated_at: z.string().datetime(),
+    updated_at: z.iso.datetime(),
   })
   .openapi("RecognitionCommit");
 
 const recognitionResultSchema = z
   .object({
-    result_id: z.string().uuid(),
+    result_id: z.uuid(),
     source_url: z.string(),
     video_url: z.string().nullable(),
     caption: z.string().nullable(),
     source_type: z.enum(["reel", "post", "story", "tiktok"]).nullable(),
     places: z.unknown(),
-    created_at: z.string().datetime(),
-    updated_at: z.string().datetime(),
+    created_at: z.iso.datetime(),
+    updated_at: z.iso.datetime(),
   })
   .openapi("RecognitionResult");
 

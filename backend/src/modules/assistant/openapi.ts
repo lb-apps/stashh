@@ -4,14 +4,14 @@ import { assistantTurnBodySchema } from "./types.js";
 
 const quickReplySchema = z.object({ title: z.string(), payload: z.string() });
 const buttonSchema = z.union([
-  z.object({ type: z.literal("web_url"), title: z.string(), url: z.string().url() }),
+  z.object({ type: z.literal("web_url"), title: z.string(), url: z.url() }),
   z.object({ type: z.literal("postback"), title: z.string(), payload: z.string() }),
 ]);
 const cardSchema = z.object({
   title: z.string(),
   subtitle: z.string().optional(),
-  image_url: z.string().url().optional(),
-  url: z.string().url().optional(),
+  image_url: z.url().optional(),
+  url: z.url().optional(),
   buttons: z.array(buttonSchema),
 });
 
@@ -36,7 +36,7 @@ Idempotent on the last message's \`external_id\`: a repeated request for a turn 
 
 Shares (a Reel, a post, a link) are not sent here; the channel starts a recognition for them.`,
   request: {
-    params: z.object({ userId: z.string().uuid() }),
+    params: z.object({ userId: z.uuid() }),
     body: { required: true, content: { "application/json": { schema: assistantTurnBodySchema.openapi("AssistantTurnBody") } } },
   },
   responses: {

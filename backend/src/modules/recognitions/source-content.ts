@@ -16,13 +16,13 @@ import type { RecognitionTaskRow } from "./types.js";
  */
 
 const suppliedContentSchema = z.object({
-  media_url: z.string().url(),
+  media_url: z.url(),
   caption: z.string().nullable(),
   platform: z.enum(["instagram", "tiktok"]),
   source_type: z.enum(["reel", "post", "story", "tiktok"]),
 });
 
-const channelCaptionSchema = z.object({ caption: z.string().min(1) }).strict();
+const channelCaptionSchema = z.strictObject({ caption: z.string().min(1) });
 
 export function detectPlatform(url: string): SourcePlatform | null {
   if (isTikTokUrl(url)) return "tiktok";
