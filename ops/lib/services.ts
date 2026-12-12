@@ -300,3 +300,9 @@ export async function changeCredits(userId: string, change: unknown): Promise<un
 export async function setPlan(userId: string, plan: unknown): Promise<unknown> {
   return sendJson(service("Backend", "STASHH_API_URL", "STASHH_OPS_TOKEN"), "PUT", `/internal/v1/ops/billing/people/${encodeURIComponent(userId)}/plan`, plan);
 }
+
+/** Backend: Google place data — refreshes against their daily budgets, and places missing or moved. */
+export async function fetchPlaceOps(range: OpsRange): Promise<unknown> {
+  const body = (await getJson(service("Backend", "STASHH_API_URL", "STASHH_OPS_TOKEN"), `/internal/v1/ops/places?range=${range}`)) as { data: unknown };
+  return body.data;
+}
