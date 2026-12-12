@@ -3,6 +3,12 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   cacheComponents: true,
+  experimental: {
+    // Off, by the owner's call: `next dev` writes no upgrade instructions into
+    // AGENTS.md and `next build` prints no upgrade prompts aimed at coding agents.
+    // Upgrades are decided by people, from `npm audit`.
+    agentUpgrade: false,
+  },
   images: {
     // Covers and place photos live in Supabase Storage (public buckets).
     remotePatterns: [new URL("https://*.supabase.co/storage/v1/object/public/**")],
