@@ -5,6 +5,7 @@ import type { ResolvedOpsRange } from "./types.js";
 const QUEUE_LIMIT = 50;
 const RECOGNITIONS_LIMIT = 60;
 const ASSISTANT_TURNS_LIMIT = 60;
+const PLACES_TO_CHECK_LIMIT = 50;
 
 /** Read-only queries behind the ops endpoint. Service role: they span every user's tasks. */
 export class OpsRepository {
@@ -59,6 +60,13 @@ export class OpsRepository {
   /** The latest assistant turns with who asked, what, and what was answered. */
   async recentAssistantTurns(): Promise<Json> {
     const { data, error } = await this.db.rpc("assistant_ops_list", { p_limit: ASSISTANT_TURNS_LIMIT });
+    if (error) throw error;
+    return data;
+  }
+
+  /** Google place data: refreshes per UTC day and tier, and the places Google no longer knows or moved. */
+  async placeRefreshStats({ since }: ResolvedOpsRange): Promise<Json> {
+    const { data, error } = await this.db.rpc("place_refresh_ops_stats", { p_since: since.toISOString(), p_limit: PLACES_TO_CHECK_LIMIT });
     if (error) throw error;
     return data;
   }

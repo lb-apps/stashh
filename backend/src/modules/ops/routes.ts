@@ -89,6 +89,35 @@ opsRouter.get("/test-user-token", sendTestUserToken);
 
 opsRouter.use("/billing", billingOpsRouter);
 
+// ── Google place data ───────────────────────────────────────────────────────
+
+/**
+ * Refreshes against their daily budgets (UTC days, as `place_refresh_usage` counts them) and the
+ * places to look at by hand. The budgets are this process's config.
+ */
+opsRouter.get("/places", async (req, res, next) => {
+  const query = opsQuerySchema.safeParse(req.query);
+  if (!query.success) {
+    sendError(res, req, 400, "VALIDATION_ERROR", "Invalid range", query.error.flatten().fieldErrors);
+    return;
+  }
+
+  try {
+    const range = resolveOpsRange(query.data.range);
+    const stats = await new OpsRepository(createSupabaseServiceClient()).placeRefreshStats(range);
+    sendSuccess(res, req, 200, {
+      range: range.range,
+      since: range.since.toISOString(),
+      bucket: "day",
+      generated_at: new Date().toISOString(),
+      budgets: { basics: config.PLACE_BASICS_DAILY_BUDGET, details: config.PLACE_DETAILS_DAILY_BUDGET },
+      stats,
+    });
+  } catch (error) {
+    next(error);
+  }
+});
+
 // ── The DM assistant ────────────────────────────────────────────────────────
 
 opsRouter.get("/assistant", async (req, res, next) => {

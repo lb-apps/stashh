@@ -372,6 +372,36 @@ registry.registerPath({
 registry.registerPath({
   ...internal(),
   method: "get",
+  path: "/ops/places",
+  summary: "Google place data ops stats",
+  description: `Refreshes of places' Google data against their daily budgets, for the local ops dashboard. \`budgets\` is this backend's config (\`PLACE_*_DAILY_BUDGET\`); \`stats\` is \`place_refresh_ops_stats()\`: today's refreshes per tier and one point per UTC day in the range (\`place_refresh_usage\`), and the places to look at by hand: missing from Google (NOT_FOUND) and moved to a new place id, the 50 most saved of each with their totals.`,
+  request: { query: opsQuerySchema },
+  responses: {
+    200: {
+      description: "Refreshes, budgets and places to look at",
+      content: {
+        "application/json": {
+          schema: successEnvelope(
+            z.object({
+              range: z.enum(OPS_RANGES),
+              since: z.string().datetime(),
+              bucket: z.literal("day"),
+              generated_at: z.string().datetime(),
+              budgets: z.object({ basics: z.number().int(), details: z.number().int() }),
+              stats: z.record(z.unknown()),
+            }),
+            "InternalOpsPlaces",
+          ),
+        },
+      },
+    },
+    ...commonErrorResponses,
+  },
+});
+
+registry.registerPath({
+  ...internal(),
+  method: "get",
   path: "/ops/assistant/turns/{id}",
   summary: "Assistant turn detail",
   description: "One assistant turn in full: usage, cost, the plan it sent, and the messages around it (the turn's own and the ten before). For the ops dashboard's detail view.",
