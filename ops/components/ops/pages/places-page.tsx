@@ -88,7 +88,9 @@ function BudgetKpi({ icon, label, used, budget, spark }: { icon: LucideIcon; lab
   );
 }
 
+/** How the list is ordered and cut; nothing while it is empty. */
 function listDescription(shown: number, total: number) {
+  if (shown === 0) return undefined;
   return total > shown ? `The ${formatInt(shown)} most saved of ${formatInt(total)}` : "Most saved first";
 }
 
