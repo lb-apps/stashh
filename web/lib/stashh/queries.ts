@@ -68,9 +68,12 @@ export function useSubscriptionManagementUrl(enabled: boolean) {
   });
 }
 
-/** Photos asked for at a time, and the most a place shows. Each photo is a billed Google call. */
+/**
+ * Photos asked for at a time, and the most a place shows (the backend picks up to 8, the venue's own
+ * first). A photo's first showing is a billed Google call; after that it comes from Stashh's storage.
+ */
 const PHOTO_PAGE = 2;
-const PHOTO_MAX = 6;
+const PHOTO_MAX = 8;
 
 type PhotoPage = { urls: string[]; total: number };
 
@@ -92,7 +95,7 @@ function photosSoFar(data: InfiniteData<PhotoPage, number>): { urls: string[]; p
 
 /**
  * Google photos of a saved place, two at a time: the ones on screen when the place opens, the
- * next two once the strip scrolls to them (`fetchNextPage`), up to six. Places without a Google
+ * next two once the strip scrolls to them (`fetchNextPage`), up to eight. Places without a Google
  * id have none to ask for.
  */
 export function usePlacePhotos(place: SavedPlace | null, maxWidthPx: number) {

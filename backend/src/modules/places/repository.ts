@@ -6,6 +6,18 @@ export type PlaceInsert = Database["public"]["Tables"]["places"]["Insert"];
 export type SavedPlaceRow = Database["public"]["Tables"]["saved_places"]["Row"];
 export type SavedPlaceInsert = Database["public"]["Tables"]["saved_places"]["Insert"];
 export type SavedPlaceUpdate = Database["public"]["Tables"]["saved_places"]["Update"];
+export type PlacePhotoRow = Database["public"]["Tables"]["place_photos"]["Row"];
+export type PlacePhotoInsert = Database["public"]["Tables"]["place_photos"]["Insert"];
+
+/** The two Google refreshes: Place Details Pro (`basics`) and Enterprise (`details`). */
+export type RefreshTier = "basics" | "details";
+
+/** A place claimed for a refresh: the claim lasts 5 minutes. */
+export interface ClaimedRefresh {
+  place_id: string;
+  google_place_id: string;
+  name: string;
+}
 
 /**
  * A saved place with everything its DTO shows: the canonical place, the owner's lists and
@@ -162,6 +174,63 @@ export class PlacesRepository {
 
   async updatePlace(placeId: string, patch: Partial<PlaceInsert>): Promise<void> {
     const { error } = await this.serviceSupabase.from("places").update(patch).eq("id", placeId);
+    if (error) throw error;
+  }
+
+  /**
+   * Of these places, claims the ones due a Google refresh of `tier`, oldest first, at most `max`
+   * and within what is left of the tier's budget today (`claim_place_refreshes`, service role).
+   */
+  async claimPlaceRefreshes(params: {
+    placeIds: string[];
+    tier: RefreshTier;
+    staleDays: number;
+    max: number;
+    dailyBudget: number;
+  }): Promise<ClaimedRefresh[]> {
+    const { data, error } = await this.serviceSupabase.rpc("claim_place_refreshes", {
+      p_place_ids: params.placeIds,
+      p_tier: params.tier,
+      p_stale_days: params.staleDays,
+      p_max: params.max,
+      p_daily_budget: params.dailyBudget,
+    });
+    if (error) throw error;
+    return data ?? [];
+  }
+
+  /** The photos Stashh keeps for a place, in the order shown. */
+  async listPlacePhotos(placeId: string): Promise<PlacePhotoRow[]> {
+    const { data, error } = await this.serviceSupabase
+      .from("place_photos")
+      .select("*")
+      .eq("place_id", placeId)
+      .order("position");
+    if (error) throw error;
+    return data;
+  }
+
+  async upsertPlacePhoto(row: PlacePhotoInsert): Promise<void> {
+    const { error } = await this.serviceSupabase.from("place_photos").upsert(row, { onConflict: "place_id,fingerprint" });
+    if (error) throw error;
+  }
+
+  async setPlacePhotoPosition(placeId: string, fingerprint: string, position: number): Promise<void> {
+    const { error } = await this.serviceSupabase
+      .from("place_photos")
+      .update({ position })
+      .eq("place_id", placeId)
+      .eq("fingerprint", fingerprint);
+    if (error) throw error;
+  }
+
+  async deletePlacePhotos(placeId: string, fingerprints: string[]): Promise<void> {
+    if (fingerprints.length === 0) return;
+    const { error } = await this.serviceSupabase
+      .from("place_photos")
+      .delete()
+      .eq("place_id", placeId)
+      .in("fingerprint", fingerprints);
     if (error) throw error;
   }
 

@@ -135,6 +135,7 @@ export class ListsService {
     const hasMore = rows.length > pageSize;
     const pageRows = hasMore ? rows.slice(0, pageSize) : rows;
     const items = pageRows.map((r) => this.mapListPlaceRow(r));
+    this.placesService.refreshPlacesShown(items.map((item) => item.place_id));
     const pagination = buildPaginationMeta(pageSize, offset, rows.length);
 
     return { data: { items }, pagination };

@@ -21,6 +21,8 @@ All routes live under `/api/v1/`. Every response uses the envelope `{ ok, data, 
 
 With these the web app loads the library once (`GET /places?limit=100`, following `next_cursor`) and derives search, filters, scopes (Open now / To go / Been) and per-list maps on the client.
 
+The Google fields are served as stored and refreshed behind the response when they are old: `GET /places`, `GET /places/nearby` and `GET /lists/:id/places` refresh the basics of the page they return (name, status, category, address, location; after 7 days); `GET /places/:id` also refreshes rating, hours, phone and website (after 90 days). Each kind has a daily budget, so the next read shows the fresh values; no read waits for Google. Visiting and editing do not refresh.
+
 ## Explore (map)
 
 | Need | Swift builder | Route |
@@ -43,7 +45,7 @@ Uses `LocationManager` for device coordinates. Already wired in [ExploreViewMode
 | Need | Swift builder | Route |
 |---|---|---|
 | Single saved place | `APIEndpoint.place(id:)` | `GET /places/:id` |
-| Google photo URLs (saved places only; `Cache-Control: private, max-age=86400`). `limit` photos from `offset`, plus `total`, how many Google lists. Each photo is a billed Google call: the web asks for 2, then the next 2 when the strip scrolls to them, up to 6 | `APIEndpoint.placePhotos(id:limit:maxWidth:)` | `GET /places/photos/:placeId` |
+| Place photo URLs (saved places only; `Cache-Control: private, max-age=86400`). `limit` photos from `offset`, plus `total`, how many the place shows: up to 8, the venue's own first. A photo's first showing is a billed Google call and is kept in Stashh's storage; after that it comes from storage. The web asks for 2, then the next 2 when the strip scrolls to them, up to 8 | `APIEndpoint.placePhotos(id:limit:maxWidth:)` | `GET /places/photos/:placeId` |
 | "Been there" on / off | — | `PUT` / `DELETE /places/:id/visit` |
 
 ## Save / edit / remove a place
