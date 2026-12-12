@@ -5,6 +5,7 @@ import { ActionPill } from "@/lib/discovery/components/ActionPill";
 import { MicroLabel } from "@/lib/discovery/components/MicroLabel";
 import { TEXT_SECONDARY_STRONG } from "@/lib/discovery/pending-tokens";
 import { useCopy, useIntlLocale } from "@/lib/i18n/provider";
+import { closedStatus } from "@/lib/stashh/selectors";
 import type { SavedPlace } from "@/lib/stashh/types";
 import { placeSheetCopy } from "./copy";
 import { venueToday, weeklyHours, type DayHours } from "./hours";
@@ -13,6 +14,7 @@ import { SECTION_GAP, SunkenCard } from "./parts";
 /**
  * Today's hours, and the whole week on demand with today picked out. The
  * header already says whether it is open, so this block doesn't repeat it.
+ * A closed venue (for good or for now) has none: the header says it is closed.
  */
 export function HoursBlock({ place }: { place: SavedPlace }) {
   const copy = useCopy(placeSheetCopy);
@@ -21,7 +23,7 @@ export function HoursBlock({ place }: { place: SavedPlace }) {
   const weekId = React.useId();
 
   const periods = place.opening_hours;
-  if (!periods?.length) return null;
+  if (!periods?.length || closedStatus(place)) return null;
   const week = weeklyHours(periods, locale);
   const today = venueToday(place.utc_offset_minutes);
   const todayHours = week.find((d) => d.day === today)?.hours;
