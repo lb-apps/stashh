@@ -15,6 +15,17 @@ import type { AddPlacesBody, NearbyPlacesQuery, PatchSavedPlaceBody, PlacesListQ
 import { decodeOffsetCursor, encodeOffsetCursor } from "../../lib/pagination.js";
 import type { ApiPaginationMeta } from "../../http/types.js";
 import { triggerMenuDiscovery } from "../../lib/menu-client.js";
+import type { IPlacePhotos } from "./photos.js";
+import type { IPlaceRefresher } from "./refresh.js";
+
+/**
+ * What keeps a place's Google data current: the refresher, which every read of a place starts
+ * behind its response, and the photo strip.
+ */
+export interface PlaceGoogleData {
+  refresher: IPlaceRefresher;
+  photos: IPlacePhotos;
+}
 
 /** The post a saved place was found in. */
 export interface SavedPlaceSourceDto {
@@ -134,6 +145,7 @@ export class PlacesService {
     private readonly recognitionRepo: RecognitionRepository,
     private readonly googlePlacesClient: IGooglePlacesClient,
     private readonly googlePhotoMediaClient: IGooglePhotoMediaClient,
+    private readonly googleData: PlaceGoogleData,
     private readonly log: Logger,
   ) {}
 
@@ -158,6 +170,7 @@ export class PlacesService {
 
     const hasMore = offset + rows.length < total;
     const items = rows.map(toSavedPlaceDto);
+    this.refreshPlacesShown(items.map((item) => item.id));
     const pagination: ApiPaginationMeta = {
       limit: query.limit,
       next_cursor: hasMore ? encodeOffsetCursor(offset + query.limit) : null,
@@ -203,6 +216,7 @@ export class PlacesService {
       const record = records.get(r.saved_place_id);
       return record ? [{ ...toSavedPlaceDto(record), distance_m: r.distance_m }] : [];
     });
+    this.refreshPlacesShown(items.map((item) => item.id));
 
     const pagination: ApiPaginationMeta = {
       limit: query.limit,
@@ -215,7 +229,25 @@ export class PlacesService {
     };
   }
 
+  /**
+   * One saved place, as stored. Someone is looking at it, so its Google data is refreshed behind
+   * the response (details when due, else basics); the next look shows the fresh values.
+   */
   async getSavedPlace(ownerUserId: string, placeId: string): Promise<SavedPlaceDto> {
+    const place = await this.loadSavedPlace(ownerUserId, placeId);
+    this.googleData.refresher.refreshOnDetail(place.id);
+    return place;
+  }
+
+  /**
+   * Refreshes the basics of the places a page shows, behind the response: the ones past their age,
+   * within the per-response cap and the daily budget. Returns at once and never throws.
+   */
+  refreshPlacesShown(placeIds: string[]): void {
+    this.googleData.refresher.refreshBasics(placeIds);
+  }
+
+  private async loadSavedPlace(ownerUserId: string, placeId: string): Promise<SavedPlaceDto> {
     const row = await this.placesRepo.getSavedPlaceByCanonicalId(placeId, ownerUserId);
     if (!row) {
       throw new AppHttpError(404, "Saved place not found", "PLACE_NOT_FOUND");
@@ -238,7 +270,7 @@ export class PlacesService {
     if (!updated) {
       throw new AppHttpError(404, "Saved place not found", "PLACE_NOT_FOUND");
     }
-    return this.getSavedPlace(ownerUserId, placeId);
+    return this.loadSavedPlace(ownerUserId, placeId);
   }
 
   async deleteSavedPlace(ownerUserId: string, placeId: string): Promise<{ deleted: boolean }> {
@@ -261,7 +293,7 @@ export class PlacesService {
       throw new AppHttpError(404, "Saved place not found", "PLACE_NOT_FOUND");
     }
     await this.placesRepo.markVisited(existing.saved_place.id, ownerUserId, new Date());
-    return this.getSavedPlace(ownerUserId, placeId);
+    return this.loadSavedPlace(ownerUserId, placeId);
   }
 
   /** Marks the saved place not visited, forgetting every visit. Idempotent. */
@@ -271,13 +303,14 @@ export class PlacesService {
       throw new AppHttpError(404, "Saved place not found", "PLACE_NOT_FOUND");
     }
     await this.placesRepo.clearVisits(existing.saved_place.id, ownerUserId);
-    return this.getSavedPlace(ownerUserId, placeId);
+    return this.loadSavedPlace(ownerUserId, placeId);
   }
 
   /**
-   * Returns fresh photo URLs for a place the owner has saved: `limit` photos from `offset`, in
-   * Google's order, and how many Google lists. Each photo is a billed Places API call, so a
-   * place outside the owner's library is a 404 like any other unknown id.
+   * Photo URLs for a place the owner has saved: `limit` from `offset` in pick order (the venue's
+   * own first, at most `PLACE_PHOTOS_MAX`), and how many there are. A photo shown before comes from
+   * storage; one not shown yet is a billed Places API call, so a place outside the owner's library
+   * is a 404 like any other unknown id.
    */
   async getPlacePhotoUrls(
     ownerUserId: string,
@@ -296,15 +329,12 @@ export class PlacesService {
     if (!place.google_place_id) {
       throw new AppHttpError(404, "Place not found", "PLACE_NOT_FOUND");
     }
-    const names = await this.googlePlacesClient.getPlacePhotos(place.google_place_id);
-    const slice = names.slice(offset, offset + limit);
-    const urls: string[] = [];
-    for (const name of slice) {
-      const u = await this.googlePhotoMediaClient.resolvePhotoUri(name, maxWidthPx);
-      if (u) urls.push(u);
-    }
-    this.log.debug({ placeId, offset, photoCount: urls.length, total: names.length }, "photo urls resolved");
-    return { urls, total: names.length };
+    return this.googleData.photos.page(
+      { id: place.id, google_place_id: place.google_place_id, name: place.name },
+      offset,
+      limit,
+      maxWidthPx,
+    );
   }
 
   async addPlaces(ownerUserId: string, body: AddPlacesBody): Promise<{ results: AddPlaceResultEntry[] }> {
@@ -348,12 +378,6 @@ export class PlacesService {
   }
 
   /**
-   * The canonical rows of the places a recognition found, created when missing, keyed by
-   * google_place_id. The worker calls it before it saves the result, so the result's places and
-   * their mentions point at real rows whether or not anyone saves them. Saves nothing to a library
-   * and starts no menu discovery: both still happen when a place is saved.
-   */
-  /**
    * The thumbnails Stashh already keeps for these Google places, by Google place id. A recognition
    * reuses them instead of buying the same photo again. A failed read is an empty map: every place
    * then gets a fresh thumbnail, as before.
@@ -368,6 +392,12 @@ export class PlacesService {
     }
   }
 
+  /**
+   * The canonical rows of the places a recognition found, created when missing, keyed by
+   * google_place_id. The worker calls it before it saves the result, so the result's places and
+   * their mentions point at real rows whether or not anyone saves them. Saves nothing to a library
+   * and starts no menu discovery: both still happen when a place is saved.
+   */
   async ensureRecognitionPlaces(items: RecognitionResultPlace[]): Promise<Map<string, PlaceRow>> {
     const unique = [...new Map(items.map((item) => [item.google_place_id, item])).values()];
     const entries = await Promise.all(
@@ -455,10 +485,10 @@ export class PlacesService {
 
     if (!needsEnrichment) return existing;
 
-    const apiDetails = await this.googlePlacesClient.getPlaceDetails(googlePlaceId);
-    if (!apiDetails?.id) return existing;
+    const lookup = await this.googlePlacesClient.getPlaceDetails(googlePlaceId);
+    if (lookup.status !== "ok" || !lookup.place.id) return existing;
 
-    const apiInsert = mapGooglePlaceV1ToPlacesInsert(apiDetails);
+    const apiInsert = mapGooglePlaceV1ToPlacesInsert(lookup.place);
     const patch: Partial<PlaceInsert> = {};
     if (existing.city === null && apiInsert.city) patch.city = apiInsert.city;
     if (existing.district === null && apiInsert.district) patch.district = apiInsert.district;
@@ -476,19 +506,19 @@ export class PlacesService {
   }
 
   private async createPlaceFromGoogle(googlePlaceId: string): Promise<PlaceRow> {
-    const details = await this.googlePlacesClient.getPlaceDetails(googlePlaceId);
-    if (!details?.id) {
+    const lookup = await this.googlePlacesClient.getPlaceDetails(googlePlaceId);
+    if (lookup.status !== "ok" || !lookup.place.id) {
       throw new AppHttpError(400, `Could not resolve place ${googlePlaceId}`, "PLACE_RESOLVE_FAILED");
     }
-    const insert = mapGooglePlaceV1ToPlacesInsert(details);
+    const insert = mapGooglePlaceV1ToPlacesInsert(lookup.place);
 
     const placeRow = await this.placesRepo.insertPlaceIfAbsent({
       ...insert,
       thumbnail_url: insert.thumbnail_url ?? null,
     });
 
-    const photos = await this.googlePlacesClient.getPlacePhotos(googlePlaceId);
-    const photoName = photos[0] ?? null;
+    // The details answer lists the photos too (an IDs Only field).
+    const photoName = lookup.place.photos?.[0]?.name ?? null;
     if (photoName) {
       this.uploadThumbnailAsync(placeRow.id, googlePlaceId, photoName);
     }
@@ -500,13 +530,13 @@ export class PlacesService {
     item: RecognitionResultPlace,
   ): Promise<PlaceRow> {
     const partial = recognitionItemToPlacesInsert(item);
-    const apiDetails = await this.googlePlacesClient.getPlaceDetails(googlePlaceId);
+    const lookup = await this.googlePlacesClient.getPlaceDetails(googlePlaceId);
 
     let insert: PlaceInsert;
-    if (!apiDetails?.id) {
+    if (lookup.status !== "ok" || !lookup.place.id) {
       insert = partial;
     } else {
-      insert = backfillPlacesInsertFromApi(partial, mapGooglePlaceV1ToPlacesInsert(apiDetails));
+      insert = backfillPlacesInsertFromApi(partial, mapGooglePlaceV1ToPlacesInsert(lookup.place));
     }
 
     return this.placesRepo.insertPlaceIfAbsent({

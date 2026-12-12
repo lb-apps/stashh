@@ -3,6 +3,7 @@ import type { Database, Json } from "../../types/database.js";
 import type { GooglePlaceV1 } from "../../services/google/types.js";
 
 type PlacesInsert = Database["public"]["Tables"]["places"]["Insert"];
+type PlacesUpdate = Database["public"]["Tables"]["places"]["Update"];
 
 const PRICE_LEVEL_MAP: Record<string, number> = {
   PRICE_LEVEL_FREE: 0,
@@ -102,6 +103,60 @@ export function mapGooglePlaceV1ToPlacesInsert(
     instagram_username: null,
     recommendations: [],
     ...overrides,
+  };
+}
+
+/**
+ * A basics refresh (Place Details Pro) as a patch of the row's Google-owned columns. What the
+ * place is and where it is — name, address and its parts, location, Maps link, UTC offset — keeps
+ * the stored value when Google leaves it out, so a gap never blanks the row. Status, category,
+ * types and the moved place follow Google: left out means Google has none now.
+ */
+export function mapGooglePlaceToBasicsPatch(g: GooglePlaceV1): PlacesUpdate {
+  const patch: PlacesUpdate = {
+    business_status: g.businessStatus?.toLowerCase() ?? null,
+    category: g.primaryType ?? null,
+    types: (g.types ?? null) as Json | null,
+    google_moved_place_id: g.movedPlaceId ?? null,
+  };
+  const name = g.displayName?.text?.trim();
+  if (name) patch.name = name;
+  if (g.formattedAddress) patch.address = g.formattedAddress;
+  if (g.shortFormattedAddress) patch.short_formatted_address = g.shortFormattedAddress;
+  const city = extractComponent(g.addressComponents, CITY_TYPES);
+  if (city) patch.city = city;
+  const district = extractComponent(g.addressComponents, DISTRICT_TYPES);
+  if (district) patch.district = district;
+  const country = extractComponent(g.addressComponents, ["country"]);
+  if (country) patch.country = country;
+  const { latitude, longitude } = g.location ?? {};
+  if (
+    typeof latitude === "number" &&
+    typeof longitude === "number" &&
+    (latitude !== 0 || longitude !== 0) &&
+    Math.abs(latitude) <= 90 &&
+    Math.abs(longitude) <= 180
+  ) {
+    patch.location = { latitude, longitude };
+  }
+  if (g.googleMapsUri) patch.google_maps_uri = g.googleMapsUri;
+  if (typeof g.utcOffsetMinutes === "number") patch.utc_offset_minutes = g.utcOffsetMinutes;
+  return patch;
+}
+
+/**
+ * A details refresh (Place Details Enterprise): the basics, plus the rating, review count, price,
+ * phone, website and hours, which follow Google — left out means the venue has none now.
+ */
+export function mapGooglePlaceToDetailsPatch(g: GooglePlaceV1): PlacesUpdate {
+  return {
+    ...mapGooglePlaceToBasicsPatch(g),
+    rating: g.rating ?? null,
+    rating_count: g.userRatingCount ?? null,
+    price_level: g.priceLevel ? (PRICE_LEVEL_MAP[g.priceLevel] ?? null) : null,
+    phone_number: g.nationalPhoneNumber ?? null,
+    website_url: g.websiteUri ?? null,
+    opening_hours: extractOpeningHoursPeriods(g.regularOpeningHours) as Json | null,
   };
 }
 

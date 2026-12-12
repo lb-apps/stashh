@@ -6,10 +6,48 @@ import { rootLogger } from "../../lib/logger.js";
 import { GooglePlacesClient } from "../../services/google/google-places-client.js";
 import { GooglePhotoMediaClient } from "../../services/google/google-photo-media-client.js";
 import { RecognitionRepository } from "../recognitions/repository.js";
+import { PlacePhotos, SupabasePlacePhotoStore } from "./photos.js";
+import { NO_REFRESH, PlaceRefresher } from "./refresh.js";
 import { PlacesRepository } from "./repository.js";
-import { PlacesService } from "./service.js";
+import { PlacesService, type PlaceGoogleData } from "./service.js";
 
 const placesLog = rootLogger.child({ module: "places" });
+
+let googleData: PlaceGoogleData | undefined;
+
+/**
+ * The refresher and the photo strip: one for the process, shared by every places service. They
+ * write canonical places and kept photos with the service role, whoever asked. Without
+ * SUPABASE_SECRET_KEY nothing is refreshed or kept, and photos come live from Google as before.
+ */
+function placeGoogleData(): PlaceGoogleData {
+  if (googleData) return googleData;
+  const google = new GooglePlacesClient(config.GOOGLE_PLACES_API_KEY, placesLog);
+  const media = new GooglePhotoMediaClient(config.GOOGLE_PLACES_API_KEY, placesLog);
+  if (!config.supabaseSecretKey) {
+    googleData = { refresher: NO_REFRESH, photos: new PlacePhotos(google, media, null, config.PLACE_PHOTOS_MAX, placesLog) };
+    return googleData;
+  }
+  const serviceSb = createSupabaseServiceClient();
+  const repo = new PlacesRepository(serviceSb, serviceSb);
+  const store = new SupabasePlacePhotoStore(repo, serviceSb, config.PLACE_PHOTOS_BUCKET, placesLog);
+  const photos = new PlacePhotos(google, media, store, config.PLACE_PHOTOS_MAX, placesLog);
+  const refresher = new PlaceRefresher(
+    repo,
+    google,
+    photos,
+    {
+      basicsStaleDays: config.PLACE_BASICS_STALE_DAYS,
+      basicsDailyBudget: config.PLACE_BASICS_DAILY_BUDGET,
+      detailsStaleDays: config.PLACE_DETAILS_STALE_DAYS,
+      detailsDailyBudget: config.PLACE_DETAILS_DAILY_BUDGET,
+      maxPerResponse: config.PLACE_REFRESH_MAX_PER_RESPONSE,
+    },
+    placesLog,
+  );
+  googleData = { refresher, photos };
+  return googleData;
+}
 
 /**
  * Builds PlacesService with user-scoped + service-role Supabase (for canonical `places` writes).
@@ -24,6 +62,7 @@ export function createPlacesServiceFromRequest(req: Request): PlacesService {
     new RecognitionRepository(userSb),
     googlePlacesClient,
     googlePhotoMediaClient,
+    placeGoogleData(),
     placesLog,
   );
 }
@@ -42,6 +81,7 @@ export function createPlacesAuthOnlyServiceFromRequest(req: Request): PlacesServ
     new RecognitionRepository(userSb),
     googlePlacesClient,
     googlePhotoMediaClient,
+    placeGoogleData(),
     placesLog,
   );
 }
@@ -57,6 +97,7 @@ export function createPlacesServiceWithServiceRole(): PlacesService {
     new RecognitionRepository(serviceSb),
     new GooglePlacesClient(config.GOOGLE_PLACES_API_KEY, placesLog),
     new GooglePhotoMediaClient(config.GOOGLE_PLACES_API_KEY, placesLog),
+    placeGoogleData(),
     placesLog,
   );
 }

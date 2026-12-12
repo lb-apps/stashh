@@ -277,6 +277,37 @@ credit. Only an analysis that finds a place counts. Guide: [docs/api-screen-map.
 - **Only the backend writes recognition tasks.** People read their own through RLS and nothing else;
   the worker wakes on an empty Realtime broadcast (`recognition-worker`), never on table changes.
 
+## Google place data
+
+A place's Google data is refreshed only when someone looks at it, never by a sweep. Target: the
+Places API under $5 a month (plan in `tasks/todo.md`, "Google API under $5 a month").
+
+- **A call bills at its most expensive field.** Text and Nearby Search stay Pro: no `rating`,
+  hours, phone or website in their masks (`google-field-masks.test.ts` pins it). `photos` and
+  `movedPlaceId` are IDs Only and ride along for free.
+- **Two refresh tiers** (`backend/src/modules/places/refresh.ts`), each with its own age and daily
+  budget (UTC day, `place_refresh_usage`); a budget of 0 turns the tier off:
+  - *basics* (Place Details Pro: name, status, category, address, location) for the places a page
+    shows — `GET /places`, `/places/nearby`, `/lists/:id/places` — at most
+    `PLACE_REFRESH_MAX_PER_RESPONSE` per response;
+  - *details* (Enterprise: rating, hours, phone, website) for the place screen (`GET /places/:id`),
+    which falls back to basics when details are not due or out of budget.
+- **No response waits for Google.** The row is served as stored and the refresh runs behind it; the
+  next look shows the fresh values. `claim_place_refreshes` picks, leases (5 minutes) and counts in
+  one statement, so parallel requests never refresh a place twice. A failed call leaves the row and
+  the lease runs out; NOT_FOUND sets `google_missing_at` (retried after 30 days); a moved venue keeps
+  `google_moved_place_id`.
+- **A refresh writes Google-owned columns only** (`mapGooglePlaceToBasicsPatch` / `…DetailsPatch`) and
+  never blanks a stored name, address or location Google left out. Stashh's own columns (tips,
+  thumbnail, Instagram, menu) are never touched.
+- **Photos** (`places/photos.ts`): up to `PLACE_PHOTOS_MAX` (8), the venue's own first (author name
+  matches the place name), then Google's order. A photo is fetched from Google the first time it is
+  shown and kept in the public `place-photos` bucket (`place_photos`, keyed by a fingerprint of its
+  Google Maps link, since photo names expire); after that it is served from storage with no Google
+  call. Each refresh brings the kept photos in step with Google's list. Credits (`author_name`,
+  `author_uri`) are kept with each photo.
+- The DM rating comes from the place row, never from a search answer.
+
 ## Recognition evidence
 
 What a reel says about each place it features, kept so a place's tips can be rebuilt from every

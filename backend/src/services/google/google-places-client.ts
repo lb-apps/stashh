@@ -1,8 +1,14 @@
 import type { Logger } from "../../lib/logger.js";
-import type { GooglePlaceV1, TextSearchResult } from "./types.js";
+import type { GooglePhotoV1, GooglePlaceV1, PlaceLookup, TextSearchResult } from "./types.js";
 
-const PLACE_DETAILS_FIELD_MASK = [
+/**
+ * Place Details fields for a place screen's details: billed as Place Details Enterprise (rating,
+ * review count, hours, phone, website and price are Enterprise fields). `movedPlaceId` and `photos`
+ * are IDs Only fields and do not raise the tier (test/google-field-masks.test.ts).
+ */
+export const PLACE_DETAILS_FIELD_MASK = [
   "id",
+  "movedPlaceId",
   "displayName",
   "formattedAddress",
   "shortFormattedAddress",
@@ -19,6 +25,27 @@ const PLACE_DETAILS_FIELD_MASK = [
   "businessStatus",
   "regularOpeningHours",
   "utcOffsetMinutes",
+  "photos",
+].join(",");
+
+/**
+ * Place Details fields a list refresh needs: billed as Place Details Pro, which has five times
+ * Enterprise's free allowance. No Enterprise field may join it.
+ */
+export const PLACE_BASICS_FIELD_MASK = [
+  "id",
+  "movedPlaceId",
+  "displayName",
+  "businessStatus",
+  "primaryType",
+  "types",
+  "googleMapsUri",
+  "utcOffsetMinutes",
+  "formattedAddress",
+  "shortFormattedAddress",
+  "addressComponents",
+  "location",
+  "photos",
 ].join(",");
 
 /**
@@ -50,8 +77,12 @@ export interface IGooglePlacesClient {
   searchText(query: string, maxResultCount?: number): Promise<TextSearchResult[]>;
   /** Places around a point, nearest first; empty when nothing matched or the call failed. */
   searchNearby(params: NearbySearchParams): Promise<TextSearchResult[]>;
-  getPlaceDetails(googlePlaceId: string): Promise<GooglePlaceV1 | null>;
-  getPlacePhotos(googlePlaceId: string): Promise<string[]>;
+  /** Everything a place screen shows ({@link PLACE_DETAILS_FIELD_MASK}, Enterprise). */
+  getPlaceDetails(googlePlaceId: string): Promise<PlaceLookup>;
+  /** What a list shows ({@link PLACE_BASICS_FIELD_MASK}, Pro). */
+  getPlaceBasics(googlePlaceId: string): Promise<PlaceLookup>;
+  /** The place's photos in Google's order (IDs Only, free); null when the call failed. */
+  getPlacePhotos(googlePlaceId: string): Promise<GooglePhotoV1[] | null>;
 }
 
 export class GooglePlacesClient implements IGooglePlacesClient {
@@ -107,43 +138,53 @@ export class GooglePlacesClient implements IGooglePlacesClient {
     return data.places ?? [];
   }
 
-  async getPlaceDetails(googlePlaceId: string): Promise<GooglePlaceV1 | null> {
-    const url = `https://places.googleapis.com/v1/places/${encodeURIComponent(googlePlaceId)}`;
-    const response = await fetch(url, {
-      method: "GET",
-      headers: {
-        "Content-Type": "application/json",
-        "X-Goog-Api-Key": this.apiKey,
-        "X-Goog-FieldMask": PLACE_DETAILS_FIELD_MASK,
-      },
-    });
-
-    if (!response.ok) {
-      const body = await response.text().catch(() => "");
-      this.log?.error({ googlePlaceId, status: response.status, body: body.slice(0, 300) }, "place details failed");
-      return null;
-    }
-
-    return (await response.json()) as GooglePlaceV1;
+  getPlaceDetails(googlePlaceId: string): Promise<PlaceLookup> {
+    return this.lookUp(googlePlaceId, PLACE_DETAILS_FIELD_MASK, "place details");
   }
 
-  async getPlacePhotos(googlePlaceId: string): Promise<string[]> {
-    const url = `https://places.googleapis.com/v1/places/${encodeURIComponent(googlePlaceId)}`;
-    const response = await fetch(url, {
-      method: "GET",
-      headers: {
-        "Content-Type": "application/json",
-        "X-Goog-Api-Key": this.apiKey,
-        "X-Goog-FieldMask": "photos",
-      },
-    });
+  getPlaceBasics(googlePlaceId: string): Promise<PlaceLookup> {
+    return this.lookUp(googlePlaceId, PLACE_BASICS_FIELD_MASK, "place basics");
+  }
 
-    if (!response.ok) {
-      this.log?.debug({ googlePlaceId, status: response.status }, "place photos failed");
-      return [];
+  async getPlacePhotos(googlePlaceId: string): Promise<GooglePhotoV1[] | null> {
+    const lookup = await this.lookUp(googlePlaceId, "photos", "place photos");
+    if (lookup.status === "failed") return null;
+    if (lookup.status === "not_found") return [];
+    return (lookup.place.photos ?? []).filter((photo) => Boolean(photo.name));
+  }
+
+  private async lookUp(googlePlaceId: string, fieldMask: string, what: string): Promise<PlaceLookup> {
+    const url = `https://places.googleapis.com/v1/places/${encodeURIComponent(googlePlaceId)}`;
+    let response: Response;
+    try {
+      response = await fetch(url, {
+        method: "GET",
+        headers: {
+          "Content-Type": "application/json",
+          "X-Goog-Api-Key": this.apiKey,
+          "X-Goog-FieldMask": fieldMask,
+        },
+      });
+    } catch (err) {
+      this.log?.error({ googlePlaceId, err }, `${what} failed`);
+      return { status: "failed" };
     }
 
-    const data = (await response.json()) as { photos?: Array<{ name: string }> };
-    return (data.photos ?? []).map((p) => p.name).filter(Boolean);
+    if (response.status === 404) {
+      this.log?.warn({ googlePlaceId }, `${what}: Google no longer knows this place id`);
+      return { status: "not_found" };
+    }
+    if (!response.ok) {
+      const body = await response.text().catch(() => "");
+      this.log?.error({ googlePlaceId, status: response.status, body: body.slice(0, 300) }, `${what} failed`);
+      return { status: "failed" };
+    }
+
+    try {
+      return { status: "ok", place: (await response.json()) as GooglePlaceV1 };
+    } catch (err) {
+      this.log?.error({ googlePlaceId, err }, `${what} answer unreadable`);
+      return { status: "failed" };
+    }
   }
 }

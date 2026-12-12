@@ -5,6 +5,9 @@ import { PlacesService } from "../src/modules/places/service.js";
 import type { RecognitionRepository } from "../src/modules/recognitions/repository.js";
 import type { IGooglePlacesClient } from "../src/services/google/google-places-client.js";
 import type { IGooglePhotoMediaClient } from "../src/services/google/google-photo-media-client.js";
+import { PlacePhotos } from "../src/modules/places/photos.js";
+import type { IPlaceRefresher } from "../src/modules/places/refresh.js";
+import type { PlacesListQuery } from "../src/modules/places/types.js";
 
 const OWNER = "user-1";
 const RESULT = "11111111-1111-1111-1111-111111111111";
@@ -37,6 +40,11 @@ function place(id: string, googlePlaceId: string): PlaceRow {
     recommendations: [],
     created_at: "2026-10-01T00:00:00Z",
     updated_at: "2026-10-01T00:00:00Z",
+    google_basics_refreshed_at: "2026-10-01T00:00:00Z",
+    google_details_refreshed_at: "2026-10-01T00:00:00Z",
+    google_refresh_claimed_at: null,
+    google_missing_at: null,
+    google_moved_place_id: null,
   };
 }
 
@@ -88,6 +96,13 @@ class FakePlacesRepository {
       source: null,
     };
   }
+  async countSavedPlaces(owner: string) {
+    return this.saved.filter((s) => s.owner_user_id === owner).length;
+  }
+  async listSavedPlacesPage(owner: string, offset: number, limit: number) {
+    const page = this.saved.filter((s) => s.owner_user_id === owner).slice(offset, offset + limit);
+    return Promise.all(page.map(async (s) => (await this.getSavedPlaceByCanonicalId(s.place_id, owner))!));
+  }
   async markVisited(savedPlaceId: string, _owner: string, at: Date) {
     if (!this.visits.some((v) => v.savedPlaceId === savedPlaceId)) this.visits.push({ savedPlaceId, at });
   }
@@ -114,22 +129,44 @@ class FakeRecognitionRepository {
   }
 }
 
+const googlePhoto = (n: number) => ({
+  name: `photos/${n}`,
+  widthPx: 1600,
+  heightPx: 1200,
+  googleMapsUri: `https://maps.google.com/photo/${n}`,
+  authorAttributions: [{ displayName: `Guest ${n}`, uri: `https://maps.google.com/contrib/${n}` }],
+});
+
 const google = {
-  getPlacePhotos: async () => ["photos/1", "photos/2", "photos/3"],
-  getPlaceDetails: async () => null,
+  getPlacePhotos: async () => [googlePhoto(1), googlePhoto(2), googlePhoto(3)],
+  getPlaceDetails: async () => ({ status: "failed" }),
 } as unknown as IGooglePlacesClient;
 const photos = { resolvePhotoUri: async (name: string) => `https://lh3/${name}` } as unknown as IGooglePhotoMediaClient;
 
-function setup(googleClient: IGooglePlacesClient = google) {
+/** Records what the service asks to refresh; refreshes nothing. */
+class RecordingRefresher implements IPlaceRefresher {
+  basics: string[][] = [];
+  details: string[] = [];
+  refreshBasics(placeIds: string[]) {
+    this.basics.push(placeIds);
+  }
+  refreshOnDetail(placeId: string) {
+    this.details.push(placeId);
+  }
+}
+
+function setup(googleClient: IGooglePlacesClient = google, media: IGooglePhotoMediaClient = photos) {
   const repo = new FakePlacesRepository();
+  const refresher = new RecordingRefresher();
   const service = new PlacesService(
     repo as unknown as PlacesRepository,
     new FakeRecognitionRepository() as unknown as RecognitionRepository,
     googleClient,
-    photos,
+    media,
+    { refresher, photos: new PlacePhotos(googleClient, media, null, 8, rootLogger) },
     rootLogger,
   );
-  return { repo, service };
+  return { repo, service, refresher };
 }
 
 describe("PlacesService.addPlaces from a recognition", () => {
@@ -182,7 +219,10 @@ describe("PlacesService.ensureRecognitionPlaces", () => {
   it("gives a new place the rating Place Details reports, the one the DM card then shows", async () => {
     const details = {
       ...google,
-      getPlaceDetails: async (id: string) => ({ id, displayName: { text: "New" }, rating: 4.6, userRatingCount: 120 }),
+      getPlaceDetails: async (id: string) => ({
+        status: "ok",
+        place: { id, displayName: { text: "New" }, rating: 4.6, userRatingCount: 120 },
+      }),
     } as unknown as IGooglePlacesClient;
     const { service } = setup(details);
     const rows = await service.ensureRecognitionPlaces([resultPlace("g-new")]);
@@ -240,6 +280,37 @@ describe("PlacesService visits", () => {
   });
 });
 
+describe("PlacesService refreshes what people look at", () => {
+  it("the place screen refreshes its place behind the response", async () => {
+    const { repo, service, refresher } = setup();
+    await repo.tryInsertSavedPlace({ owner_user_id: OWNER, place_id: "place-a" });
+
+    expect((await service.getSavedPlace(OWNER, "place-a")).id).toBe("place-a");
+    expect(refresher.details).toEqual(["place-a"]);
+    expect(refresher.basics).toEqual([]);
+  });
+
+  it("marking a visit or editing notes is not a look", async () => {
+    const { repo, service, refresher } = setup();
+    await repo.tryInsertSavedPlace({ owner_user_id: OWNER, place_id: "place-a" });
+    await service.markVisited(OWNER, "place-a");
+    await service.clearVisited(OWNER, "place-a");
+
+    expect(refresher.details).toEqual([]);
+  });
+
+  it("the library refreshes only the places on the page it serves", async () => {
+    const { repo, service, refresher } = setup();
+    await repo.tryInsertSavedPlace({ owner_user_id: OWNER, place_id: "place-a" });
+    await repo.tryInsertSavedPlace({ owner_user_id: OWNER, place_id: "place-b" });
+
+    const page = await service.listSavedPlaces(OWNER, { limit: 1, sort: "recent" } as PlacesListQuery);
+
+    expect(page.data.items.map((item) => item.id)).toEqual(["place-a"]);
+    expect(refresher.basics).toEqual([["place-a"]]);
+  });
+});
+
 describe("PlacesService.getPlacePhotoUrls", () => {
   it("serves photos of a saved place", async () => {
     const { repo, service } = setup();
@@ -250,14 +321,7 @@ describe("PlacesService.getPlacePhotoUrls", () => {
   it("serves the next photos from an offset, buying only those", async () => {
     const resolved: string[] = [];
     const counting = { resolvePhotoUri: async (name: string) => (resolved.push(name), `https://lh3/${name}`) } as unknown as IGooglePhotoMediaClient;
-    const repo = new FakePlacesRepository();
-    const service = new PlacesService(
-      repo as unknown as PlacesRepository,
-      new FakeRecognitionRepository() as unknown as RecognitionRepository,
-      google,
-      counting,
-      rootLogger,
-    );
+    const { repo, service } = setup(google, counting);
     await repo.tryInsertSavedPlace({ owner_user_id: OWNER, place_id: "place-a" });
 
     expect(await service.getPlacePhotoUrls(OWNER, "place-a", 2, 800, 2)).toEqual({ urls: ["https://lh3/photos/3"], total: 3 });

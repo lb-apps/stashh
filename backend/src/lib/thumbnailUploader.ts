@@ -3,7 +3,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { IGooglePhotoMediaClient } from "../services/google/google-photo-media-client.js";
 import type { Logger } from "./logger.js";
 
-function inferExtension(contentType: string | null): string {
+export function inferExtension(contentType: string | null): string {
   if (!contentType) return "jpg";
   if (contentType.includes("png")) return "png";
   if (contentType.includes("webp")) return "webp";

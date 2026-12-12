@@ -32,6 +32,11 @@ docker compose up -d --build --wait
   value in the env file for them is ignored. `WEBHOOK_CAPTURE_DIR` is refused in production.
 - `DEV_TEST_EMAIL` / `DEV_TEST_PASSWORD` in `backend.env` are optional; the ops dashboard's link
   tester needs them (`GET /internal/v1/ops/test-user-token`, behind the service token).
+- The Google place refresh (`PLACE_BASICS_*`, `PLACE_DETAILS_*`, `PLACE_REFRESH_MAX_PER_RESPONSE`) and
+  `PLACE_PHOTOS_MAX` are optional; the defaults are in `backend/src/config.ts`. To stop a tier's Google
+  calls, set its `…_DAILY_BUDGET=0` and force an update (below). They need the
+  `…_place_google_refresh.sql` migration; without it the backend serves places as stored and photos
+  live from Google, and logs a warning.
 - The tunnel token: `cloudflared tunnel token stashh-prod` on a machine with the account
   certificate (the owner's Mac), or Zero Trust → Networks → Tunnels. Run the connector on one
   host at a time; Cloudflare balances between connectors, so two hosts would split Meta's deliveries.

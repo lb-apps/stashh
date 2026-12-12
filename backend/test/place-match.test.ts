@@ -23,7 +23,10 @@ function fakeClient(
       return nearby[`${params.center.latitude},${params.center.longitude}`] ?? [];
     },
     async getPlaceDetails() {
-      return null;
+      return { status: "failed" };
+    },
+    async getPlaceBasics() {
+      return { status: "failed" };
     },
     async getPlacePhotos() {
       return [];

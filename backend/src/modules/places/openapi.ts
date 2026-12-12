@@ -88,8 +88,8 @@ const addPlacesResultSchema = z
 
 const placePhotosDataSchema = z
   .object({
-    urls: z.array(z.string().url()).describe("The requested photos, in Google's order; a photo Google could not serve is left out"),
-    total: z.number().int().describe("How many photos Google lists for the place, so a client knows whether to ask for the next ones"),
+    urls: z.array(z.string().url()).describe("The requested photos, in pick order (the venue's own first, then Google's order); a photo that could not be served is left out"),
+    total: z.number().int().describe("How many photos the place shows (at most 8), so a client knows whether to ask for the next ones"),
   })
   .openapi("PlacePhotosData");
 
@@ -177,7 +177,7 @@ registry.registerPath({
   path: "/places/photos/{placeId}",
   tags: ["Places"],
   summary: "Photo URLs",
-  description: "Returns photo URLs for a place you have saved; any other place id is `404`. Ideal for lazy-loading a photo gallery after the main place details have been displayed. Each photo is a billed Google call, so ask for the few on screen (`limit`) and the next ones as the gallery scrolls (`offset`); `total` says how many Google lists. Sent with `Cache-Control: private, max-age=86400`: the links stay valid for days, so the browser keeps the answer for a day.",
+  description: "Returns photo URLs for a place you have saved; any other place id is `404`. Ideal for lazy-loading a photo gallery after the main place details have been displayed. A place shows up to 8 photos, the venue's own first. A photo's first showing is a billed Google call and Stashh keeps it; later it is served from Stashh's storage. Ask for the few on screen (`limit`) and the next ones as the gallery scrolls (`offset`); `total` says how many there are. Sent with `Cache-Control: private, max-age=86400`: the links stay valid for days, so the browser keeps the answer for a day.",
   request: {
     params: placeIdParamsSchema.openapi("PlaceIdPhotosParams"),
     query: placePhotosQuerySchema.openapi("PlacePhotosQuery"),

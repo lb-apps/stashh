@@ -54,6 +54,21 @@ const envSchema = z.object({
   RECOGNITIONS_MAX_MEDIA_BYTES: z.coerce.number().int().min(1_000_000).default(40_000_000),
   PLACE_THUMBNAILS_BUCKET: z.string().default("place-thumbnails"),
   /**
+   * A place's Google data is refreshed when someone looks at it (`modules/places/refresh.ts`), in
+   * two tiers with a daily budget each (UTC day); a budget of 0 turns its tier off. Basics (Place
+   * Details Pro: name, status, category, address, location) for the places a list shows; details
+   * (Enterprise: rating, hours, phone, website) for the place screen.
+   */
+  PLACE_BASICS_STALE_DAYS: z.coerce.number().int().min(1).default(7),
+  PLACE_BASICS_DAILY_BUDGET: z.coerce.number().int().min(0).default(150),
+  PLACE_DETAILS_STALE_DAYS: z.coerce.number().int().min(1).default(90),
+  PLACE_DETAILS_DAILY_BUDGET: z.coerce.number().int().min(0).default(8),
+  /** Most places one response refreshes; 0 turns the list refresh off. */
+  PLACE_REFRESH_MAX_PER_RESPONSE: z.coerce.number().int().min(0).default(20),
+  /** Photos a place shows (Google lists up to 10), the venue's own first; kept once shown. */
+  PLACE_PHOTOS_MAX: z.coerce.number().int().min(1).max(10).default(8),
+  PLACE_PHOTOS_BUCKET: z.string().default("place-photos"),
+  /**
    * Bearer tokens accepted on `/internal/v1` (service-to-service), comma-separated so a
    * token can be rotated without downtime. Each ≥ 32 chars. Unset → internal API disabled.
    */
