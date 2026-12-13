@@ -16,7 +16,9 @@ function digest(value: string): Buffer {
 }
 
 /**
- * Authenticates service-to-service calls on `/internal/v1` with a static bearer token.
+ * Authenticates service-to-service calls with a static bearer token: `/internal/v1` with
+ * INTERNAL_API_TOKENS and `/partner/v1` with PARTNER_API_TOKENS, each its own instance, so a
+ * token of one never opens the other.
  *
  * Tokens are compared as SHA-256 digests with `timingSafeEqual`, so neither the length
  * nor the content of a configured token leaks through response timing. Several tokens

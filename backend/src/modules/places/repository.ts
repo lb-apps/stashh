@@ -105,6 +105,9 @@ export interface NearbyPlaceRow {
   distance_m: number;
 }
 
+/** A row of `partner_browse_places`: what a partner's editor needs to pick a place. */
+export type BrowsedPlaceRow = Database["public"]["Functions"]["partner_browse_places"]["Returns"][number];
+
 export class PlacesRepository {
   constructor(
     private readonly userSupabase: SupabaseClient<Database>,
@@ -141,6 +144,14 @@ export class PlacesRepository {
       .select("*")
       .eq("id", placeId)
       .maybeSingle();
+    if (error) throw error;
+    return data;
+  }
+
+  /** Canonical places by Stashh id, in no particular order; an unknown id is left out (service role). */
+  async getPlacesByIds(placeIds: string[]): Promise<PlaceRow[]> {
+    if (placeIds.length === 0) return [];
+    const { data, error } = await this.serviceSupabase.from("places").select("*").in("id", placeIds);
     if (error) throw error;
     return data;
   }
@@ -208,6 +219,55 @@ export class PlacesRepository {
       .order("position");
     if (error) throw error;
     return data;
+  }
+
+  /** The kept photos of several places, each place's in the order shown. */
+  async listPlacePhotosOf(placeIds: string[]): Promise<PlacePhotoRow[]> {
+    if (placeIds.length === 0) return [];
+    const { data, error } = await this.serviceSupabase
+      .from("place_photos")
+      .select("*")
+      .in("place_id", placeIds)
+      .order("place_id")
+      .order("position");
+    if (error) throw error;
+    return data;
+  }
+
+  /** Reserves up to `wanted` photo calls from today's budget (`reserve_place_photo_calls`); returns how many. */
+  async reservePlacePhotoCalls(wanted: number, dailyBudget: number): Promise<number> {
+    const { data, error } = await this.serviceSupabase.rpc("reserve_place_photo_calls", {
+      p_wanted: wanted,
+      p_daily_budget: dailyBudget,
+    });
+    if (error) throw error;
+    return data ?? 0;
+  }
+
+  /**
+   * Places within `radiusM` of a point, of any of `categories` (all when empty), nearest or most
+   * saved first, `limit` from `offset` (`partner_browse_places`, service role). Reads stored rows only.
+   */
+  async browsePlaces(params: {
+    latitude: number;
+    longitude: number;
+    radiusM: number;
+    categories: string[];
+    sort: "nearest" | "saves";
+    limit: number;
+    offset: number;
+  }): Promise<BrowsedPlaceRow[]> {
+    const { data, error } = await this.serviceSupabase.rpc("partner_browse_places", {
+      p_lat: params.latitude,
+      p_lng: params.longitude,
+      p_radius_m: params.radiusM,
+      p_categories: params.categories.length > 0 ? params.categories : null,
+      p_sort: params.sort,
+      p_limit: params.limit,
+      p_offset: params.offset,
+    });
+    if (error) throw error;
+    return data ?? [];
   }
 
   async upsertPlacePhoto(row: PlacePhotoInsert): Promise<void> {

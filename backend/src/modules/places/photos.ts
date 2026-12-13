@@ -108,6 +108,8 @@ export function pickPlacePhotos(photos: GooglePhotoV1[], placeName: string, max:
 export interface PlacePhotoStore {
   /** The place's kept photos, in the order shown. */
   list(placeId: string): Promise<PlacePhotoRow[]>;
+  /** The kept photos of several places, each place's in the order shown. */
+  listOf(placeIds: string[]): Promise<PlacePhotoRow[]>;
   url(row: PlacePhotoRow): string;
   /** Downloads the photo from `sourceUri` and keeps it at `position`. */
   save(placeId: string, photo: PickedPhoto, position: number, sourceUri: string): Promise<void>;
@@ -126,6 +128,10 @@ export class SupabasePlacePhotoStore implements PlacePhotoStore {
 
   list(placeId: string): Promise<PlacePhotoRow[]> {
     return this.repo.listPlacePhotos(placeId);
+  }
+
+  listOf(placeIds: string[]): Promise<PlacePhotoRow[]> {
+    return this.repo.listPlacePhotosOf(placeIds);
   }
 
   url(row: PlacePhotoRow): string {
@@ -185,7 +191,19 @@ export interface IPlacePhotos {
    * photo out of it is deleted. Never throws.
    */
   keepInStep(placeId: string, placeName: string, photos: GooglePhotoV1[]): Promise<void>;
+  /** The kept photos of these places with their public URLs, each place's in the order shown. */
+  keptOf(placeIds: string[]): Promise<Map<string, KeptPhoto[]>>;
+  /**
+   * Keeps the photos the place shows that are not kept yet, as many as `reserve` grants: for a
+   * partner's pages, which are built rather than scrolled, so no view keeps them. Lists Google's
+   * photos (IDs Only, not billed), then fetches each missing one (a billed photo call). Returns how
+   * many it kept. Never throws.
+   */
+  fill(place: { id: string; google_place_id: string; name: string }, reserve: (wanted: number) => Promise<number>): Promise<number>;
 }
+
+/** A kept photo with the public URL it is served from. */
+export type KeptPhoto = PlacePhotoRow & { url: string };
 
 /**
  * A place's photos: up to `max`, the venue's own first, kept the first time they are shown so later
@@ -229,6 +247,53 @@ export class PlacePhotos implements IPlacePhotos {
 
   keepInStep(placeId: string, placeName: string, photos: GooglePhotoV1[]): Promise<void> {
     return this.bringInStep(placeId, pickPlacePhotos(photos, placeName, this.max));
+  }
+
+  async keptOf(placeIds: string[]): Promise<Map<string, KeptPhoto[]>> {
+    const byPlace = new Map<string, KeptPhoto[]>();
+    const store = this.store;
+    if (!store || placeIds.length === 0) return byPlace;
+    for (const row of await store.listOf(placeIds)) {
+      const photos = byPlace.get(row.place_id) ?? [];
+      photos.push({ ...row, url: store.url(row) });
+      byPlace.set(row.place_id, photos);
+    }
+    return byPlace;
+  }
+
+  async fill(place: { id: string; google_place_id: string; name: string }, reserve: (wanted: number) => Promise<number>): Promise<number> {
+    const store = this.store;
+    if (!store) return 0;
+    try {
+      const kept = await store.list(place.id);
+      if (kept.length >= this.max) return 0;
+      const listed = await this.google.getPlacePhotos(place.google_place_id);
+      if (listed === null) return 0;
+      const pick = pickPlacePhotos(listed, place.name, this.max);
+      await this.bringInStep(place.id, pick, kept);
+
+      const keptFingerprints = new Set(kept.map((row) => row.fingerprint));
+      const missing = pick.flatMap((photo, position) => (keptFingerprints.has(photo.fingerprint) ? [] : [{ photo, position }]));
+      if (missing.length === 0) return 0;
+      const granted = await reserve(missing.length);
+
+      let saved = 0;
+      for (const { photo, position } of missing.slice(0, granted)) {
+        try {
+          const uri = await this.media.resolvePhotoUri(photo.name, STORED_PHOTO_WIDTH_PX);
+          if (!uri) continue;
+          await store.save(place.id, photo, position, uri);
+          saved += 1;
+        } catch (err) {
+          this.log.warn({ placeId: place.id, err }, "place photo not kept");
+        }
+      }
+      this.log.info({ placeId: place.id, missing: missing.length, granted, saved }, "place photos filled");
+      return saved;
+    } catch (err) {
+      this.log.warn({ placeId: place.id, err }, "place photos not filled");
+      return 0;
+    }
   }
 
   private async urlOf(

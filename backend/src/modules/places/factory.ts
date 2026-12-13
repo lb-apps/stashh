@@ -16,11 +16,11 @@ const placesLog = rootLogger.child({ module: "places" });
 let googleData: PlaceGoogleData | undefined;
 
 /**
- * The refresher and the photo strip: one for the process, shared by every places service. They
- * write canonical places and kept photos with the service role, whoever asked. Without
- * SUPABASE_SECRET_KEY nothing is refreshed or kept, and photos come live from Google as before.
+ * The refresher and the photo strip: one for the process, shared by every places service and the
+ * partner API. They write canonical places and kept photos with the service role, whoever asked.
+ * Without SUPABASE_SECRET_KEY nothing is refreshed or kept, and photos come live from Google as before.
  */
-function placeGoogleData(): PlaceGoogleData {
+export function placeGoogleData(): PlaceGoogleData {
   if (googleData) return googleData;
   const google = new GooglePlacesClient(config.GOOGLE_PLACES_API_KEY, placesLog);
   const media = new GooglePhotoMediaClient(config.GOOGLE_PLACES_API_KEY, placesLog);
@@ -41,6 +41,7 @@ function placeGoogleData(): PlaceGoogleData {
       basicsDailyBudget: config.PLACE_BASICS_DAILY_BUDGET,
       detailsStaleDays: config.PLACE_DETAILS_STALE_DAYS,
       detailsDailyBudget: config.PLACE_DETAILS_DAILY_BUDGET,
+      partnerDetailsStaleDays: config.PLACE_PARTNER_DETAILS_STALE_DAYS,
       maxPerResponse: config.PLACE_REFRESH_MAX_PER_RESPONSE,
     },
     placesLog,
