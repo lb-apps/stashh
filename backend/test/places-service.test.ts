@@ -153,6 +153,7 @@ class RecordingRefresher implements IPlaceRefresher {
   refreshOnDetail(placeId: string) {
     this.details.push(placeId);
   }
+  refreshForPartner() {}
 }
 
 function setup(googleClient: IGooglePlacesClient = google, media: IGooglePhotoMediaClient = photos) {

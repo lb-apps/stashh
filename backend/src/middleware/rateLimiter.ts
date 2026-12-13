@@ -27,3 +27,17 @@ export const internalRateLimiter = rateLimit({
     sendError(res, req, 429, "RATE_LIMIT", "Too many requests, please slow down");
   },
 });
+
+/**
+ * Ceiling for the partner API, counted apart from the internal one. A partner's server rebuilds
+ * its pages on a schedule, a few dozen reads at a time; keyed by IP because there is no user.
+ */
+export const partnerRateLimiter = rateLimit({
+  windowMs: 60 * 1000,
+  max: 120,
+  standardHeaders: "draft-7",
+  legacyHeaders: false,
+  handler: (req, res) => {
+    sendError(res, req, 429, "RATE_LIMIT", "Too many requests, please slow down");
+  },
+});

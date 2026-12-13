@@ -110,6 +110,9 @@ class FakeStore implements PlacePhotoStore {
     if (this.failList) throw new Error("connection reset");
     return this.rows.filter((row) => row.place_id === placeId).sort((a, b) => a.position - b.position);
   }
+  async listOf(placeIds: string[]) {
+    return this.rows.filter((row) => placeIds.includes(row.place_id)).sort((a, b) => a.position - b.position);
+  }
   url(row: PlacePhotoRow) {
     return `https://storage/place-photos/${row.storage_path}`;
   }
@@ -266,5 +269,90 @@ describe("PlacePhotos.keepInStep", () => {
     store.failList = true;
     const { photos } = setup(() => [], store);
     await expect(photos.keepInStep(PLACE.id, PLACE.name, [photo(1)])).resolves.toBeUndefined();
+  });
+});
+
+describe("PlacePhotos.fill", () => {
+  /** Grants up to `budget` calls in all, like the daily budget; records each ask. */
+  function budget(left: number) {
+    const asked: number[] = [];
+    const reserve = async (wanted: number) => {
+      asked.push(wanted);
+      const granted = Math.min(wanted, left);
+      left -= granted;
+      return granted;
+    };
+    return { asked, reserve };
+  }
+
+  it("keeps every photo the place shows, at the stored width and in pick order, asking once for them all", async () => {
+    const list = [photo(1), photo(2, { author: "Tersane İstanbul" }), photo(3)];
+    const { photos, store, resolved } = setup(() => list);
+    const { asked, reserve } = budget(10);
+
+    expect(await photos.fill(PLACE, reserve)).toBe(3);
+
+    expect(asked).toEqual([3]);
+    expect(resolved.every((call) => call.width === 800)).toBe(true);
+    const positions = Object.fromEntries(store!.rows.map((row) => [row.fingerprint, row.position]));
+    expect(positions).toEqual({ [photoFingerprint(list[1]!)]: 0, [photoFingerprint(list[0]!)]: 1, [photoFingerprint(list[2]!)]: 2 });
+  });
+
+  it("buys only the photos not kept yet", async () => {
+    const list = [photo(1), photo(2), photo(3)];
+    const { photos, store, resolved } = setup(() => list);
+    await photos.page(PLACE, 0, 1, 800);
+    await flush();
+    resolved.length = 0;
+    const { asked, reserve } = budget(10);
+
+    expect(await photos.fill(PLACE, reserve)).toBe(2);
+    expect(asked).toEqual([2]);
+    expect(resolved).toHaveLength(2);
+    expect(store!.rows).toHaveLength(3);
+  });
+
+  it("keeps no more than the budget grants", async () => {
+    const { photos, store, resolved } = setup(() => [photo(1), photo(2), photo(3)]);
+    expect(await photos.fill(PLACE, budget(2).reserve)).toBe(2);
+    expect(resolved).toHaveLength(2);
+    expect(store!.rows.map((row) => row.position)).toEqual([0, 1]);
+  });
+
+  it("asks the budget for nothing when every photo is kept", async () => {
+    const { photos } = setup(() => [photo(1)]);
+    await photos.fill(PLACE, budget(10).reserve);
+    const { asked, reserve } = budget(10);
+    expect(await photos.fill(PLACE, reserve)).toBe(0);
+    expect(asked).toEqual([]);
+  });
+
+  it("without a store keeps nothing and asks for nothing", async () => {
+    const { photos, resolved } = setup(() => [photo(1)], null);
+    const { asked, reserve } = budget(10);
+    expect(await photos.fill(PLACE, reserve)).toBe(0);
+    expect(asked).toEqual([]);
+    expect(resolved).toEqual([]);
+  });
+
+  it("never throws", async () => {
+    const store = new FakeStore();
+    store.failList = true;
+    const { photos } = setup(() => [photo(1)], store);
+    await expect(photos.fill(PLACE, budget(10).reserve)).resolves.toBe(0);
+  });
+});
+
+describe("PlacePhotos.keptOf", () => {
+  it("returns each place's kept photos with their public URLs, in the order shown", async () => {
+    const { photos } = setup(() => [photo(1), photo(2)]);
+    await photos.fill(PLACE, async (wanted) => wanted);
+
+    const kept = await photos.keptOf([PLACE.id, "place-unknown"]);
+    expect(kept.get(PLACE.id)?.map((row) => [row.position, row.url])).toEqual([
+      [0, expect.stringMatching(/^https:\/\/storage\/place-photos\/place-1\//)],
+      [1, expect.stringMatching(/^https:\/\/storage\/place-photos\/place-1\//)],
+    ]);
+    expect(kept.has("place-unknown")).toBe(false);
   });
 });

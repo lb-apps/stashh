@@ -306,6 +306,12 @@ Places API under $5 a month (plan in `tasks/todo.md`, "Google API under $5 a mon
   Google Maps link, since photo names expire); after that it is served from storage with no Google
   call. Each refresh brings the kept photos in step with Google's list. Credits (`author_name`,
   `author_uri`) are kept with each photo.
+- **A partner's places** (`GET /partner/v1/places`, MYD Guides' server, `modules/partner/`) are the
+  one exception to "when someone looks": details refresh at `PLACE_PARTNER_DETAILS_STALE_DAYS` (30) in
+  the same details budget, and their photos are kept without a view, at most
+  `PLACE_PHOTO_FILL_DAILY_BUDGET` photo calls a day (`reserve_place_photo_calls`, tier `photos`). The
+  partner API serves raw place data and stored photo URLs only: never Stashh's tips, the posts' words
+  or a live Google link. Browsing (`/places/browse`) reads stored rows and never calls Google.
 - The DM rating comes from the place row, never from a search answer.
 
 ## Recognition evidence

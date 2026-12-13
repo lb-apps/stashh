@@ -10,6 +10,7 @@ const SETTINGS: RefreshSettings = {
   basicsDailyBudget: 150,
   detailsStaleDays: 90,
   detailsDailyBudget: 8,
+  partnerDetailsStaleDays: 30,
   maxPerResponse: 20,
 };
 
@@ -95,6 +96,57 @@ describe("PlaceRefresher basics (a list's page)", () => {
       expect(await refresher.refreshBasicsNow(["place-1"])).toBeNull();
       expect(repo.claims).toEqual([]);
     }
+  });
+});
+
+describe("PlaceRefresher for a partner's places", () => {
+  it("claims details at the partner's age (30 days), within the per-response cap and the details budget", async () => {
+    const { repo, calls, refresher } = setup(() => ok());
+    repo.due.details = [claimed(1)];
+
+    const batches = await refresher.refreshForPartnerNow(["place-1", "place-2", "place-1"]);
+
+    expect(repo.claims[0]).toEqual({ placeIds: ["place-1", "place-2"], tier: "details", staleDays: 30, max: 20, dailyBudget: 8 });
+    expect(batches.map((batch) => batch.tier)).toEqual(["details"]);
+    expect(calls).toEqual([{ tier: "details", googlePlaceId: "g-1" }]);
+  });
+
+  it("then refreshes basics for the places details did not take", async () => {
+    const { repo, calls, refresher } = setup(() => ok());
+    repo.due.details = [claimed(1)];
+    repo.due.basics = [claimed(2)];
+
+    const batches = await refresher.refreshForPartnerNow(["place-1", "place-2"]);
+
+    expect(repo.claims.map((claim) => [claim.tier, claim.staleDays])).toEqual([
+      ["details", 30],
+      ["basics", 7],
+    ]);
+    expect(batches.map((batch) => batch.tier)).toEqual(["details", "basics"]);
+    expect(calls).toEqual([
+      { tier: "details", googlePlaceId: "g-1" },
+      { tier: "basics", googlePlaceId: "g-2" },
+    ]);
+  });
+
+  it("leaves the place screen at its own age: the 30 days apply to this path only", async () => {
+    const { repo, refresher } = setup(() => ok());
+    await refresher.refreshOnDetailNow("place-1");
+    expect(repo.claims[0]).toMatchObject({ tier: "details", staleDays: 90 });
+  });
+
+  it("with a details budget of 0, asks only for basics", async () => {
+    const { repo, refresher } = setup(() => ok(), { ...SETTINGS, detailsDailyBudget: 0 });
+    repo.due.details = [claimed(1)];
+    await refresher.refreshForPartnerNow(["place-1"]);
+    expect(repo.claims.map((claim) => claim.tier)).toEqual(["basics"]);
+  });
+
+  it("returns at once, before Google answers", () => {
+    const { repo, calls, refresher } = setup(() => new Promise<PlaceLookup>(() => {}));
+    repo.due.details = [claimed(1)];
+    expect(refresher.refreshForPartner(["place-1"])).toBeUndefined();
+    expect(calls).toEqual([]);
   });
 });
 

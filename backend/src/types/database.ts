@@ -1783,6 +1783,29 @@ export type Database = {
         Returns: Json
       }
       longtransactionsenabled: { Args: never; Returns: boolean }
+      partner_browse_places: {
+        Args: {
+          p_categories: string[] | null
+          p_lat: number
+          p_limit: number
+          p_lng: number
+          p_offset: number
+          p_radius_m: number
+          p_sort: string
+        }
+        Returns: {
+          business_status: string | null
+          category: string | null
+          distance_m: number
+          id: string
+          location: Json | null
+          name: string
+          rating: number | null
+          rating_count: number | null
+          saves: number
+          types: Json | null
+        }[]
+      }
       place_refresh_ops_stats: {
         Args: { p_limit?: number; p_since: string }
         Returns: Json
@@ -1871,6 +1894,10 @@ export type Database = {
           isOneToOne: false
           isSetofReturn: true
         }
+      }
+      reserve_place_photo_calls: {
+        Args: { p_daily_budget: number; p_wanted: number }
+        Returns: number
       }
       st_3dclosestpoint: {
         Args: { geom1: unknown; geom2: unknown }

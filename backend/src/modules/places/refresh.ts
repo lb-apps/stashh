@@ -10,6 +10,8 @@ export interface RefreshSettings {
   basicsDailyBudget: number;
   detailsStaleDays: number;
   detailsDailyBudget: number;
+  /** A partner's places get details at this age instead of `detailsStaleDays`, in the same budget. */
+  partnerDetailsStaleDays: number;
   /** Most places one response refreshes. */
   maxPerResponse: number;
 }
@@ -20,8 +22,8 @@ export type RefreshOutcome = "ok" | "moved" | "missing" | "failed";
 export type RefreshBatch = { tier: RefreshTier; claimed: number } & Record<RefreshOutcome, number>;
 
 /**
- * Keeps a place's Google data current when someone looks at it. Both methods return at once and
- * never throw: the response is served from the row and the refresh runs behind it, so the next look
+ * Keeps a place's Google data current when someone looks at it. Every method returns at once and
+ * never throws: the response is served from the row and the refresh runs behind it, so the next look
  * shows the fresh values.
  */
 export interface IPlaceRefresher {
@@ -29,12 +31,18 @@ export interface IPlaceRefresher {
   refreshBasics(placeIds: string[]): void;
   /** The place screen: details (Enterprise) when due and in budget, else basics. */
   refreshOnDetail(placeId: string): void;
+  /**
+   * The places a partner builds pages from (`/partner/v1/places`): details when older than the
+   * partner's age, within the per-response cap and the details budget; basics for the rest.
+   */
+  refreshForPartner(placeIds: string[]): void;
 }
 
 /** Refreshes nothing: for a process without service-role access. */
 export const NO_REFRESH: IPlaceRefresher = {
   refreshBasics() {},
   refreshOnDetail() {},
+  refreshForPartner() {},
 };
 
 /** Google calls one batch makes at a time. */
@@ -55,6 +63,10 @@ export class PlaceRefresher implements IPlaceRefresher {
 
   refreshOnDetail(placeId: string): void {
     this.behind(this.refreshOnDetailNow(placeId), "details");
+  }
+
+  refreshForPartner(placeIds: string[]): void {
+    this.behind(this.refreshForPartnerNow(placeIds), "details");
   }
 
   /** {@link refreshBasics}, awaited; null when nothing was claimed. */
@@ -86,6 +98,29 @@ export class PlaceRefresher implements IPlaceRefresher {
       if (claimed.length > 0) return this.refresh("details", claimed);
     }
     return this.refreshBasicsNow([placeId]);
+  }
+
+  /** {@link refreshForPartner}, awaited: the batches that claimed something. */
+  async refreshForPartnerNow(placeIds: string[]): Promise<RefreshBatch[]> {
+    const ids = [...new Set(placeIds)];
+    const { partnerDetailsStaleDays, detailsDailyBudget, maxPerResponse } = this.settings;
+    const batches: RefreshBatch[] = [];
+    if (ids.length === 0) return batches;
+    if (detailsDailyBudget > 0 && maxPerResponse > 0) {
+      const claimed = await this.repo.claimPlaceRefreshes({
+        placeIds: ids,
+        tier: "details",
+        staleDays: partnerDetailsStaleDays,
+        max: maxPerResponse,
+        dailyBudget: detailsDailyBudget,
+      });
+      const details = await this.refresh("details", claimed);
+      if (details) batches.push(details);
+    }
+    // A place refreshed just now, or still claimed after a failed call, is not due for basics.
+    const basics = await this.refreshBasicsNow(ids);
+    if (basics) batches.push(basics);
+    return batches;
   }
 
   private behind(work: Promise<unknown>, tier: RefreshTier): void {
