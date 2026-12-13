@@ -129,3 +129,14 @@ Everyone who writes to @stashh.me on Instagram is a Supabase user already (`chan
 | Turn the token into a session | browser | `supabase.auth.verifyOtp({ token_hash, type: "magiclink" })` |
 
 The DM reply to every recognition carries a "Haritanda aç" button with a fresh link; writing "harita" or "link" gets one on demand.
+
+## MYD Guides (partner site, server to server)
+
+My Dora Hotel's guide site builds its pages from Stashh's raw place data; every word on them is MYD's own. Its server calls `/partner/v1` with a partner token (`PARTNER_API_TOKENS`), never a user JWT or an internal token, and rebuilds on a schedule rather than per visit.
+
+| Need | Route |
+|---|---|
+| Find places to write about: near the hotel, by Google type, nearest or most saved first | `GET /partner/v1/places/browse?latitude=…&longitude=…&radius_m=…&category=cafe,coffee_shop&sort=saves` |
+| The chosen places' cards: name, category, address, location, rating and review count, price, status, hours with UTC offset, Maps, website, phone, Instagram, when details were last refreshed, kept photos with credits | `GET /partner/v1/places?ids=<id>,<id>,…` (at most 50; unknown ids left out) |
+
+Browsing reads stored rows only. Reading places by id serves them as stored and keeps them current behind the response: details after 30 days instead of 90 (`PLACE_PARTNER_DETAILS_STALE_DAYS`), and their photos are kept without a view, at most `PLACE_PHOTO_FILL_DAILY_BUDGET` photo calls a day. Walking times, neighbourhoods like Moda, open now, and all text are worked out or written on MYD's side.

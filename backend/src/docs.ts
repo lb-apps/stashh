@@ -11,6 +11,7 @@ import "./modules/recognitions/openapi.js";
 import "./modules/me/openapi.js";
 import "./modules/billing/openapi.js";
 import "./modules/internal/openapi.js";
+import "./modules/partner/openapi.js";
 import "./modules/assistant/openapi.js";
 
 export async function mountDocs(app: Express): Promise<void> {

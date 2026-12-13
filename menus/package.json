@@ -26,5 +26,10 @@
     "@types/node": "^24.0.0",
     "pino-pretty": "^13.2.0",
     "typescript": "^7.0.2"
+  },
+  "overrides": {
+    "cheerio": {
+      "css-what": "^8.1.0"
+    }
   }
 }

@@ -69,6 +69,16 @@ const envSchema = z.object({
   PLACE_PHOTOS_MAX: z.coerce.number().int().min(1).max(10).default(8),
   PLACE_PHOTOS_BUCKET: z.string().default("place-photos"),
   /**
+   * A partner's places (`/partner/v1/places`): details refresh when older than this, instead of
+   * PLACE_DETAILS_STALE_DAYS, inside the same details budget.
+   */
+  PLACE_PARTNER_DETAILS_STALE_DAYS: z.coerce.number().int().min(1).default(30),
+  /**
+   * Photo calls a day (UTC) for keeping a partner's places' photos, which no view keeps because a
+   * partner's pages are built, not scrolled. 0 turns the fill off.
+   */
+  PLACE_PHOTO_FILL_DAILY_BUDGET: z.coerce.number().int().min(0).default(10),
+  /**
    * Bearer tokens accepted on `/internal/v1` (service-to-service), comma-separated so a
    * token can be rotated without downtime. Each ≥ 32 chars. Unset → internal API disabled.
    */
@@ -77,6 +87,16 @@ const envSchema = z.object({
     .optional()
     .transform((value) => (value ?? "").split(",").map((t) => t.trim()).filter(Boolean))
     .refine((tokens) => tokens.every((t) => t.length >= 32), "Each INTERNAL_API_TOKENS entry must be ≥ 32 chars"),
+  /**
+   * Bearer tokens accepted on `/partner/v1` (a partner site's server, MYD Guides), comma-separated
+   * for rotation, each ≥ 32 chars. A separate credential from INTERNAL_API_TOKENS: neither opens the
+   * other's routes. Unset → partner API disabled.
+   */
+  PARTNER_API_TOKENS: z
+    .string()
+    .optional()
+    .transform((value) => (value ?? "").split(",").map((t) => t.trim()).filter(Boolean))
+    .refine((tokens) => tokens.every((t) => t.length >= 32), "Each PARTNER_API_TOKENS entry must be ≥ 32 chars"),
   /**
    * Domain for the reserved, never-mailed addresses that back channel-identity users
    * (Supabase Auth requires an email or phone on every user). Must be a domain we own.

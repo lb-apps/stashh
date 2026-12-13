@@ -14,9 +14,10 @@ import { createBillingService } from "./modules/billing/factory.js";
 import { createRevenueCatWebhook } from "./modules/billing/webhook.js";
 import { rootLogger } from "./lib/logger.js";
 import { requireAuth } from "./middleware/auth.js";
-import { apiRateLimiter, internalRateLimiter } from "./middleware/rateLimiter.js";
+import { apiRateLimiter, internalRateLimiter, partnerRateLimiter } from "./middleware/rateLimiter.js";
 import { createServiceAuth } from "./middleware/serviceAuth.js";
 import { internalRouter } from "./modules/internal/routes.js";
+import { partnerRouter } from "./modules/partner/routes.js";
 import { errorHandler } from "./middleware/errorHandler.js";
 import { requestIdMiddleware } from "./http/requestId.js";
 import { createCors } from "./http/cors.js";
@@ -114,6 +115,14 @@ if (config.INTERNAL_API_TOKENS.length > 0) {
   app.use("/internal/v1", createServiceAuth(config.INTERNAL_API_TOKENS), internalRateLimiter, internalRouter);
 } else {
   rootLogger.info("internal API disabled — INTERNAL_API_TOKENS not set");
+}
+
+// ── Partner API (a partner site's server: raw place data; partner token, never a user JWT) ──
+
+if (config.PARTNER_API_TOKENS.length > 0) {
+  app.use("/partner/v1", createServiceAuth(config.PARTNER_API_TOKENS), partnerRateLimiter, partnerRouter);
+} else {
+  rootLogger.info("partner API disabled — PARTNER_API_TOKENS not set");
 }
 
 await mountDocs(app);
