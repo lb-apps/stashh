@@ -497,24 +497,6 @@ export type Database = {
           },
         ]
       }
-      place_refresh_usage: {
-        Row: {
-          day: string
-          refreshes: number
-          tier: string
-        }
-        Insert: {
-          day: string
-          refreshes?: number
-          tier: string
-        }
-        Update: {
-          day?: string
-          refreshes?: number
-          tier?: string
-        }
-        Relationships: []
-      }
       places: {
         Row: {
           address: string | null
@@ -1525,20 +1507,6 @@ export type Database = {
           isSetofReturn: true
         }
       }
-      claim_place_refreshes: {
-        Args: {
-          p_daily_budget: number
-          p_max: number
-          p_place_ids: string[]
-          p_stale_days: number
-          p_tier: string
-        }
-        Returns: {
-          google_place_id: string
-          name: string
-          place_id: string
-        }[]
-      }
       claim_place_refreshes_within_month: {
         Args: {
           p_max: number
@@ -1850,10 +1818,6 @@ export type Database = {
           types: Json | null
         }[]
       }
-      place_refresh_ops_stats: {
-        Args: { p_limit?: number; p_since: string }
-        Returns: Json
-      }
       populate_geometry_columns:
         | { Args: { tbl_oid: unknown; use_typmod?: boolean }; Returns: number }
         | { Args: { use_typmod?: boolean }; Returns: string }
@@ -1941,10 +1905,6 @@ export type Database = {
       }
       reserve_google_api_calls: {
         Args: { p_monthly_limit: number; p_sku: string; p_wanted: number }
-        Returns: number
-      }
-      reserve_place_photo_calls: {
-        Args: { p_daily_budget: number; p_wanted: number }
         Returns: number
       }
       st_3dclosestpoint: {
