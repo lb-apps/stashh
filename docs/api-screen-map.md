@@ -137,6 +137,6 @@ My Dora Hotel's guide site builds its pages from Stashh's raw place data; every 
 | Need | Route |
 |---|---|
 | Find places to write about: near the hotel, by Google type, nearest or most saved first | `GET /partner/v1/places/browse?latitude=…&longitude=…&radius_m=…&category=cafe,coffee_shop&sort=saves` |
-| The chosen places' cards: name, category, address, location, rating and review count, price, status, hours with UTC offset, Maps, website, phone, Instagram, when details were last refreshed, kept photos with credits | `GET /partner/v1/places?ids=<id>,<id>,…` (at most 50; unknown ids left out) |
+| The chosen places' cards: name, category, address, location, rating and review count, price, status, hours with UTC offset, Maps, website, phone, Instagram, when details were last refreshed, the place's tips, kept photos with credits | `GET /partner/v1/places?ids=<id>,<id>,…` (at most 50; unknown ids left out) |
 
 Browsing reads stored rows only. Reading places by id serves them as stored and keeps them current behind the response: details after 30 days instead of 90 (`PLACE_PARTNER_DETAILS_STALE_DAYS`), and their photos are kept without a view, until the month's photo limit is reached (`GOOGLE_MONTHLY_LIMIT_PLACE_DETAILS_PHOTOS`). Walking times, neighbourhoods like Moda, open now, and all text are worked out or written on MYD's side.
