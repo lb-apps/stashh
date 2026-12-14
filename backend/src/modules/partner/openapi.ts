@@ -93,9 +93,9 @@ registry.registerPath({
   summary: "Read places",
   description: `The places with these Stashh ids, in the order asked; an id Stashh does not know is left out. Raw place data only: the partner writes every word its pages say.
 
-Served as stored, so a response never waits for Google. Behind it, Stashh keeps these places current, within its daily budgets:
+Served as stored, so a response never waits for Google. Behind it, Stashh keeps these places current, within its monthly Google limits (\`GOOGLE_MONTHLY_LIMIT_*\`):
 - **Details** (rating, review count, hours, phone, website, price) are refreshed when older than 30 days (\`PLACE_PARTNER_DETAILS_STALE_DAYS\`), the rest's basics (name, status, address, location) when older than 7.
-- **Photos** the places show but Stashh has not kept yet are fetched and kept, at most \`PLACE_PHOTO_FILL_DAILY_BUDGET\` photo calls a day.
+- **Photos** the places show but Stashh has not kept yet are fetched and kept until the month's photo limit is reached; the rest wait for the next month.
 
 A later read returns the fresh values and the kept photos, so build pages on a schedule rather than per visit.`,
   request: {

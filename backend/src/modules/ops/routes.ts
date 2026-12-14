@@ -5,6 +5,7 @@ import { OpsRepository } from "./repository.js";
 import { z } from "zod";
 import { config } from "../../config.js";
 import { apiMetrics } from "../../lib/api-metrics.js";
+import type { GoogleSku } from "../../services/google/usage.js";
 import { opsQuerySchema, resolveOpsRange } from "./types.js";
 import { sendTestUserToken } from "./test-user-token.js";
 import { billingOpsRouter } from "../billing/ops-routes.js";
@@ -92,31 +93,31 @@ opsRouter.use("/billing", billingOpsRouter);
 // ── Google place data ───────────────────────────────────────────────────────
 
 /**
- * Refreshes against their daily budgets (UTC days, as `place_refresh_usage` counts them) and the
- * places to look at by hand. The budgets are this process's config.
+ * Google API calls per month and SKU, as Google bills them, against the monthly limits Stashh's
+ * background work stays inside (this process's config), and the places to look at by hand. Months,
+ * not a range: the page ignores `range`.
  */
 opsRouter.get("/places", async (req, res, next) => {
-  const query = opsQuerySchema.safeParse(req.query);
-  if (!query.success) {
-    sendError(res, req, 400, "VALIDATION_ERROR", "Invalid range", z.flattenError(query.error).fieldErrors);
-    return;
-  }
-
   try {
-    const range = resolveOpsRange(query.data.range);
-    const stats = await new OpsRepository(createSupabaseServiceClient()).placeRefreshStats(range);
+    const stats = await new OpsRepository(createSupabaseServiceClient()).googlePlacesStats();
     sendSuccess(res, req, 200, {
-      range: range.range,
-      since: range.since.toISOString(),
-      bucket: "day",
       generated_at: new Date().toISOString(),
-      budgets: { basics: config.PLACE_BASICS_DAILY_BUDGET, details: config.PLACE_DETAILS_DAILY_BUDGET },
+      limits: googleMonthlyLimits(),
       stats,
     });
   } catch (error) {
     next(error);
   }
 });
+
+/** The SKUs Stashh holds to a monthly limit, and the limit; the others are counted only. */
+function googleMonthlyLimits(): Partial<Record<GoogleSku, number>> {
+  return {
+    place_details_pro: config.GOOGLE_MONTHLY_LIMIT_PLACE_DETAILS_PRO,
+    place_details_enterprise: config.GOOGLE_MONTHLY_LIMIT_PLACE_DETAILS_ENTERPRISE,
+    place_details_photos: config.GOOGLE_MONTHLY_LIMIT_PLACE_DETAILS_PHOTOS,
+  };
+}
 
 // ── The DM assistant ────────────────────────────────────────────────────────
 

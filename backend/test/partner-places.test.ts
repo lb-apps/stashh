@@ -8,6 +8,7 @@ import { PartnerPlacesService } from "../src/modules/partner/service.js";
 import { partnerPlacesQuerySchema } from "../src/modules/partner/types.js";
 import type { KeptPhoto } from "../src/modules/places/photos.js";
 import type { BrowsedPlaceRow, PlaceRow } from "../src/modules/places/repository.js";
+import type { GoogleSku } from "../src/services/google/usage.js";
 
 const ID_1 = "11111111-1111-4111-8111-111111111111";
 const ID_2 = "22222222-2222-4222-8222-222222222222";
@@ -67,15 +68,15 @@ function kept(placeId: string, position: number): KeptPhoto {
   };
 }
 
-function setup({ photoBudget = 10 } = {}) {
+function setup({ photoLimit = 10, now = () => new Date("2026-12-14T12:00:00Z") } = {}) {
   const rows = [place(ID_1, "Baylan"), place(ID_2, "Küff")];
-  let budgetLeft = photoBudget;
+  let left = photoLimit;
   const repo = {
     getPlacesByIds: vi.fn(async (ids: string[]) => rows.filter((row) => ids.includes(row.id)).reverse()),
     browsePlaces: vi.fn(async (_params: unknown): Promise<BrowsedPlaceRow[]> => []),
-    reservePlacePhotoCalls: vi.fn(async (wanted: number) => {
-      const granted = Math.min(wanted, budgetLeft);
-      budgetLeft -= granted;
+    reserveGoogleApiCalls: vi.fn(async (_sku: GoogleSku, wanted: number, _monthlyLimit: number) => {
+      const granted = Math.min(wanted, left);
+      left -= granted;
       return granted;
     }),
   };
@@ -89,7 +90,7 @@ function setup({ photoBudget = 10 } = {}) {
       return reserve(3);
     }),
   };
-  const service = new PartnerPlacesService(repo, refresher, photos, photoBudget, rootLogger);
+  const service = new PartnerPlacesService(repo, refresher, photos, photoLimit, rootLogger, now);
   return { service, repo, refresher, photos, filled };
 }
 
@@ -127,14 +128,37 @@ describe("PartnerPlacesService.getPlaces", () => {
     expect(refresher.refreshForPartner).toHaveBeenCalledWith([ID_1]);
   });
 
-  it("fills each place's photos in turn and stops when today's photo budget is spent", async () => {
-    const { service, filled, repo } = setup({ photoBudget: 4 });
+  it("fills each place's photos in turn and stops when the month's photo limit is reached", async () => {
+    const { service, filled, repo } = setup({ photoLimit: 4 });
     await service.getPlaces([ID_1, ID_2, ID_1]);
-    await vi.waitFor(() => expect(repo.reservePlacePhotoCalls).toHaveBeenCalledTimes(2));
+    await vi.waitFor(() => expect(repo.reserveGoogleApiCalls).toHaveBeenCalledTimes(2));
 
-    // Baylan takes 3 of the 4 calls, Küff gets 1 of its 3: the budget is spent, nothing more is asked.
+    // Baylan takes 3 of the 4 calls, Küff gets 1 of its 3: the limit is reached, nothing more is asked.
     expect(filled).toEqual([ID_1, ID_2]);
-    expect(await Promise.all(repo.reservePlacePhotoCalls.mock.results.map((result) => result.value))).toEqual([3, 1]);
+    expect(repo.reserveGoogleApiCalls.mock.calls.map(([sku, wanted, limit]) => [sku, wanted, limit])).toEqual([
+      ["place_details_photos", 3, 4],
+      ["place_details_photos", 3, 4],
+    ]);
+    expect(await Promise.all(repo.reserveGoogleApiCalls.mock.results.map((result) => result.value))).toEqual([3, 1]);
+  });
+
+  it("once the limit is reached, starts no fill (and lists no photos) until Google's next month", async () => {
+    let now = new Date("2026-12-14T12:00:00Z");
+    const { service, photos } = setup({ photoLimit: 2, now: () => now });
+    await service.getPlaces([ID_1]);
+    await vi.waitFor(() => expect(photos.fill).toHaveBeenCalledTimes(1));
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    // Later in December: the photo limit was reached, so the fill does not start.
+    now = new Date("2026-12-31T23:00:00Z");
+    await service.getPlaces([ID_2]);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(photos.fill).toHaveBeenCalledTimes(1);
+
+    // 1 January 09:00 UTC is 01:00 in US Pacific time: Google's January has begun.
+    now = new Date("2027-01-01T09:00:00Z");
+    await service.getPlaces([ID_2]);
+    await vi.waitFor(() => expect(photos.fill).toHaveBeenCalledTimes(2));
   });
 
   it("runs one photo fill at a time, so no photo is bought twice", async () => {
@@ -149,8 +173,8 @@ describe("PartnerPlacesService.getPlaces", () => {
     await vi.waitFor(() => expect(photos.fill).toHaveBeenCalledTimes(1));
   });
 
-  it("with a photo budget of 0, fills nothing", async () => {
-    const { service, photos } = setup({ photoBudget: 0 });
+  it("with a photo limit of 0, fills nothing", async () => {
+    const { service, photos } = setup({ photoLimit: 0 });
     await service.getPlaces([ID_1]);
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect(photos.fill).not.toHaveBeenCalled();

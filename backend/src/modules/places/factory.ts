@@ -5,6 +5,7 @@ import { config } from "../../config.js";
 import { rootLogger } from "../../lib/logger.js";
 import { GooglePlacesClient } from "../../services/google/google-places-client.js";
 import { GooglePhotoMediaClient } from "../../services/google/google-photo-media-client.js";
+import { googleApiMeter } from "../../services/google/meter.js";
 import { RecognitionRepository } from "../recognitions/repository.js";
 import { PlacePhotos, SupabasePlacePhotoStore } from "./photos.js";
 import { NO_REFRESH, PlaceRefresher } from "./refresh.js";
@@ -22,8 +23,8 @@ let googleData: PlaceGoogleData | undefined;
  */
 export function placeGoogleData(): PlaceGoogleData {
   if (googleData) return googleData;
-  const google = new GooglePlacesClient(config.GOOGLE_PLACES_API_KEY, placesLog);
-  const media = new GooglePhotoMediaClient(config.GOOGLE_PLACES_API_KEY, placesLog);
+  const google = new GooglePlacesClient(config.GOOGLE_PLACES_API_KEY, googleApiMeter(), placesLog);
+  const media = new GooglePhotoMediaClient(config.GOOGLE_PLACES_API_KEY, googleApiMeter(), placesLog);
   if (!config.supabaseSecretKey) {
     googleData = { refresher: NO_REFRESH, photos: new PlacePhotos(google, media, null, config.PLACE_PHOTOS_MAX, placesLog) };
     return googleData;
@@ -38,9 +39,9 @@ export function placeGoogleData(): PlaceGoogleData {
     photos,
     {
       basicsStaleDays: config.PLACE_BASICS_STALE_DAYS,
-      basicsDailyBudget: config.PLACE_BASICS_DAILY_BUDGET,
+      basicsMonthlyLimit: config.GOOGLE_MONTHLY_LIMIT_PLACE_DETAILS_PRO,
       detailsStaleDays: config.PLACE_DETAILS_STALE_DAYS,
-      detailsDailyBudget: config.PLACE_DETAILS_DAILY_BUDGET,
+      detailsMonthlyLimit: config.GOOGLE_MONTHLY_LIMIT_PLACE_DETAILS_ENTERPRISE,
       partnerDetailsStaleDays: config.PLACE_PARTNER_DETAILS_STALE_DAYS,
       maxPerResponse: config.PLACE_REFRESH_MAX_PER_RESPONSE,
     },
@@ -56,8 +57,8 @@ export function placeGoogleData(): PlaceGoogleData {
 export function createPlacesServiceFromRequest(req: Request): PlacesService {
   const userSb = createSupabaseClientForRequest(req);
   const serviceSb = createSupabaseServiceClient();
-  const googlePlacesClient = new GooglePlacesClient(config.GOOGLE_PLACES_API_KEY, placesLog);
-  const googlePhotoMediaClient = new GooglePhotoMediaClient(config.GOOGLE_PLACES_API_KEY, placesLog);
+  const googlePlacesClient = new GooglePlacesClient(config.GOOGLE_PLACES_API_KEY, googleApiMeter(), placesLog);
+  const googlePhotoMediaClient = new GooglePhotoMediaClient(config.GOOGLE_PLACES_API_KEY, googleApiMeter(), placesLog);
   return new PlacesService(
     new PlacesRepository(userSb, serviceSb),
     new RecognitionRepository(userSb),
@@ -75,8 +76,8 @@ export function createPlacesServiceFromRequest(req: Request): PlacesService {
  */
 export function createPlacesAuthOnlyServiceFromRequest(req: Request): PlacesService {
   const userSb = createSupabaseClientForRequest(req);
-  const googlePlacesClient = new GooglePlacesClient(config.GOOGLE_PLACES_API_KEY, placesLog);
-  const googlePhotoMediaClient = new GooglePhotoMediaClient(config.GOOGLE_PLACES_API_KEY, placesLog);
+  const googlePlacesClient = new GooglePlacesClient(config.GOOGLE_PLACES_API_KEY, googleApiMeter(), placesLog);
+  const googlePhotoMediaClient = new GooglePhotoMediaClient(config.GOOGLE_PLACES_API_KEY, googleApiMeter(), placesLog);
   return new PlacesService(
     new PlacesRepository(userSb, userSb),
     new RecognitionRepository(userSb),
@@ -96,8 +97,8 @@ export function createPlacesServiceWithServiceRole(): PlacesService {
   return new PlacesService(
     new PlacesRepository(serviceSb, serviceSb),
     new RecognitionRepository(serviceSb),
-    new GooglePlacesClient(config.GOOGLE_PLACES_API_KEY, placesLog),
-    new GooglePhotoMediaClient(config.GOOGLE_PLACES_API_KEY, placesLog),
+    new GooglePlacesClient(config.GOOGLE_PLACES_API_KEY, googleApiMeter(), placesLog),
+    new GooglePhotoMediaClient(config.GOOGLE_PLACES_API_KEY, googleApiMeter(), placesLog),
     placeGoogleData(),
     placesLog,
   );

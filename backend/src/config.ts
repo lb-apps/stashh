@@ -55,14 +55,21 @@ const envSchema = z.object({
   PLACE_THUMBNAILS_BUCKET: z.string().default("place-thumbnails"),
   /**
    * A place's Google data is refreshed when someone looks at it (`modules/places/refresh.ts`), in
-   * two tiers with a daily budget each (UTC day); a budget of 0 turns its tier off. Basics (Place
-   * Details Pro: name, status, category, address, location) for the places a list shows; details
-   * (Enterprise: rating, hours, phone, website) for the place screen.
+   * two tiers: basics (Place Details Pro: name, status, category, address, location) for the places
+   * a list shows; details (Enterprise: rating, hours, phone, website) for the place screen.
    */
   PLACE_BASICS_STALE_DAYS: z.coerce.number().int().min(1).default(7),
-  PLACE_BASICS_DAILY_BUDGET: z.coerce.number().int().min(0).default(150),
   PLACE_DETAILS_STALE_DAYS: z.coerce.number().int().min(1).default(90),
-  PLACE_DETAILS_DAILY_BUDGET: z.coerce.number().int().min(0).default(8),
+  /**
+   * Calls a month (Google's month: US Pacific) that Stashh's background work stays inside, per Google
+   * SKU, counting every call of that SKU, including the ones made for people (`google_api_usage`).
+   * Once a SKU's month reaches its limit, its background work waits for the 1st: the basics refresh
+   * (Pro), the details refresh (Enterprise), a partner's photo fill (Photos). What people see never
+   * stops. The defaults are Google's free monthly allowances; 0 turns that background work off.
+   */
+  GOOGLE_MONTHLY_LIMIT_PLACE_DETAILS_PRO: z.coerce.number().int().min(0).default(5000),
+  GOOGLE_MONTHLY_LIMIT_PLACE_DETAILS_ENTERPRISE: z.coerce.number().int().min(0).default(1000),
+  GOOGLE_MONTHLY_LIMIT_PLACE_DETAILS_PHOTOS: z.coerce.number().int().min(0).default(1000),
   /** Most places one response refreshes; 0 turns the list refresh off. */
   PLACE_REFRESH_MAX_PER_RESPONSE: z.coerce.number().int().min(0).default(20),
   /** Photos a place shows (Google lists up to 10), the venue's own first; kept once shown. */
@@ -70,14 +77,10 @@ const envSchema = z.object({
   PLACE_PHOTOS_BUCKET: z.string().default("place-photos"),
   /**
    * A partner's places (`/partner/v1/places`): details refresh when older than this, instead of
-   * PLACE_DETAILS_STALE_DAYS, inside the same details budget.
+   * PLACE_DETAILS_STALE_DAYS, inside the same Enterprise limit. Their photos are kept without a view
+   * (a partner's pages are built, not scrolled), inside the Photos limit.
    */
   PLACE_PARTNER_DETAILS_STALE_DAYS: z.coerce.number().int().min(1).default(30),
-  /**
-   * Photo calls a day (UTC) for keeping a partner's places' photos, which no view keeps because a
-   * partner's pages are built, not scrolled. 0 turns the fill off.
-   */
-  PLACE_PHOTO_FILL_DAILY_BUDGET: z.coerce.number().int().min(0).default(10),
   /**
    * Bearer tokens accepted on `/internal/v1` (service-to-service), comma-separated so a
    * token can be rotated without downtime. Each ≥ 32 chars. Unset → internal API disabled.
