@@ -1,17 +1,22 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import sharp from "sharp";
 import { rootLogger } from "../src/lib/logger.js";
 import {
   PlacePhotos,
+  SupabasePlacePhotoStore,
   isVenueAuthor,
   photoFingerprint,
   pickPlacePhotos,
+  stripPathOf,
   type PickedPhoto,
   type PlacePhotoStore,
 } from "../src/modules/places/photos.js";
-import type { PlacePhotoRow } from "../src/modules/places/repository.js";
+import type { PlacePhotoInsert, PlacePhotoRow, PlacesRepository } from "../src/modules/places/repository.js";
 import type { IGooglePlacesClient } from "../src/services/google/google-places-client.js";
 import type { IGooglePhotoMediaClient } from "../src/services/google/google-photo-media-client.js";
 import type { GooglePhotoV1 } from "../src/services/google/types.js";
+import type { Database } from "../src/types/database.js";
 
 const PLACE = { id: "place-1", google_place_id: "g-1", name: "Tersane İstanbul" };
 
@@ -98,11 +103,30 @@ describe("pickPlacePhotos", () => {
   });
 });
 
+/** A photo kept before this test, at the size its file has. */
+function keptRow(google: GooglePhotoV1, file: { width: number; height: number; storage_path?: string; position?: number }): PlacePhotoRow {
+  const fingerprint = photoFingerprint(google);
+  return {
+    place_id: PLACE.id,
+    fingerprint,
+    position: file.position ?? 0,
+    storage_path: file.storage_path ?? `${PLACE.id}/${fingerprint}-${file.width}w.jpg`,
+    width: file.width,
+    height: file.height,
+    author_name: null,
+    author_uri: null,
+    from_venue: false,
+    google_maps_uri: google.googleMapsUri ?? null,
+    stored_at: "2026-12-12T00:00:00Z",
+  };
+}
+
 /** Kept photos in memory. */
 class FakeStore implements PlacePhotoStore {
   rows: PlacePhotoRow[] = [];
   saved: Array<{ position: number; sourceUri: string }> = [];
   removed: string[] = [];
+  replaced: string[] = [];
   failList = false;
   failSave = false;
 
@@ -116,16 +140,26 @@ class FakeStore implements PlacePhotoStore {
   url(row: PlacePhotoRow) {
     return `https://storage/place-photos/${row.storage_path}`;
   }
-  async save(placeId: string, picked: PickedPhoto, position: number, sourceUri: string) {
+  stripUrl(row: PlacePhotoRow) {
+    return `https://storage/place-photos/strip/${row.storage_path}`;
+  }
+  async save(placeId: string, picked: PickedPhoto, position: number, sourceUri: string, replacing?: PlacePhotoRow) {
     if (this.failSave) throw new Error("bucket not found");
     this.saved.push({ position, sourceUri });
+    if (replacing) {
+      this.replaced.push(replacing.storage_path);
+      this.rows = this.rows.filter((row) => row !== replacing);
+    }
+    // The kept file: Google's photo at 1600 px wide at most.
+    const width = picked.width === null ? null : Math.min(picked.width, 1600);
+    const height = picked.width === null || picked.height === null ? picked.height : Math.round((picked.height * width!) / picked.width);
     this.rows.push({
       place_id: placeId,
       fingerprint: picked.fingerprint,
       position,
-      storage_path: `${placeId}/${picked.fingerprint}.jpg`,
-      width: picked.width,
-      height: picked.height,
+      storage_path: `${placeId}/${picked.fingerprint}-${width}w.jpg`,
+      width,
+      height,
       author_name: picked.authorName,
       author_uri: picked.authorUri,
       from_venue: picked.fromVenue,
@@ -176,7 +210,7 @@ describe("PlacePhotos.page", () => {
     resolved.length = 0;
 
     const again = await photos.page(PLACE, 0, 2, 800);
-    expect(again.urls.every((url) => url.startsWith("https://storage/place-photos/place-1/"))).toBe(true);
+    expect(again.urls.every((url) => url.startsWith("https://storage/place-photos/strip/place-1/"))).toBe(true);
     expect(resolved).toEqual([]);
 
     const next = await photos.page(PLACE, 2, 2, 800);
@@ -184,11 +218,20 @@ describe("PlacePhotos.page", () => {
     expect(resolved).toHaveLength(1);
   });
 
-  it("keeps only photos fetched at the stored width", async () => {
-    const { photos, store } = setup(() => [photo(1)]);
-    await photos.page(PLACE, 0, 1, 1200);
+  it("fetches a photo it will keep at the kept width, whatever width was asked", async () => {
+    const { photos, store, resolved } = setup(() => [photo(1)]);
+    await photos.page(PLACE, 0, 1, 800);
     await flush();
-    expect(store!.saved).toEqual([]);
+    expect(resolved.map((call) => call.width)).toEqual([1600]);
+    expect(store!.saved).toHaveLength(1);
+  });
+
+  it("serves the strip's copy to a strip-sized ask, and the full copy to a wider one", async () => {
+    const { photos } = setup(() => [photo(1)]);
+    await photos.page(PLACE, 0, 1, 800);
+    await flush();
+    expect((await photos.page(PLACE, 0, 1, 800)).urls[0]).toMatch(/^https:\/\/storage\/place-photos\/strip\//);
+    expect((await photos.page(PLACE, 0, 1, 1200)).urls[0]).toMatch(/^https:\/\/storage\/place-photos\/place-1\//);
   });
 
   it("returns a photo live when it cannot be kept, and fetches it again next time", async () => {
@@ -211,10 +254,10 @@ describe("PlacePhotos.page", () => {
     expect(resolved).toHaveLength(2);
   });
 
-  it("without a store, behaves as before: live photos, nothing kept", async () => {
+  it("without a store, behaves as before: live photos at the width asked, nothing kept", async () => {
     const { photos, resolved } = setup(() => [photo(1), photo(2)], null);
     expect(await photos.page(PLACE, 0, 2, 800)).toMatchObject({ total: 2 });
-    expect(resolved).toHaveLength(2);
+    expect(resolved.map((call) => call.width)).toEqual([800, 800]);
   });
 
   it("serves the kept photos in order when Google's list does not come", async () => {
@@ -293,7 +336,7 @@ describe("PlacePhotos.fill", () => {
     expect(await photos.fill(PLACE, reserve)).toBe(3);
 
     expect(asked).toEqual([3]);
-    expect(resolved.every((call) => call.width === 800)).toBe(true);
+    expect(resolved.every((call) => call.width === 1600)).toBe(true);
     const positions = Object.fromEntries(store!.rows.map((row) => [row.fingerprint, row.position]));
     expect(positions).toEqual({ [photoFingerprint(list[1]!)]: 0, [photoFingerprint(list[0]!)]: 1, [photoFingerprint(list[2]!)]: 2 });
   });
@@ -327,6 +370,55 @@ describe("PlacePhotos.fill", () => {
     expect(asked).toEqual([]);
   });
 
+  it("fetches again a kept photo narrower than it would be kept now, in place of the old copy", async () => {
+    const list = [photo(1, { width: 4032, height: 3024 })];
+    const store = new FakeStore();
+    store.rows.push(keptRow(list[0]!, { width: 800, height: 600, storage_path: "place-1/old.jpg" }));
+    const { photos, resolved } = setup(() => list, store);
+    const { asked, reserve } = budget(10);
+
+    expect(await photos.fill(PLACE, reserve)).toBe(1);
+    expect(asked).toEqual([1]);
+    expect(resolved.map((call) => call.width)).toEqual([1600]);
+    expect(store.replaced).toEqual(["place-1/old.jpg"]);
+    expect(store.rows.map((row) => row.width)).toEqual([1600]);
+  });
+
+  it("does not fetch again a photo kept as wide as Google has it", async () => {
+    const list = [photo(1, { width: 1024, height: 768 })];
+    const store = new FakeStore();
+    store.rows.push(keptRow(list[0]!, { width: 1024, height: 768 }));
+    const { photos, resolved } = setup(() => list, store);
+    const { asked, reserve } = budget(10);
+
+    expect(await photos.fill(PLACE, reserve)).toBe(0);
+    expect(asked).toEqual([]);
+    expect(resolved).toEqual([]);
+  });
+
+  it("asks Google for the list only while a full place may hold a photo narrower than Google has it", async () => {
+    // The last of the place's eight photos, as kept; the other seven are 1600 px files.
+    const cases: Array<{ last: { width: number; storage_path?: string }; lists: boolean }> = [
+      { last: { width: 1600 }, lists: false },
+      // Fetched at 1600 and narrower: Google's photo is that wide.
+      { last: { width: 941 }, lists: false },
+      // Kept before 2026-12-14, fetched at 800: narrower is Google's own width, 800 may be cut down.
+      { last: { width: 640, storage_path: "place-1/legacy.jpg" }, lists: false },
+      { last: { width: 800, storage_path: "place-1/legacy.jpg" }, lists: true },
+    ];
+    for (const { last, lists } of cases) {
+      const list = Array.from({ length: 8 }, (_, n) => photo(n + 1));
+      const store = new FakeStore();
+      store.rows.push(...list.slice(0, 7).map((p, position) => keptRow(p, { width: 1600, height: 1200, position })));
+      store.rows.push(keptRow(list[7]!, { height: 600, position: 7, ...last }));
+      let listings = 0;
+      const { photos } = setup(() => (listings++, list), store);
+
+      await photos.fill(PLACE, budget(10).reserve);
+      expect(listings > 0, JSON.stringify(last)).toBe(lists);
+    }
+  });
+
   it("without a store keeps nothing and asks for nothing", async () => {
     const { photos, resolved } = setup(() => [photo(1)], null);
     const { asked, reserve } = budget(10);
@@ -354,5 +446,135 @@ describe("PlacePhotos.keptOf", () => {
       [1, expect.stringMatching(/^https:\/\/storage\/place-photos\/place-1\//)],
     ]);
     expect(kept.has("place-unknown")).toBe(false);
+  });
+});
+
+/** A real image file: what Google serves, or what Stashh keeps. */
+async function image(format: "jpeg" | "png", width: number, height: number): Promise<Uint8Array<ArrayBuffer>> {
+  const data = await sharp({ create: { width, height, channels: 3, background: "#c08850" } })[format]().toBuffer();
+  return new Uint8Array(data);
+}
+
+describe("stripPathOf", () => {
+  it("is the 800 px copy beside a wider kept file, and any other kept file itself", () => {
+    const cases: Array<[string, string]> = [
+      ["place-1/f1-1600w.jpg", "place-1/f1-800w.jpg"],
+      ["place-1/f1-1024w.jpg", "place-1/f1-800w.jpg"],
+      ["place-1/f1-800w.jpg", "place-1/f1-800w.jpg"],
+      ["place-1/f1-640w.jpg", "place-1/f1-640w.jpg"],
+      // Kept before 2026-12-14: one 800 px file, named without its width.
+      ["place-1/f1.jpg", "place-1/f1.jpg"],
+      ["place-1/f1.png", "place-1/f1.png"],
+    ];
+    for (const [kept, strip] of cases) expect(stripPathOf({ storage_path: kept }), kept).toBe(strip);
+  });
+});
+
+describe("SupabasePlacePhotoStore.save", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  function setupStore() {
+    const rows: PlacePhotoInsert[] = [];
+    const uploads: Array<{ path: string; contentType: string; bytes: Uint8Array }> = [];
+    const removed: string[] = [];
+    const repo = { upsertPlacePhoto: async (row: PlacePhotoInsert) => void rows.push(row) } as unknown as PlacesRepository;
+    const supabase = {
+      storage: {
+        from: () => ({
+          upload: async (path: string, bytes: Uint8Array, options: { contentType: string }) => (
+            uploads.push({ path, contentType: options.contentType, bytes }), { data: { path }, error: null }
+          ),
+          remove: async (paths: string[]) => (removed.push(...paths), { data: [], error: null }),
+        }),
+      },
+    } as unknown as SupabaseClient<Database>;
+    return { rows, uploads, removed, store: new SupabasePlacePhotoStore(repo, supabase, "place-photos", rootLogger) };
+  }
+
+  function picked(width: number, height: number): PickedPhoto {
+    return { name: "places/g-1/photos/p", fingerprint: "f1", width, height, authorName: "Guest", authorUri: null, fromVenue: false, googleMapsUri: null };
+  }
+
+  function download(file: Uint8Array<ArrayBuffer>, type: string) {
+    vi.stubGlobal("fetch", async () => new Response(file, { headers: { "content-type": type } }));
+  }
+
+  it("keeps Google's JPEG as it came, at the file's own size, and an 800 px copy for the strip beside it", async () => {
+    // Google says 3024x4032; scaled to 1600 wide that is 2133.3 tall, and Google may round it either way.
+    const file = await image("jpeg", 1600, 2134);
+    download(file, "image/jpeg");
+    const { rows, uploads, store } = setupStore();
+
+    await store.save("place-1", picked(3024, 4032), 0, "https://lh3/p=w1600");
+
+    expect(uploads.map((upload) => upload.path)).toEqual(["place-1/f1-1600w.jpg", "place-1/f1-800w.jpg"]);
+    expect(Buffer.from(uploads[0]!.bytes).equals(Buffer.from(file))).toBe(true);
+    const strip = await sharp(uploads[1]!.bytes).metadata();
+    expect([strip.format, strip.width, strip.height]).toEqual(["jpeg", 800, 1067]);
+    expect(rows).toMatchObject([{ storage_path: "place-1/f1-1600w.jpg", width: 1600, height: 2134 }]);
+  });
+
+  it("keeps a PNG as a JPEG", async () => {
+    download(await image("png", 1600, 2844), "image/png");
+    const { rows, uploads, store } = setupStore();
+
+    await store.save("place-1", picked(941, 1672), 0, "https://lh3/p=w1600");
+
+    expect(uploads.map((upload) => [upload.path, upload.contentType])).toEqual([
+      ["place-1/f1-1600w.jpg", "image/jpeg"],
+      ["place-1/f1-800w.jpg", "image/jpeg"],
+    ]);
+    expect((await sharp(uploads[0]!.bytes).metadata()).format).toBe("jpeg");
+    expect(rows).toMatchObject([{ storage_path: "place-1/f1-1600w.jpg", width: 1600, height: 2844 }]);
+  });
+
+  it("keeps a photo turned by its EXIF at the size it shows, and the strip's copy turned with it", async () => {
+    // Stored 1600x1200, shown 1200x1600: EXIF orientation 6 turns it a quarter clockwise.
+    const turned = await sharp({ create: { width: 1600, height: 1200, channels: 3, background: "#c08850" } })
+      .jpeg()
+      .withMetadata({ orientation: 6 })
+      .toBuffer();
+    download(new Uint8Array(turned), "image/jpeg");
+    const { rows, uploads, store } = setupStore();
+
+    await store.save("place-1", picked(3024, 4032), 0, "https://lh3/p=w1600");
+
+    expect(rows).toMatchObject([{ width: 1200, height: 1600 }]);
+    const strip = await sharp(uploads[1]!.bytes).metadata();
+    expect([strip.width, strip.height]).toEqual([800, 1067]);
+  });
+
+  it("keeps one file when the photo is no wider than the strip", async () => {
+    download(await image("jpeg", 640, 480), "image/jpeg");
+    const { rows, uploads, store } = setupStore();
+
+    await store.save("place-1", picked(640, 480), 0, "https://lh3/p=w1600");
+
+    expect(uploads.map((upload) => upload.path)).toEqual(["place-1/f1-640w.jpg"]);
+    expect(rows).toMatchObject([{ storage_path: "place-1/f1-640w.jpg", width: 640, height: 480 }]);
+  });
+
+  it("deletes the files of the copy it replaces, never the ones it has just kept", async () => {
+    const cases: Array<{ replaced: string; removed: string[] }> = [
+      { replaced: "place-1/f1.jpg", removed: ["place-1/f1.jpg"] },
+      { replaced: "place-1/f1-1024w.jpg", removed: ["place-1/f1-1024w.jpg"] },
+      { replaced: "place-1/f1-1600w.jpg", removed: [] },
+    ];
+    for (const { replaced, removed: want } of cases) {
+      download(await image("jpeg", 1600, 1200), "image/jpeg");
+      const { removed, store } = setupStore();
+      const old = { storage_path: replaced } as PlacePhotoRow;
+      await store.save("place-1", picked(4032, 3024), 0, "https://lh3/p=w1600", old);
+      expect(removed, replaced).toEqual(want);
+    }
+  });
+
+  it("keeps nothing when the download is not an image", async () => {
+    vi.stubGlobal("fetch", async () => new Response("<html>Quota exceeded</html>", { headers: { "content-type": "text/html" } }));
+    const { rows, uploads, store } = setupStore();
+
+    await expect(store.save("place-1", picked(3470, 2287), 0, "https://lh3/p=w1600")).rejects.toThrow("not an image");
+    expect(uploads).toEqual([]);
+    expect(rows).toEqual([]);
   });
 });

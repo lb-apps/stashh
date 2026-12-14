@@ -315,6 +315,13 @@ Places API under $5 a month (plan in `tasks/todo.md`, "Google API under $5 a mon
   Google Maps link, since photo names expire); after that it is served from storage with no Google
   call. Each refresh brings the kept photos in step with Google's list. Credits (`author_name`,
   `author_uri`) are kept with each photo.
+- **A kept photo is a JPEG 1600 px wide at most** (`STORED_PHOTO_WIDTH_PX`), named with its width
+  (`<place>/<fingerprint>-1600w.jpg`), with an 800 px copy beside it for Stashh's own photo strip
+  (`stripPathOf`): an ask up to 800 px gets the copy, a wider one and the partner API the full file.
+  Google's JPEG is kept as it came; any other format is re-encoded with `sharp`. `place_photos.width`
+  / `height` are the kept file's, read from its bytes, never Google's original. A photo kept 800 px
+  wide before 2026-12-14 (named without its width) is fetched again at 1600 by the partner fill,
+  under a new name, since the bucket caches a file for 30 days.
 - **A partner's places** (`GET /partner/v1/places`, MYD Guides' server, `modules/partner/`) are the
   one exception to "when someone looks": details refresh at `PLACE_PARTNER_DETAILS_STALE_DAYS` (30) in
   the same Enterprise limit, and their photos are kept without a view, within the Photos limit; once it

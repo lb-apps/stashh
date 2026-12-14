@@ -30,9 +30,9 @@ const categoryGroup = z
 
 const partnerPhotoSchema = z
   .object({
-    url: z.url().describe("Stashh's stored copy, 800 px wide at most. Never a live Google link"),
-    width: z.number().int().nullable().describe("Google's original width; the stored copy keeps its proportions"),
-    height: z.number().int().nullable(),
+    url: z.url().describe("Stashh's stored copy, 1600 px wide at most. Never a live Google link"),
+    width: z.number().int().nullable().describe("The stored copy's width in pixels, read from the file `url` serves"),
+    height: z.number().int().nullable().describe("The stored copy's height in pixels"),
     author_name: z.string().nullable().describe("The credit Google asks for wherever the photo shows"),
     author_uri: z.string().nullable(),
     from_venue: z.boolean().describe("The venue posted it (its author carries the place's name)"),
