@@ -1,6 +1,7 @@
 import type { BadgeVariantName } from "@/components/ui/badge";
 import type { AssistantTurnStatus, Channel, DependencyHealth, DmContent, EvidenceJobStatus, FetchMethod, MentionSource, MenuDiscoveryStatus, RunOutcome, SourceType, TaskStatus } from "./ops-types";
 import type { BillingTask, CreditReason, Plan, PlanSource } from "./billing-types";
+import type { GoogleSku } from "./place-types";
 
 type DependencyKey = DependencyHealth["key"];
 
@@ -162,3 +163,16 @@ export const creditReasonLabel = (reason: CreditReason, ref: string) =>
 
 /** A person as the billing views name them: the Instagram handle, or the start of their user id. */
 export const personLabel = (username: string | null, userId: string) => (username ? `@${username}` : `User ${userId.slice(0, 8)}`);
+
+/**
+ * Google's SKUs as the page names them: `label` for the column, `sku` as Google's bill names it,
+ * `use` for what the backend calls it for. In the order Stashh's work reaches them.
+ */
+export const GOOGLE_SKU: Record<GoogleSku, { label: string; sku: string; use: string }> = {
+  text_search_pro: { label: "Text Search", sku: "Text Search Pro", use: "Matching a recognition's places" },
+  nearby_search_pro: { label: "Nearby Search", sku: "Nearby Search Pro", use: "Matching a recognition's places" },
+  place_details_ids_only: { label: "Photo lists", sku: "Place Details IDs Only", use: "Listing a place's photos; free" },
+  place_details_pro: { label: "Basics", sku: "Place Details Pro", use: "Refreshing name, status and address" },
+  place_details_enterprise: { label: "Details", sku: "Place Details Enterprise", use: "Refreshing rating, hours and phone" },
+  place_details_photos: { label: "Photos", sku: "Place Details Photos", use: "Fetching a photo to keep" },
+};

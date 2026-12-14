@@ -277,6 +277,24 @@ export type Database = {
         }
         Relationships: []
       }
+      google_api_usage: {
+        Row: {
+          calls: number
+          month: string
+          sku: string
+        }
+        Insert: {
+          calls?: number
+          month: string
+          sku: string
+        }
+        Update: {
+          calls?: number
+          month?: string
+          sku?: string
+        }
+        Relationships: []
+      }
       instagram_accounts: {
         Row: {
           access_token: string
@@ -1521,9 +1539,35 @@ export type Database = {
           place_id: string
         }[]
       }
+      claim_place_refreshes_within_month: {
+        Args: {
+          p_max: number
+          p_monthly_limit: number
+          p_place_ids: string[]
+          p_stale_days: number
+          p_tier: string
+        }
+        Returns: {
+          google_place_id: string
+          name: string
+          place_id: string
+        }[]
+      }
+      count_google_api_calls: {
+        Args: { p_calls?: number; p_sku: string }
+        Returns: undefined
+      }
       enqueue_result_attribution: {
         Args: { p_result_ids: string[] }
         Returns: number
+      }
+      google_billing_month: {
+        Args: { p_at: string }
+        Returns: string
+      }
+      google_places_ops_stats: {
+        Args: { p_limit?: number; p_months?: number }
+        Returns: Json
       }
       finish_evidence_job: {
         Args: {
@@ -1894,6 +1938,10 @@ export type Database = {
           isOneToOne: false
           isSetofReturn: true
         }
+      }
+      reserve_google_api_calls: {
+        Args: { p_monthly_limit: number; p_sku: string; p_wanted: number }
+        Returns: number
       }
       reserve_place_photo_calls: {
         Args: { p_daily_budget: number; p_wanted: number }

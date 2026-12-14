@@ -1,5 +1,6 @@
 import type { Logger } from "../../lib/logger.js";
 import type { GooglePhotoV1, GooglePlaceV1, PlaceLookup, TextSearchResult } from "./types.js";
+import type { GoogleApiMeter, GoogleCallOptions, GoogleSku } from "./usage.js";
 
 /**
  * Place Details fields for a place screen's details: billed as Place Details Enterprise (rating,
@@ -72,15 +73,19 @@ export interface NearbySearchParams {
   maxResultCount?: number;
 }
 
+/**
+ * Every call Google answers is counted under its SKU (`usage.ts`), unless it was reserved in advance
+ * (`options.reserved`).
+ */
 export interface IGooglePlacesClient {
   /** Text Search candidates in Google's rank order; empty when nothing matched or the call failed. */
   searchText(query: string, maxResultCount?: number): Promise<TextSearchResult[]>;
   /** Places around a point, nearest first; empty when nothing matched or the call failed. */
   searchNearby(params: NearbySearchParams): Promise<TextSearchResult[]>;
   /** Everything a place screen shows ({@link PLACE_DETAILS_FIELD_MASK}, Enterprise). */
-  getPlaceDetails(googlePlaceId: string): Promise<PlaceLookup>;
+  getPlaceDetails(googlePlaceId: string, options?: GoogleCallOptions): Promise<PlaceLookup>;
   /** What a list shows ({@link PLACE_BASICS_FIELD_MASK}, Pro). */
-  getPlaceBasics(googlePlaceId: string): Promise<PlaceLookup>;
+  getPlaceBasics(googlePlaceId: string, options?: GoogleCallOptions): Promise<PlaceLookup>;
   /** The place's photos in Google's order (IDs Only, free); null when the call failed. */
   getPlacePhotos(googlePlaceId: string): Promise<GooglePhotoV1[] | null>;
 }
@@ -88,6 +93,7 @@ export interface IGooglePlacesClient {
 export class GooglePlacesClient implements IGooglePlacesClient {
   constructor(
     private readonly apiKey: string,
+    private readonly meter: GoogleApiMeter,
     private readonly log?: Logger,
   ) {}
 
@@ -107,6 +113,7 @@ export class GooglePlacesClient implements IGooglePlacesClient {
       this.log?.error({ query, status: response.status, body: body.slice(0, 300) }, "text search failed");
       return [];
     }
+    this.meter.count("text_search_pro");
 
     const data = (await response.json()) as { places?: TextSearchResult[] };
     return data.places ?? [];
@@ -133,27 +140,34 @@ export class GooglePlacesClient implements IGooglePlacesClient {
       this.log?.error({ center: params.center, status: response.status, body: body.slice(0, 300) }, "nearby search failed");
       return [];
     }
+    this.meter.count("nearby_search_pro");
 
     const data = (await response.json()) as { places?: TextSearchResult[] };
     return data.places ?? [];
   }
 
-  getPlaceDetails(googlePlaceId: string): Promise<PlaceLookup> {
-    return this.lookUp(googlePlaceId, PLACE_DETAILS_FIELD_MASK, "place details");
+  getPlaceDetails(googlePlaceId: string, options: GoogleCallOptions = {}): Promise<PlaceLookup> {
+    return this.lookUp(googlePlaceId, PLACE_DETAILS_FIELD_MASK, "place details", "place_details_enterprise", options);
   }
 
-  getPlaceBasics(googlePlaceId: string): Promise<PlaceLookup> {
-    return this.lookUp(googlePlaceId, PLACE_BASICS_FIELD_MASK, "place basics");
+  getPlaceBasics(googlePlaceId: string, options: GoogleCallOptions = {}): Promise<PlaceLookup> {
+    return this.lookUp(googlePlaceId, PLACE_BASICS_FIELD_MASK, "place basics", "place_details_pro", options);
   }
 
   async getPlacePhotos(googlePlaceId: string): Promise<GooglePhotoV1[] | null> {
-    const lookup = await this.lookUp(googlePlaceId, "photos", "place photos");
+    const lookup = await this.lookUp(googlePlaceId, "photos", "place photos", "place_details_ids_only", {});
     if (lookup.status === "failed") return null;
     if (lookup.status === "not_found") return [];
     return (lookup.place.photos ?? []).filter((photo) => Boolean(photo.name));
   }
 
-  private async lookUp(googlePlaceId: string, fieldMask: string, what: string): Promise<PlaceLookup> {
+  private async lookUp(
+    googlePlaceId: string,
+    fieldMask: string,
+    what: string,
+    sku: GoogleSku,
+    options: GoogleCallOptions,
+  ): Promise<PlaceLookup> {
     const url = `https://places.googleapis.com/v1/places/${encodeURIComponent(googlePlaceId)}`;
     let response: Response;
     try {
@@ -179,6 +193,7 @@ export class GooglePlacesClient implements IGooglePlacesClient {
       this.log?.error({ googlePlaceId, status: response.status, body: body.slice(0, 300) }, `${what} failed`);
       return { status: "failed" };
     }
+    if (!options.reserved) this.meter.count(sku);
 
     try {
       return { status: "ok", place: (await response.json()) as GooglePlaceV1 };

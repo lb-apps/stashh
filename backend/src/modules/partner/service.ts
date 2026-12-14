@@ -1,6 +1,7 @@
 import type { ApiPaginationMeta } from "../../http/types.js";
 import type { Logger } from "../../lib/logger.js";
 import { buildPaginationMeta, decodeOffsetCursor } from "../../lib/pagination.js";
+import { googleBillingMonth } from "../../services/google/usage.js";
 import type { Json } from "../../types/database.js";
 import { categoryGroup, type CategoryGroup } from "../places/mapper.js";
 import type { IPlacePhotos, KeptPhoto } from "../places/photos.js";
@@ -123,19 +124,26 @@ function toBrowsedPlace(row: BrowsedPlaceRow): PartnerBrowsedPlaceDto {
 export class PartnerPlacesService {
   /** The photo fill running behind an earlier response; one at a time, so no photo is bought twice. */
   private filling: Promise<void> | null = null;
+  /**
+   * Google's month (`YYYY-MM`) in which the photo limit was reached: until it ends, the fill does not
+   * start, so no photo list is asked for that could not be bought.
+   */
+  private photoLimitReachedIn: string | null = null;
 
   constructor(
-    private readonly repo: Pick<PlacesRepository, "getPlacesByIds" | "browsePlaces" | "reservePlacePhotoCalls">,
+    private readonly repo: Pick<PlacesRepository, "getPlacesByIds" | "browsePlaces" | "reserveGoogleApiCalls">,
     private readonly refresher: Pick<IPlaceRefresher, "refreshForPartner">,
     private readonly photos: Pick<IPlacePhotos, "keptOf" | "fill">,
-    private readonly photoFillDailyBudget: number,
+    /** Place Details Photos calls a month, the ones made for people included; 0 turns the fill off. */
+    private readonly photoMonthlyLimit: number,
     private readonly log: Logger,
+    private readonly now: () => Date = () => new Date(),
   ) {}
 
   /**
    * The places asked for, in the order asked; an unknown id is left out. Served as stored; behind
-   * the response their Google data is refreshed and their photos kept, within the daily budgets, so a
-   * later read has them.
+   * the response their Google data is refreshed and their photos kept, within the monthly limits, so
+   * a later read has them.
    */
   async getPlaces(placeIds: string[]): Promise<PartnerPlaceDto[]> {
     const ids = [...new Set(placeIds)];
@@ -171,8 +179,10 @@ export class PartnerPlacesService {
   private keepCurrent(places: PlaceRow[]): void {
     if (places.length === 0) return;
     this.refresher.refreshForPartner(places.map((place) => place.id));
-    if (this.photoFillDailyBudget <= 0 || this.filling) return;
-    this.filling = this.fillPhotos(places)
+    if (this.photoMonthlyLimit <= 0 || this.filling) return;
+    const month = googleBillingMonth(this.now());
+    if (this.photoLimitReachedIn === month) return;
+    this.filling = this.fillPhotos(places, month)
       .catch((err: unknown) => {
         this.log.warn({ err }, "partner places' photos not filled");
       })
@@ -181,12 +191,16 @@ export class PartnerPlacesService {
       });
   }
 
-  /** Each place's missing photos in turn, until today's photo budget is spent. */
-  private async fillPhotos(places: PlaceRow[]): Promise<void> {
+  /** Each place's missing photos in turn, until the month's photo limit is reached. */
+  private async fillPhotos(places: PlaceRow[], month: string): Promise<void> {
     let spent = false;
     const reserve = async (wanted: number): Promise<number> => {
-      const granted = await this.repo.reservePlacePhotoCalls(wanted, this.photoFillDailyBudget);
-      if (granted < wanted) spent = true;
+      const granted = await this.repo.reserveGoogleApiCalls("place_details_photos", wanted, this.photoMonthlyLimit);
+      if (granted < wanted) {
+        spent = true;
+        this.photoLimitReachedIn = month;
+        this.log.info({ month, limit: this.photoMonthlyLimit }, "photo limit reached; partner photos wait for next month");
+      }
       return granted;
     };
     for (const place of places) {

@@ -10,6 +10,7 @@ import {
 } from "../identities/types.js";
 import { recognitionEnqueuedSchema, recognitionStatusSchema } from "../recognitions/openapi.js";
 import { OPS_RANGES, opsQuerySchema } from "../ops/types.js";
+import { GOOGLE_SKUS } from "../../services/google/usage.js";
 import { createInternalRecognitionRequestSchema } from "../recognitions/types.js";
 import { redeemSignInLinkBodySchema } from "../sign-in-links/types.js";
 
@@ -374,20 +375,16 @@ registry.registerPath({
   method: "get",
   path: "/ops/places",
   summary: "Google place data ops stats",
-  description: `Refreshes of places' Google data against their daily budgets, for the local ops dashboard. \`budgets\` is this backend's config (\`PLACE_*_DAILY_BUDGET\`); \`stats\` is \`place_refresh_ops_stats()\`: today's refreshes per tier and one point per UTC day in the range (\`place_refresh_usage\`), and the places to look at by hand: missing from Google (NOT_FOUND) and moved to a new place id, the 50 most saved of each with their totals.`,
-  request: { query: opsQuerySchema },
+  description: `Google Places API calls per month and SKU, for the local ops dashboard. Google's month is the calendar month in US Pacific time, when its free usage resets. \`limits\` is this backend's config (\`GOOGLE_MONTHLY_LIMIT_*\`): the calls a month Stashh's background work stays inside, per SKU, counting the calls made for people too; a SKU without a limit is counted only. \`stats\` is \`google_places_ops_stats()\`: this month, its calls and the five months before it per SKU (\`google_api_usage\`), and the places to look at by hand: missing from Google (NOT_FOUND) and moved to a new place id, the 50 most saved of each with their totals.`,
   responses: {
     200: {
-      description: "Refreshes, budgets and places to look at",
+      description: "Calls per month and SKU, the monthly limits and places to look at",
       content: {
         "application/json": {
           schema: successEnvelope(
             z.object({
-              range: z.enum(OPS_RANGES),
-              since: z.iso.datetime(),
-              bucket: z.literal("day"),
               generated_at: z.iso.datetime(),
-              budgets: z.object({ basics: z.number().int(), details: z.number().int() }),
+              limits: z.partialRecord(z.enum(GOOGLE_SKUS), z.number().int()),
               stats: z.record(z.string(), z.unknown()),
             }),
             "InternalOpsPlaces",

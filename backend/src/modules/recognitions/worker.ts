@@ -11,6 +11,7 @@ import { analyzeContent } from "./ai-analyzer.js";
 import { matchPlaces } from "./place-text-search.js";
 import { GooglePlacesClient } from "../../services/google/google-places-client.js";
 import { GooglePhotoMediaClient } from "../../services/google/google-photo-media-client.js";
+import { googleApiMeter } from "../../services/google/meter.js";
 import { uploadPlaceThumbnail } from "../../lib/thumbnailUploader.js";
 import { createRecognitionServiceWithServiceRole } from "./factory.js";
 import { buildRunRecord } from "./run-record.js";
@@ -322,8 +323,8 @@ async function runWorker(): Promise<void> {
 
   const recognitionService = createRecognitionServiceWithServiceRole();
   const placesService = createPlacesServiceWithServiceRole();
-  const googlePlacesClient = new GooglePlacesClient(config.GOOGLE_PLACES_API_KEY);
-  const googlePhotoMediaClient = new GooglePhotoMediaClient(config.GOOGLE_PLACES_API_KEY);
+  const googlePlacesClient = new GooglePlacesClient(config.GOOGLE_PLACES_API_KEY, googleApiMeter());
+  const googlePhotoMediaClient = new GooglePhotoMediaClient(config.GOOGLE_PLACES_API_KEY, googleApiMeter());
 
   const evidenceDb = createSupabaseServiceClient();
   const textModel = createOpenRouterClient({ apiKey: config.OPENROUTER_API_KEY });

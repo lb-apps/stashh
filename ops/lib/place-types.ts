@@ -1,19 +1,24 @@
-import type { OpsRange } from "./ops-types";
-
 /**
- * Google place data, as GET /internal/v1/ops/places returns it. A place's Google data is refreshed
- * when someone looks at it, in two tiers with their own age and daily budget: basics (name, status,
- * category, address, location) for the places a page shows, details (rating, hours, phone, website)
- * for the place screen. Days are UTC, as `place_refresh_usage` counts them.
+ * Google place data, as GET /internal/v1/ops/places returns it. Every call the backend sends to the
+ * Google Places API is counted under its SKU in Google's month: the calendar month in US Pacific time,
+ * when Google's free usage resets. Background work (refreshes, a partner's photo fill) stays inside a
+ * monthly limit per SKU; what people see is counted and never stops.
  */
 
-export type RefreshTier = "basics" | "details";
+/** The SKUs Google bills the backend's calls under. */
+export type GoogleSku =
+  | "text_search_pro"
+  | "nearby_search_pro"
+  | "place_details_ids_only"
+  | "place_details_pro"
+  | "place_details_enterprise"
+  | "place_details_photos";
 
-export interface RefreshDay {
-  /** The UTC day, `YYYY-MM-DD`. */
-  bucket: string;
-  basics: number;
-  details: number;
+export interface GoogleUsage {
+  /** The first day of Google's month, `YYYY-MM-01`. */
+  month: string;
+  sku: GoogleSku;
+  calls: number;
 }
 
 /** A place to look at by hand. */
@@ -36,15 +41,14 @@ export interface MovedPlace extends PlaceToCheck {
 }
 
 export interface PlaceOps {
-  range: OpsRange;
-  since: string;
-  bucket: "day";
   generated_at: string;
-  /** Refreshes a tier may make per UTC day; 0 turns it off. */
-  budgets: Record<RefreshTier, number>;
+  /** Calls a month background work stays inside, for the SKUs that have a limit; 0 turns it off. */
+  limits: Partial<Record<GoogleSku, number>>;
   stats: {
-    today: Record<RefreshTier, number>;
-    series: RefreshDay[];
+    /** This month, `YYYY-MM-01`. */
+    month: string;
+    /** This month and the five before it; a SKU with no calls in a month has no row. */
+    usage: GoogleUsage[];
     /** The 50 most saved of each, with the totals. */
     missing: { total: number; items: MissingPlace[] };
     moved: { total: number; items: MovedPlace[] };

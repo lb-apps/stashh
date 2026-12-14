@@ -21,7 +21,7 @@ All routes live under `/api/v1/`. Every response uses the envelope `{ ok, data, 
 
 With these the web app loads the library once (`GET /places?limit=100`, following `next_cursor`) and derives search, filters, scopes (Open now / To go / Been) and per-list maps on the client.
 
-The Google fields are served as stored and refreshed behind the response when they are old: `GET /places`, `GET /places/nearby` and `GET /lists/:id/places` refresh the basics of the page they return (name, status, category, address, location; after 7 days); `GET /places/:id` also refreshes rating, hours, phone and website (after 90 days). Each kind has a daily budget, so the next read shows the fresh values; no read waits for Google. Visiting and editing do not refresh.
+The Google fields are served as stored and refreshed behind the response when they are old: `GET /places`, `GET /places/nearby` and `GET /lists/:id/places` refresh the basics of the page they return (name, status, category, address, location; after 7 days); `GET /places/:id` also refreshes rating, hours, phone and website (after 90 days). Each kind stays inside a monthly limit of Google calls (`GOOGLE_MONTHLY_LIMIT_*`); the next read shows the fresh values, and no read waits for Google. Visiting and editing do not refresh.
 
 ## Explore (map)
 
@@ -139,4 +139,4 @@ My Dora Hotel's guide site builds its pages from Stashh's raw place data; every 
 | Find places to write about: near the hotel, by Google type, nearest or most saved first | `GET /partner/v1/places/browse?latitude=…&longitude=…&radius_m=…&category=cafe,coffee_shop&sort=saves` |
 | The chosen places' cards: name, category, address, location, rating and review count, price, status, hours with UTC offset, Maps, website, phone, Instagram, when details were last refreshed, kept photos with credits | `GET /partner/v1/places?ids=<id>,<id>,…` (at most 50; unknown ids left out) |
 
-Browsing reads stored rows only. Reading places by id serves them as stored and keeps them current behind the response: details after 30 days instead of 90 (`PLACE_PARTNER_DETAILS_STALE_DAYS`), and their photos are kept without a view, at most `PLACE_PHOTO_FILL_DAILY_BUDGET` photo calls a day. Walking times, neighbourhoods like Moda, open now, and all text are worked out or written on MYD's side.
+Browsing reads stored rows only. Reading places by id serves them as stored and keeps them current behind the response: details after 30 days instead of 90 (`PLACE_PARTNER_DETAILS_STALE_DAYS`), and their photos are kept without a view, until the month's photo limit is reached (`GOOGLE_MONTHLY_LIMIT_PLACE_DETAILS_PHOTOS`). Walking times, neighbourhoods like Moda, open now, and all text are worked out or written on MYD's side.

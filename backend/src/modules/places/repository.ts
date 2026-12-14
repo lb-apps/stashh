@@ -1,4 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import type { GoogleSku } from "../../services/google/usage.js";
 import type { Database, Json } from "../../types/database.js";
 
 export type PlaceRow = Database["public"]["Tables"]["places"]["Row"];
@@ -190,21 +191,22 @@ export class PlacesRepository {
 
   /**
    * Of these places, claims the ones due a Google refresh of `tier`, oldest first, at most `max`
-   * and within what is left of the tier's budget today (`claim_place_refreshes`, service role).
+   * and within what is left of this month's limit for the tier's SKU, which the claim reserves
+   * (`claim_place_refreshes_within_month`, service role).
    */
   async claimPlaceRefreshes(params: {
     placeIds: string[];
     tier: RefreshTier;
     staleDays: number;
     max: number;
-    dailyBudget: number;
+    monthlyLimit: number;
   }): Promise<ClaimedRefresh[]> {
-    const { data, error } = await this.serviceSupabase.rpc("claim_place_refreshes", {
+    const { data, error } = await this.serviceSupabase.rpc("claim_place_refreshes_within_month", {
       p_place_ids: params.placeIds,
       p_tier: params.tier,
       p_stale_days: params.staleDays,
       p_max: params.max,
-      p_daily_budget: params.dailyBudget,
+      p_monthly_limit: params.monthlyLimit,
     });
     if (error) throw error;
     return data ?? [];
@@ -234,11 +236,15 @@ export class PlacesRepository {
     return data;
   }
 
-  /** Reserves up to `wanted` photo calls from today's budget (`reserve_place_photo_calls`); returns how many. */
-  async reservePlacePhotoCalls(wanted: number, dailyBudget: number): Promise<number> {
-    const { data, error } = await this.serviceSupabase.rpc("reserve_place_photo_calls", {
+  /**
+   * Reserves up to `wanted` calls of `sku` from what is left of this month's limit
+   * (`reserve_google_api_calls`) and returns how many; a reserved call is counted.
+   */
+  async reserveGoogleApiCalls(sku: GoogleSku, wanted: number, monthlyLimit: number): Promise<number> {
+    const { data, error } = await this.serviceSupabase.rpc("reserve_google_api_calls", {
+      p_sku: sku,
       p_wanted: wanted,
-      p_daily_budget: dailyBudget,
+      p_monthly_limit: monthlyLimit,
     });
     if (error) throw error;
     return data ?? 0;

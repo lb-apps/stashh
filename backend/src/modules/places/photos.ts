@@ -196,8 +196,9 @@ export interface IPlacePhotos {
   /**
    * Keeps the photos the place shows that are not kept yet, as many as `reserve` grants: for a
    * partner's pages, which are built rather than scrolled, so no view keeps them. Lists Google's
-   * photos (IDs Only, not billed), then fetches each missing one (a billed photo call). Returns how
-   * many it kept. Never throws.
+   * photos (IDs Only, not billed), then fetches each missing one (a billed photo call). `reserve`
+   * reserves those calls within the month's limit, which counts them. Returns how many it kept.
+   * Never throws.
    */
   fill(place: { id: string; google_place_id: string; name: string }, reserve: (wanted: number) => Promise<number>): Promise<number>;
 }
@@ -280,7 +281,7 @@ export class PlacePhotos implements IPlacePhotos {
       let saved = 0;
       for (const { photo, position } of missing.slice(0, granted)) {
         try {
-          const uri = await this.media.resolvePhotoUri(photo.name, STORED_PHOTO_WIDTH_PX);
+          const uri = await this.media.resolvePhotoUri(photo.name, STORED_PHOTO_WIDTH_PX, { reserved: true });
           if (!uri) continue;
           await store.save(place.id, photo, position, uri);
           saved += 1;
