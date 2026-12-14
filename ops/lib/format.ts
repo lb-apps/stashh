@@ -117,3 +117,11 @@ export function formatSignedInt(value: number): string {
 export function formatDate(iso: string | null | undefined): string {
   return iso ? date.format(new Date(iso)) : DASH;
 }
+
+// A calendar month as the backend sends it (`YYYY-MM-01`), read in UTC so no time zone moves it.
+const month = new Intl.DateTimeFormat(LOCALE, { month: "short", year: "numeric", timeZone: "UTC" });
+
+/** "Dec 2026", from `2026-12-01`. */
+export function formatMonth(firstDay: string): string {
+  return month.format(new Date(`${firstDay.slice(0, 10)}T00:00:00Z`));
+}

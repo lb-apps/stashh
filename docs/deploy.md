@@ -32,17 +32,18 @@ docker compose up -d --build --wait
   value in the env file for them is ignored. `WEBHOOK_CAPTURE_DIR` is refused in production.
 - `DEV_TEST_EMAIL` / `DEV_TEST_PASSWORD` in `backend.env` are optional; the ops dashboard's link
   tester needs them (`GET /internal/v1/ops/test-user-token`, behind the service token).
-- The Google place refresh (`PLACE_BASICS_*`, `PLACE_DETAILS_*`, `PLACE_REFRESH_MAX_PER_RESPONSE`) and
-  `PLACE_PHOTOS_MAX` are optional; the defaults are in `backend/src/config.ts`. To stop a tier's Google
-  calls, set its `…_DAILY_BUDGET=0` and force an update (below). They need the
-  `…_place_google_refresh.sql` migration; without it the backend serves places as stored and photos
-  live from Google, and logs a warning.
+- The Google place refresh (`PLACE_BASICS_*`, `PLACE_DETAILS_*`, `PLACE_REFRESH_MAX_PER_RESPONSE`),
+  `PLACE_PHOTOS_MAX` and the monthly limits per Google SKU (`GOOGLE_MONTHLY_LIMIT_*`) are optional; the
+  defaults are in `backend/src/config.ts`. To stop a SKU's background calls, set its
+  `GOOGLE_MONTHLY_LIMIT_…=0` and force an update (below). They need the `…_google_monthly_limits.sql`
+  migration; without it the backend serves places as stored and photos live from Google, and logs a
+  warning.
 - The partner API (`/partner/v1`, raw place data for MYD Guides' server) is on only when
   `PARTNER_API_TOKENS` is set in `backend.env`: one `openssl rand -hex 32` per partner, never an
   `INTERNAL_API_TOKENS` entry. The same value goes into the partner's server env only, never a browser
   or a repo; list two during a rotation. It is public through the tunnel (`api.stashh.me/partner/v1/…`)
-  and answers 401 without the token. `PLACE_PARTNER_DETAILS_STALE_DAYS` and
-  `PLACE_PHOTO_FILL_DAILY_BUDGET` are optional and need the `…_partner_places.sql` migration.
+  and answers 401 without the token. `PLACE_PARTNER_DETAILS_STALE_DAYS` is optional; the photo fill
+  stays inside `GOOGLE_MONTHLY_LIMIT_PLACE_DETAILS_PHOTOS`.
 - The tunnel token: `cloudflared tunnel token stashh-prod` on a machine with the account
   certificate (the owner's Mac), or Zero Trust → Networks → Tunnels. Run the connector on one
   host at a time; Cloudflare balances between connectors, so two hosts would split Meta's deliveries.

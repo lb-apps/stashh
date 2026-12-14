@@ -6,6 +6,8 @@ const QUEUE_LIMIT = 50;
 const RECOGNITIONS_LIMIT = 60;
 const ASSISTANT_TURNS_LIMIT = 60;
 const PLACES_TO_CHECK_LIMIT = 50;
+/** This month and the five before it. */
+const GOOGLE_USAGE_MONTHS = 6;
 
 /** Read-only queries behind the ops endpoint. Service role: they span every user's tasks. */
 export class OpsRepository {
@@ -64,9 +66,15 @@ export class OpsRepository {
     return data;
   }
 
-  /** Google place data: refreshes per UTC day and tier, and the places Google no longer knows or moved. */
-  async placeRefreshStats({ since }: ResolvedOpsRange): Promise<Json> {
-    const { data, error } = await this.db.rpc("place_refresh_ops_stats", { p_since: since.toISOString(), p_limit: PLACES_TO_CHECK_LIMIT });
+  /**
+   * Google place data: calls per SKU in this month and the ones before it (Google's months, US
+   * Pacific), and the places Google no longer knows or moved.
+   */
+  async googlePlacesStats(): Promise<Json> {
+    const { data, error } = await this.db.rpc("google_places_ops_stats", {
+      p_months: GOOGLE_USAGE_MONTHS,
+      p_limit: PLACES_TO_CHECK_LIMIT,
+    });
     if (error) throw error;
     return data;
   }

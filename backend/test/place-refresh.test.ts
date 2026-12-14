@@ -4,19 +4,20 @@ import { PlaceRefresher, type RefreshSettings } from "../src/modules/places/refr
 import type { ClaimedRefresh, PlacesRepository, RefreshTier } from "../src/modules/places/repository.js";
 import type { IGooglePlacesClient } from "../src/services/google/google-places-client.js";
 import type { GooglePhotoV1, PlaceLookup } from "../src/services/google/types.js";
+import type { GoogleCallOptions } from "../src/services/google/usage.js";
 
 const SETTINGS: RefreshSettings = {
   basicsStaleDays: 7,
-  basicsDailyBudget: 150,
+  basicsMonthlyLimit: 5000,
   detailsStaleDays: 90,
-  detailsDailyBudget: 8,
+  detailsMonthlyLimit: 1000,
   partnerDetailsStaleDays: 30,
   maxPerResponse: 20,
 };
 
 type ClaimParams = Parameters<PlacesRepository["claimPlaceRefreshes"]>[0];
 
-/** Claims what `due` lists for a tier, like the SQL function minus ages and budgets. */
+/** Claims what `due` lists for a tier, like the SQL function minus ages and limits. */
 class FakeRefreshRepo {
   due: Record<RefreshTier, ClaimedRefresh[]> = { basics: [], details: [] };
   claims: ClaimParams[] = [];
@@ -41,9 +42,14 @@ const claimed = (n: number, name = `Place ${n}`): ClaimedRefresh => ({ place_id:
 function setup(answer: (tier: RefreshTier, googlePlaceId: string) => Promise<PlaceLookup>, settings: RefreshSettings = SETTINGS) {
   const repo = new FakeRefreshRepo();
   const calls: Array<{ tier: RefreshTier; googlePlaceId: string }> = [];
+  const options: Array<GoogleCallOptions | undefined> = [];
   const google = {
-    getPlaceBasics: (id: string) => (calls.push({ tier: "basics", googlePlaceId: id }), answer("basics", id)),
-    getPlaceDetails: (id: string) => (calls.push({ tier: "details", googlePlaceId: id }), answer("details", id)),
+    getPlaceBasics: (id: string, opts?: GoogleCallOptions) => (
+      calls.push({ tier: "basics", googlePlaceId: id }), options.push(opts), answer("basics", id)
+    ),
+    getPlaceDetails: (id: string, opts?: GoogleCallOptions) => (
+      calls.push({ tier: "details", googlePlaceId: id }), options.push(opts), answer("details", id)
+    ),
   } as unknown as IGooglePlacesClient;
   const kept: Array<{ placeId: string; placeName: string; photos: GooglePhotoV1[] }> = [];
   const photos = {
@@ -52,18 +58,18 @@ function setup(answer: (tier: RefreshTier, googlePlaceId: string) => Promise<Pla
     },
   };
   const refresher = new PlaceRefresher(repo, google, photos, settings, rootLogger);
-  return { repo, calls, kept, refresher };
+  return { repo, calls, options, kept, refresher };
 }
 
 const ok = (place: Record<string, unknown> = {}): Promise<PlaceLookup> =>
   Promise.resolve({ status: "ok", place: { id: "g", displayName: { text: "Fresh name" }, businessStatus: "OPERATIONAL", rating: 4.8, ...place } });
 
 describe("PlaceRefresher basics (a list's page)", () => {
-  it("claims the page's places once each, within the per-response cap and the basics budget", async () => {
+  it("claims the page's places once each, within the per-response cap and the basics limit", async () => {
     const { repo, refresher } = setup(() => ok());
     await refresher.refreshBasicsNow(["place-1", "place-2", "place-1"]);
 
-    expect(repo.claims).toEqual([{ placeIds: ["place-1", "place-2"], tier: "basics", staleDays: 7, max: 20, dailyBudget: 150 }]);
+    expect(repo.claims).toEqual([{ placeIds: ["place-1", "place-2"], tier: "basics", staleDays: 7, max: 20, monthlyLimit: 5000 }]);
   });
 
   it("rewrites the Pro fields, stamps basics, clears the claim and brings photos in step", async () => {
@@ -83,14 +89,24 @@ describe("PlaceRefresher basics (a list's page)", () => {
     expect(kept).toEqual([{ placeId: "place-1", placeName: "Fresh name", photos }]);
   });
 
+  it("calls Google as reserved: the claim counted the call, so the client does not count it again", async () => {
+    const { repo, options, refresher } = setup(() => ok());
+    repo.due.basics = [claimed(1)];
+    repo.due.details = [claimed(2)];
+
+    await refresher.refreshBasicsNow(["place-1"]);
+    await refresher.refreshOnDetailNow("place-2");
+    expect(options).toEqual([{ reserved: true }, { reserved: true }]);
+  });
+
   it("claims nothing when nothing is due", async () => {
     const { calls, refresher } = setup(() => ok());
     expect(await refresher.refreshBasicsNow(["place-1"])).toBeNull();
     expect(calls).toEqual([]);
   });
 
-  it("is off when its budget or the per-response cap is 0", async () => {
-    for (const settings of [{ ...SETTINGS, basicsDailyBudget: 0 }, { ...SETTINGS, maxPerResponse: 0 }]) {
+  it("is off when its monthly limit or the per-response cap is 0", async () => {
+    for (const settings of [{ ...SETTINGS, basicsMonthlyLimit: 0 }, { ...SETTINGS, maxPerResponse: 0 }]) {
       const { repo, refresher } = setup(() => ok(), settings);
       repo.due.basics = [claimed(1)];
       expect(await refresher.refreshBasicsNow(["place-1"])).toBeNull();
@@ -100,13 +116,13 @@ describe("PlaceRefresher basics (a list's page)", () => {
 });
 
 describe("PlaceRefresher for a partner's places", () => {
-  it("claims details at the partner's age (30 days), within the per-response cap and the details budget", async () => {
+  it("claims details at the partner's age (30 days), within the per-response cap and the details limit", async () => {
     const { repo, calls, refresher } = setup(() => ok());
     repo.due.details = [claimed(1)];
 
     const batches = await refresher.refreshForPartnerNow(["place-1", "place-2", "place-1"]);
 
-    expect(repo.claims[0]).toEqual({ placeIds: ["place-1", "place-2"], tier: "details", staleDays: 30, max: 20, dailyBudget: 8 });
+    expect(repo.claims[0]).toEqual({ placeIds: ["place-1", "place-2"], tier: "details", staleDays: 30, max: 20, monthlyLimit: 1000 });
     expect(batches.map((batch) => batch.tier)).toEqual(["details"]);
     expect(calls).toEqual([{ tier: "details", googlePlaceId: "g-1" }]);
   });
@@ -135,8 +151,8 @@ describe("PlaceRefresher for a partner's places", () => {
     expect(repo.claims[0]).toMatchObject({ tier: "details", staleDays: 90 });
   });
 
-  it("with a details budget of 0, asks only for basics", async () => {
-    const { repo, refresher } = setup(() => ok(), { ...SETTINGS, detailsDailyBudget: 0 });
+  it("with a details limit of 0, asks only for basics", async () => {
+    const { repo, refresher } = setup(() => ok(), { ...SETTINGS, detailsMonthlyLimit: 0 });
     repo.due.details = [claimed(1)];
     await refresher.refreshForPartnerNow(["place-1"]);
     expect(repo.claims.map((claim) => claim.tier)).toEqual(["basics"]);
@@ -151,21 +167,21 @@ describe("PlaceRefresher for a partner's places", () => {
 });
 
 describe("PlaceRefresher on the place screen", () => {
-  it("refreshes details when they are due and in budget, stamping both tiers", async () => {
+  it("refreshes details when they are due and within the month's limit, stamping both tiers", async () => {
     const { repo, calls, refresher } = setup(() => ok());
     repo.due.details = [claimed(1)];
 
     const batch = await refresher.refreshOnDetailNow("place-1");
 
     expect(batch?.tier).toBe("details");
-    expect(repo.claims).toEqual([{ placeIds: ["place-1"], tier: "details", staleDays: 90, max: 1, dailyBudget: 8 }]);
+    expect(repo.claims).toEqual([{ placeIds: ["place-1"], tier: "details", staleDays: 90, max: 1, monthlyLimit: 1000 }]);
     expect(calls).toEqual([{ tier: "details", googlePlaceId: "g-1" }]);
     const { patch } = repo.updates[0]!;
     expect(patch).toMatchObject({ rating: 4.8 });
     expect(patch["google_details_refreshed_at"]).toEqual(patch["google_basics_refreshed_at"]);
   });
 
-  it("refreshes basics instead when details are not due or their budget is spent", async () => {
+  it("refreshes basics instead when details are not due or their limit is reached", async () => {
     const { repo, calls, refresher } = setup(() => ok());
     repo.due.basics = [claimed(1)];
 
@@ -174,8 +190,8 @@ describe("PlaceRefresher on the place screen", () => {
     expect(calls).toEqual([{ tier: "basics", googlePlaceId: "g-1" }]);
   });
 
-  it("with a details budget of 0, asks only for basics", async () => {
-    const { repo, refresher } = setup(() => ok(), { ...SETTINGS, detailsDailyBudget: 0 });
+  it("with a details limit of 0, asks only for basics", async () => {
+    const { repo, refresher } = setup(() => ok(), { ...SETTINGS, detailsMonthlyLimit: 0 });
     repo.due.details = [claimed(1)];
     repo.due.basics = [claimed(1)];
 

@@ -19,7 +19,7 @@ export function partnerPlacesService(): PartnerPlacesService {
     new PlacesRepository(serviceSb, serviceSb),
     refresher,
     photos,
-    config.PLACE_PHOTO_FILL_DAILY_BUDGET,
+    config.GOOGLE_MONTHLY_LIMIT_PLACE_DETAILS_PHOTOS,
     rootLogger.child({ module: "partner" }),
   );
   return service;

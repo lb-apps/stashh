@@ -285,16 +285,25 @@ Places API under $5 a month (plan in `tasks/todo.md`, "Google API under $5 a mon
 - **A call bills at its most expensive field.** Text and Nearby Search stay Pro: no `rating`,
   hours, phone or website in their masks (`google-field-masks.test.ts` pins it). `photos` and
   `movedPlaceId` are IDs Only and ride along for free.
-- **Two refresh tiers** (`backend/src/modules/places/refresh.ts`), each with its own age and daily
-  budget (UTC day, `place_refresh_usage`); a budget of 0 turns the tier off:
+- **Monthly limits per Google SKU, never daily budgets** (owner, 2026-12-14). Every call the backend
+  sends to Google is counted under its SKU in Google's month (US Pacific, when free usage resets) in
+  `google_api_usage`, so the counts read like the bill. Calls made for people (recognition, the place
+  screen's live photos) go through `GoogleApiMeter` (`services/google/usage.ts`) and never stop.
+  Background work reserves its calls in the database first (`claim_place_refreshes_within_month`,
+  `reserve_google_api_calls`) and calls the client with `{ reserved: true }`, so nothing is counted
+  twice; at `GOOGLE_MONTHLY_LIMIT_*` (Pro 5000, Enterprise 1000, Photos 1000: Google's free
+  allowances) it waits for the 1st, and 0 turns it off. Google Cloud offers only per-day and
+  per-minute quotas per method, which would stop recognition too; its monthly budget only alerts.
+  Ops → Places shows the months.
+- **Two refresh tiers** (`backend/src/modules/places/refresh.ts`), each with its own age:
   - *basics* (Place Details Pro: name, status, category, address, location) for the places a page
     shows — `GET /places`, `/places/nearby`, `/lists/:id/places` — at most
     `PLACE_REFRESH_MAX_PER_RESPONSE` per response;
   - *details* (Enterprise: rating, hours, phone, website) for the place screen (`GET /places/:id`),
-    which falls back to basics when details are not due or out of budget.
+    which falls back to basics when details are not due or the month's Enterprise limit is reached.
 - **No response waits for Google.** The row is served as stored and the refresh runs behind it; the
-  next look shows the fresh values. `claim_place_refreshes` picks, leases (5 minutes) and counts in
-  one statement, so parallel requests never refresh a place twice. A failed call leaves the row and
+  next look shows the fresh values. `claim_place_refreshes_within_month` picks, leases (5 minutes)
+  and counts in one statement, so parallel requests never refresh a place twice. A failed call leaves the row and
   the lease runs out; NOT_FOUND sets `google_missing_at` (retried after 30 days); a moved venue keeps
   `google_moved_place_id`.
 - **A refresh writes Google-owned columns only** (`mapGooglePlaceToBasicsPatch` / `…DetailsPatch`) and
@@ -308,8 +317,8 @@ Places API under $5 a month (plan in `tasks/todo.md`, "Google API under $5 a mon
   `author_uri`) are kept with each photo.
 - **A partner's places** (`GET /partner/v1/places`, MYD Guides' server, `modules/partner/`) are the
   one exception to "when someone looks": details refresh at `PLACE_PARTNER_DETAILS_STALE_DAYS` (30) in
-  the same details budget, and their photos are kept without a view, at most
-  `PLACE_PHOTO_FILL_DAILY_BUDGET` photo calls a day (`reserve_place_photo_calls`, tier `photos`). The
+  the same Enterprise limit, and their photos are kept without a view, within the Photos limit; once it
+  is reached the fill (and its photo list) waits for the next month. The
   partner API serves raw place data and stored photo URLs only: never Stashh's tips, the posts' words
   or a live Google link. Browsing (`/places/browse`) reads stored rows and never calls Google.
 - The DM rating comes from the place row, never from a search answer.
