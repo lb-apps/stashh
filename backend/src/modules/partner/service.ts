@@ -12,7 +12,7 @@ import type { PartnerBrowseQuery } from "./types.js";
 /** A photo Stashh keeps for the place, with the credit Google asks for wherever it shows. */
 export interface PartnerPhotoDto {
   url: string;
-  /** Google's original size; the kept file is 800 px wide at most, in the same proportions. */
+  /** The size of the file `url` serves, in pixels. */
   width: number | null;
   height: number | null;
   author_name: string | null;
