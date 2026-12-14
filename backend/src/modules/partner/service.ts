@@ -7,6 +7,7 @@ import { categoryGroup, type CategoryGroup } from "../places/mapper.js";
 import type { IPlacePhotos, KeptPhoto } from "../places/photos.js";
 import type { IPlaceRefresher } from "../places/refresh.js";
 import type { BrowsedPlaceRow, PlaceRow, PlacesRepository } from "../places/repository.js";
+import { placeTips, type PlaceTip } from "../places/tips.js";
 import type { PartnerBrowseQuery } from "./types.js";
 
 /** A photo Stashh keeps for the place, with the credit Google asks for wherever it shows. */
@@ -45,6 +46,8 @@ export interface PartnerPlaceDto {
   phone_number: string | null;
   instagram_username: string | null;
   google_details_refreshed_at: string | null;
+  /** What posts recommend there, as Stashh shows it (`placeTips`). */
+  tips: PlaceTip[];
   photos: PartnerPhotoDto[];
 }
 
@@ -98,6 +101,7 @@ export function toPartnerPlace(row: PlaceRow, photos: KeptPhoto[]): PartnerPlace
     phone_number: row.phone_number,
     instagram_username: row.instagram_username,
     google_details_refreshed_at: row.google_details_refreshed_at,
+    tips: placeTips(row.recommendations),
     photos: photos.map(toPartnerPhoto),
   };
 }
@@ -118,8 +122,8 @@ function toBrowsedPlace(row: BrowsedPlaceRow): PartnerBrowsedPlaceDto {
 }
 
 /**
- * What Stashh gives a partner site (MYD Guides): raw place data, read server to server. The partner
- * writes every word its pages say; Stashh's tips and the posts' words stay in Stashh.
+ * What Stashh gives a partner site (MYD Guides): raw place data and the place's tips, read server
+ * to server. A tip is the analyzer's sentence about a post, never the post's own words.
  */
 export class PartnerPlacesService {
   /** The photo fill running behind an earlier response; one at a time, so no photo is bought twice. */

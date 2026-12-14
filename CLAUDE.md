@@ -326,8 +326,9 @@ Places API under $5 a month (plan in `tasks/todo.md`, "Google API under $5 a mon
   one exception to "when someone looks": details refresh at `PLACE_PARTNER_DETAILS_STALE_DAYS` (30) in
   the same Enterprise limit, and their photos are kept without a view, within the Photos limit; once it
   is reached the fill (and its photo list) waits for the next month. The
-  partner API serves raw place data and stored photo URLs only: never Stashh's tips, the posts' words
-  or a live Google link. Browsing (`/places/browse`) reads stored rows and never calls Google.
+  partner API serves raw place data, the place's tips (`places/tips.ts`: `placeTips`, the same
+  cleaning the assistant reads them through) and stored photo URLs: never the posts' words or a live
+  Google link. Tips are on `GET /partner/v1/places` only, not on browse (the owner, 2026-12-14). Browsing (`/places/browse`) reads stored rows and never calls Google.
 - The DM rating comes from the place row, never from a search answer.
 
 ## Recognition evidence
