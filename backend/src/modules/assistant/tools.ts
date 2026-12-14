@@ -6,10 +6,10 @@ import type { BillingService } from "../billing/service.js";
 import type { BillingTask } from "../billing/types.js";
 import type { ListsService } from "../lists/service.js";
 import type { PlacesRepository, SavedPlaceRecord } from "../places/repository.js";
+import { placeTips } from "../places/tips.js";
 import { toSavedPlaceDto, type PlacesService, type SavedPlaceDto } from "../places/service.js";
 import type { RecognitionRepository } from "../recognitions/repository.js";
 import type { SignInLinkService } from "../sign-in-links/service.js";
-import { cleanUntrustedText, findContactTokens } from "../../lib/untrusted-text.js";
 
 /**
  * The tools the DM assistant can call, each a thin wrapper over an existing service bound to
@@ -181,17 +181,10 @@ function briefs(records: SavedPlaceRecord[]): PlaceBrief[] {
 
 /**
  * What the post recommended at a place. The post's author wrote it, so it goes to the model
- * cleaned and under a key that says so; a tip carrying a link, phone, e-mail, @handle or wallet
- * (possible in rows saved before the analyzer filtered them) is left out.
+ * cleaned (`placeTips`) and under a key that says so.
  */
 export function recommendationSummaries(recommendations: Json): string[] {
-  if (!Array.isArray(recommendations)) return [];
-  return recommendations.flatMap((item) => {
-    const summary = item && typeof item === "object" ? (item as { summary?: unknown }).summary : null;
-    if (typeof summary !== "string") return [];
-    const clean = cleanUntrustedText(summary, 200);
-    return clean && findContactTokens(clean).length === 0 ? [clean] : [];
-  });
+  return placeTips(recommendations).map((tip) => tip.summary);
 }
 
 /** Result places of a recognition, as stored: the Google id and name are what the model needs. */

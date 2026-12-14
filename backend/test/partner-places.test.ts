@@ -101,7 +101,7 @@ describe("PartnerPlacesService.getPlaces", () => {
     expect(items.map((item) => item.id)).toEqual([ID_2, ID_1]);
   });
 
-  it("carries raw place data and stored photo URLs, never Stashh's tips or a live Google photo", async () => {
+  it("carries raw place data, the place's tips and stored photo URLs, never a live Google photo", async () => {
     const { service } = setup();
     const [baylan] = await service.getPlaces([ID_1]);
 
@@ -118,6 +118,7 @@ describe("PartnerPlacesService.getPlaces", () => {
       { url: `https://storage/place-photos/${ID_1}/f0.jpg`, width: 1600, height: 1200, author_name: "Guest", author_uri: "https://maps.google.com/maps/contrib/1", from_venue: true },
       expect.objectContaining({ url: `https://storage/place-photos/${ID_1}/f1.jpg` }),
     ]);
+    expect(baylan!.tips).toEqual([{ summary: "Try the Kup Griye", kind: "dish" }]);
     expect(baylan).not.toHaveProperty("recommendations");
     expect(baylan).not.toHaveProperty("thumbnail_url");
   });
