@@ -62,7 +62,11 @@ services:
           memory: 256m
     logging: *logging
 
+  # Off by default: its AI parser shares the OpenRouter key with recognitions, and a key at its
+  # limit stops those too. The backend does without it; menus already found stay.
+  # To run it: docker compose --profile menus up -d menus
   menus:
+    profiles: ["menus"]
     build: ./menus
     image: stashh/menus
     container_name: menus

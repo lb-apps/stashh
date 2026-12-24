@@ -63,7 +63,7 @@ jobs:
       - name: Validate compose.yaml
         run: |
           mkdir -p /tmp/stashh-env && touch /tmp/stashh-env/{backend,instagram,menus,tunnel}.env
-          STASHH_ENV_DIR=/tmp/stashh-env docker compose config --quiet
+          STASHH_ENV_DIR=/tmp/stashh-env docker compose --profile menus config --quiet
       - run: docker build backend
       - run: docker build instagram
       - run: docker build menus
