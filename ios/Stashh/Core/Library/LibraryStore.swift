@@ -54,7 +54,7 @@ final class LibraryStore {
     init(
         placesRepository: any PlacesRepositoryProtocol,
         listsRepository: any ListsRepositoryProtocol,
-        snapshots: any LibrarySnapshotStoring = LibrarySnapshotFile()
+        snapshots: any LibrarySnapshotStoring
     ) {
         self.placesRepository = placesRepository
         self.listsRepository = listsRepository
