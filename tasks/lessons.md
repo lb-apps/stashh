@@ -401,3 +401,16 @@ Dora. The device id was trusted instead of checked.
   is right, a `mydorahotel.com` address is wrong. Device ids and "Browser N" names change; never go by them.
 - Repeat the check at the start of every later turn that touches Chrome (the selection does not persist).
 - If a tab was opened in the wrong profile, close it (never the last tab of a window) and say so.
+
+## 2026-12-30 — iOS neutrals are the system's, not the web's
+
+**Correction:** "grilerimizin tonlari fazla sicak, patlak guzel renklerimize uymuyor ki zaten bence system
+renkleri kullanilmali bgler icin"
+
+**What happened:** The iOS port copied the web's warm bone and greys value for value. Next to the bright cobalt
+and category colours they read as yellowed, and they set the app apart from the system chrome around it.
+
+**How to apply:** On iOS backgrounds, greys, text and fills come from `UIColor`'s semantic colours, through
+`AppColor` (`surfacePage`, `surfaceCard`, `surfaceSunken`, `fill`, `fillStrong`, `text…`); shadows are untinted.
+Only brand and category colours are Stashh's own hex values. A token shared with the web is a starting point:
+where the system has its own answer, take the system's.

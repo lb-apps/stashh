@@ -19,9 +19,9 @@ struct OpenSign: View {
     var body: some View {
         VStack(spacing: -Spacing.hairline) {
             HangingWire()
-                .stroke(AppColor.bone400, style: StrokeStyle(lineWidth: 3, lineCap: .round))
+                .stroke(AppColor.fillStrong, style: StrokeStyle(lineWidth: 3, lineCap: .round))
                 .overlay(alignment: .top) {
-                    Circle().fill(AppColor.bone400.glossy()).frame(width: 9, height: 9)
+                    Circle().fill(AppColor.fillStrong.glossy()).frame(width: 9, height: 9)
                 }
                 .frame(width: 84, height: 15)
             VStack(spacing: Spacing.hairline) {

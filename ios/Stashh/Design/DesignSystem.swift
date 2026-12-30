@@ -2,11 +2,13 @@
 //  DesignSystem.swift
 //  Stashh
 //
-//  The Discovery design system on iOS: the same tokens as `web/lib/discovery/tokens/*.css`,
-//  as Swift values. Colour, type, shape, elevation and motion come from here and nowhere else.
+//  The Discovery design system on iOS: the tokens of `web/lib/discovery/tokens/*.css` as Swift
+//  values, with the system's own neutrals. Colour, type, shape, elevation and motion come from
+//  here and nowhere else.
 //
 //  - One accent: cobalt carries every interactive element. Acid, magenta and yellow are art.
-//  - Warm neutrals: bone is the page, white floats on it. Never a cool grey, never pure black text.
+//  - System neutrals: backgrounds, greys and text are iOS's, so nothing tints the bright colours.
+//    The web keeps its warm bone.
 //  - Light only.
 //
 
@@ -31,16 +33,6 @@ enum AppColor {
 
     // MARK: Primitives
 
-    static let bone50 = Color(hex: 0xF7F5F2)
-    static let bone100 = Color(hex: 0xF0EDE8)
-    static let bone200 = Color(hex: 0xE9E6E0)
-    static let bone300 = Color(hex: 0xE3E0DB)
-    static let bone400 = Color(hex: 0xD8D4CD)
-
-    static let grey100 = Color(hex: 0xF3F3F1)
-    static let grey200 = Color(hex: 0xEDEDEB)
-    static let grey300 = Color(hex: 0xE2E2DF)
-
     static let cobalt50 = Color(hex: 0xEDF2FF)
     static let cobalt100 = Color(hex: 0xD9E4FF)
     static let cobalt300 = Color(hex: 0x7FA3FF)
@@ -53,18 +45,26 @@ enum AppColor {
     // MARK: Surfaces
 
     /// The page behind everything.
-    static let surfacePage = bone100
+    static let surfacePage = Color(.systemGroupedBackground)
     /// Floating content: cards, sheets.
-    static let surfaceCard = white
+    static let surfaceCard = Color(.secondarySystemGroupedBackground)
     /// Recessed areas on white.
-    static let surfaceSunken = grey100
+    static let surfaceSunken = Color(.tertiarySystemGroupedBackground)
+    /// Shapes on the page: empty covers, skeletons, the cards at the back of a stack.
+    static let fill = Color(.systemGray5)
+    /// The same, a step darker: dashed outlines, cords, unchosen marks.
+    static let fillStrong = Color(.systemGray4)
 
     // MARK: Text
 
-    static let textPrimary = Color(hex: 0x0A0A0A)
-    /// Grey text at 4.5:1 or better on bone, white and the sunken surface.
-    static let textSecondary = Color(hex: 0x6C6A65)
-    static let textTertiary = Color(hex: 0x8E8B86)
+    static let textPrimary = Color(.label)
+    /// The system grey as "Increase Contrast" draws it, for everyone: `secondaryLabel` is under 4:1
+    /// on white, this is over 4.5:1 on every surface.
+    static let textSecondary = Color(
+        uiColor: .systemGray.resolvedColor(with: UITraitCollection(accessibilityContrast: .high))
+    )
+    /// Marks beside text, never words.
+    static let textTertiary = Color(.systemGray)
     static let textOnAccent = white
     static let textDanger = Color(hex: 0xA9302A)
     static let textOpen = Color(hex: 0x0E693F)
@@ -126,7 +126,7 @@ enum AppGradient {
         startPoint: .top, endPoint: .bottom
     )
     static let closedSign = LinearGradient(
-        colors: [Color(hex: 0xF2F0EC), Color(hex: 0xE4E0D9), Color(hex: 0xD6D1C8)],
+        colors: [Color(.systemGray6), Color(.systemGray5), Color(.systemGray4)],
         startPoint: .top, endPoint: .bottom
     )
 
@@ -261,7 +261,7 @@ extension Shape where Self == RoundedRectangle {
 
 // MARK: - Elevation
 
-/// Soft warm shadows; depth never comes from hairlines.
+/// Soft neutral shadows; depth never comes from hairlines.
 enum Elevation: Sendable {
     case card, cardLarge, float, thumb, pin, cobalt
 
@@ -273,15 +273,15 @@ enum Elevation: Sendable {
         var radius: CGFloat { blur / 2 }
     }
 
-    private static func warm(_ opacity: Double) -> Color { Color(hex: 0x1C1914, opacity: opacity) }
+    private static func shade(_ opacity: Double) -> Color { .black.opacity(opacity) }
 
     fileprivate var layers: (Layer, Layer) {
         switch self {
-        case .card: (Layer(color: Self.warm(0.06), y: 8, blur: 30), Layer(color: Self.warm(0.04), y: 2, blur: 6))
-        case .cardLarge: (Layer(color: Self.warm(0.08), y: 16, blur: 44), Layer(color: Self.warm(0.05), y: 3, blur: 10))
-        case .float: (Layer(color: Self.warm(0.12), y: 6, blur: 20), Layer(color: Self.warm(0.06), y: 1, blur: 3))
-        case .thumb: (Layer(color: Self.warm(0.12), y: 3, blur: 8), Layer(color: Self.warm(0.08), y: 1, blur: 2))
-        case .pin: (Layer(color: Self.warm(0.22), y: 4, blur: 12), Layer(color: .clear, y: 0, blur: 0))
+        case .card: (Layer(color: Self.shade(0.06), y: 8, blur: 30), Layer(color: Self.shade(0.04), y: 2, blur: 6))
+        case .cardLarge: (Layer(color: Self.shade(0.08), y: 16, blur: 44), Layer(color: Self.shade(0.05), y: 3, blur: 10))
+        case .float: (Layer(color: Self.shade(0.12), y: 6, blur: 20), Layer(color: Self.shade(0.06), y: 1, blur: 3))
+        case .thumb: (Layer(color: Self.shade(0.12), y: 3, blur: 8), Layer(color: Self.shade(0.08), y: 1, blur: 2))
+        case .pin: (Layer(color: Self.shade(0.22), y: 4, blur: 12), Layer(color: .clear, y: 0, blur: 0))
         case .cobalt: (Layer(color: AppColor.cobalt500.opacity(0.28), y: 6, blur: 18), Layer(color: .clear, y: 0, blur: 0))
         }
     }

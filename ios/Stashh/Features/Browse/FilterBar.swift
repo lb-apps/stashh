@@ -129,7 +129,7 @@ struct FilterBar: View {
 }
 
 private extension View {
-    /// White on the bone page, cobalt once set. One style for both, so a menu stays open while its
+    /// White on the page, cobalt once set. One style for both, so a menu stays open while its
     /// filter turns on.
     func chipStyle(isOn: Bool) -> some View {
         buttonStyle(.borderedProminent)

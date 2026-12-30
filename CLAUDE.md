@@ -59,17 +59,20 @@ reconcile anything back to it.
   `AppColor`, `Gradient`, `Spacing`, `Radius`, `Elevation`, `Motion`. Tokens only:
   no raw hex, no magic point values in views. Type goes on with `.textStyle(_:)`,
   which carries tracking and line spacing; shadow with `.elevation(_:)`. The
-  values are web's `web/lib/discovery/tokens/*.css`: change both together.
+  values are web's `web/lib/discovery/tokens/*.css`, the neutrals excepted: change both together.
 - **Web:** `web/lib/discovery/` — the same tokens as CSS custom properties, plus
   the React components built on them.
 - **One accent.** Cobalt `#0138FF` carries every interactive element. Acid,
   magenta and yellow are *art-only* — 3D objects and stickers, never UI.
-- **Warm neutrals.** Bone is the base surface; pure white is reserved for
-  floating content (cards, sheets). Never a cool grey, never pure black text.
+- **Neutrals: warm on the web, the system's on iOS** (the owner, 2026-12-30: the
+  warm greys fight the bright colours). iOS pages are `systemGroupedBackground`,
+  cards `secondarySystemGroupedBackground`, greys and text the system's, shadows
+  untinted; no bone or warm grey there. On the web bone is the base surface, pure
+  white is for floating content (cards, sheets), never a cool grey or pure black text.
 - **Two-mode discipline:** each screen commits to ONE mode — full-bleed cobalt
-  brand-mode OR clean bone utility-mode. Never mix them on one screen.
+  brand-mode OR clean utility-mode on the page colour. Never mix them on one screen.
 - **Shape and depth:** heavy rounding, borders almost never. Depth comes from
-  the bone/white surface contrast plus a soft warm-tinted shadow — not hairlines.
+  the page/card surface contrast plus a soft shadow (warm-tinted on the web) — not hairlines.
 - Interactives are pill-shaped and glossy: a short cobalt gradient plus the
   inner top highlight. Glossy 3D objects at empty and loading states. Spring
   motion with a slight overshoot.
