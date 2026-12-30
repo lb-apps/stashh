@@ -9,6 +9,7 @@ import Foundation
 extension Place {
     static func fixture(
         id: String = UUID().uuidString,
+        googlePlaceId: String? = nil,
         name: String = "Place",
         district: String? = nil,
         city: String? = nil,
@@ -25,7 +26,7 @@ extension Place {
         listIds: [String] = []
     ) -> Place {
         Place(
-            id: id, googlePlaceId: nil, name: name, address: nil, shortFormattedAddress: nil, city: city,
+            id: id, googlePlaceId: googlePlaceId, name: name, address: nil, shortFormattedAddress: nil, city: city,
             district: district, country: nil, location: location, category: nil, categoryGroup: category,
             rating: rating, ratingCount: nil, priceLevel: priceLevel, thumbnailUrl: nil, websiteUrl: nil,
             phoneNumber: nil, googleMapsUri: nil, businessStatus: businessStatus, instagramUsername: nil,

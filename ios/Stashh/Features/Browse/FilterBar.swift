@@ -5,7 +5,8 @@
 
 import SwiftUI
 
-/// A page's filters as a row of native menus. One that is set turns cobalt and says its value.
+/// A page's filters as a row of native menus. Glass, as the system draws its controls; one that
+/// is set turns cobalt and says its value.
 struct FilterBar: View {
     @Binding var filters: GridFilters
     let options: GridFilters.Options
@@ -129,12 +130,11 @@ struct FilterBar: View {
 }
 
 private extension View {
-    /// White on the page, cobalt once set. One style for both, so a menu stays open while its
+    /// The system's glass, cobalt once set. One style for both, so a menu stays open while its
     /// filter turns on.
     func chipStyle(isOn: Bool) -> some View {
-        buttonStyle(.borderedProminent)
+        buttonStyle(.glass(isOn ? .regular.tint(AppColor.accent) : .regular))
             .buttonBorderShape(.capsule)
-            .tint(isOn ? AppColor.accent : AppColor.surfaceCard)
             .foregroundStyle(isOn ? AppColor.textOnAccent : AppColor.textPrimary)
     }
 }

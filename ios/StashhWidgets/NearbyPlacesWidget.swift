@@ -85,7 +85,7 @@ private struct NearestPlace: View {
             Text(place.name).font(.headline).lineLimit(2).widgetAccentable()
             if let distance = place.detail {
                 Label(distance, systemImage: "location.fill")
-                    .font(.system(.body, design: .rounded))
+                    .font(.body)
                     .labelIconToTitleSpacing(Spacing.xxs)
             }
         }

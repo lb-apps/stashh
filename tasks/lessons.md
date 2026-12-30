@@ -414,3 +414,14 @@ and category colours they read as yellowed, and they set the app apart from the 
 `AppColor` (`surfacePage`, `surfaceCard`, `surfaceSunken`, `fill`, `fillStrong`, `text…`); shadows are untinted.
 Only brand and category colours are Stashh's own hex values. A token shared with the web is a starting point:
 where the system has its own answer, take the system's.
+
+## 2026-12-30 — iOS uses Apple's icons, font and glass
+
+**Correction:** "tum filtre chipleri de glass olsun apple'in. 2d olan ikonlarin hepsi sf symbols olacak" and
+"apple'in kendi systm fontu kulanilacak"
+
+**What happened:** The iOS port carried the web's stand-ins over: Lucide SVGs for the categories, white filled
+chips, rounded numerals. Those exist on the web because it cannot use Apple's; on iOS the originals are there.
+
+**How to apply:** On iOS take the system's part first: SF Symbols for every 2D icon (the nearest symbol when there
+is no exact one), San Francisco in its default design, glass button styles for floating controls and chips.

@@ -39,7 +39,7 @@ Both apps load the library once and derive every screen from it: recently saved,
 | Need | Swift builder | Route |
 |---|---|---|
 | Single saved place | `APIEndpoint.place(id:)` | `GET /places/:id` |
-| Place photo URLs (saved places only; `Cache-Control: private, max-age=86400`). `limit` photos from `offset`, plus `total`, how many the place shows: up to 8, the venue's own first. A photo's first showing is a billed Google call and is kept in Stashh's storage; after that it comes from storage. The web asks for 2, then the next 2 when the strip scrolls to them, up to 8 | `APIEndpoint.placePhotos(id:offset:limit:maxWidth:)` | `GET /places/photos/:placeId` |
+| Place photo URLs (saved places only; `Cache-Control: private, max-age=86400`). `limit` photos from `offset`, plus `total`, how many the place shows: up to 8, the venue's own first. A photo's first showing is a billed Google call and is kept in Stashh's storage; after that it comes from storage. The web and iOS ask for 2, then the next 2 when the strip (on iOS also the full-screen gallery) reaches them, up to 8; iOS asks at 1600 px, so the gallery zooms into the same file | `APIEndpoint.placePhotos(id:offset:limit:maxWidth:)` | `GET /places/photos/:placeId` |
 | "Been there" on / off | `APIEndpoint.setVisited(id:visited:)` | `PUT` / `DELETE /places/:id/visit` |
 
 ## Save / edit / remove a place

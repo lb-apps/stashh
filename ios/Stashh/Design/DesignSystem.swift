@@ -41,6 +41,8 @@ enum AppColor {
     static let cobalt700 = Color(hex: 0x0125AC)
 
     static let white = Color(hex: 0xFFFFFF)
+    /// Behind a photo looked at full screen.
+    static let photoBackdrop = Color.black
 
     // MARK: Surfaces
 
@@ -152,12 +154,11 @@ enum AppGradient {
 
 // MARK: - Type
 
-/// Discovery's type scale. Sizes are the design's at the default text size and grow with Dynamic Type.
+/// Discovery's type scale in San Francisco, the system's font. Sizes are the design's at the default text size and grow with Dynamic Type.
 struct TextStyle: Sendable, Hashable {
     let size: CGFloat
     let lineHeight: CGFloat
     let weight: Font.Weight
-    var design: Font.Design = .default
     /// In em, as the tokens give it.
     var tracking: CGFloat = 0
     var isUppercase = false
@@ -178,15 +179,15 @@ struct TextStyle: Sendable, Hashable {
     static let nano = TextStyle(size: 11, lineHeight: 12, weight: .heavy, tracking: 0.04, scalesWith: .caption2)
 
     /// The scoreboard's big figure.
-    static let numeralHero = TextStyle(size: 88, lineHeight: 78, weight: .black, design: .rounded, tracking: -0.032, scalesWith: .largeTitle)
-    static let numeralTitle = TextStyle(size: 30, lineHeight: 35, weight: .black, design: .rounded, tracking: -0.022, scalesWith: .title)
-    static let numeral = TextStyle(size: 22, lineHeight: 26, weight: .black, design: .rounded, scalesWith: .title3)
+    static let numeralHero = TextStyle(size: 88, lineHeight: 78, weight: .bold, tracking: -0.032, scalesWith: .largeTitle)
+    static let numeralTitle = TextStyle(size: 30, lineHeight: 35, weight: .bold, tracking: -0.022, scalesWith: .title)
+    static let numeral = TextStyle(size: 22, lineHeight: 26, weight: .bold, scalesWith: .title3)
     /// Ratings, distances, counts beside text.
-    static let numeralCaption = TextStyle(size: 15, lineHeight: 20, weight: .semibold, design: .rounded, scalesWith: .subheadline)
+    static let numeralCaption = TextStyle(size: 15, lineHeight: 20, weight: .semibold, scalesWith: .subheadline)
 
     func weight(_ weight: Font.Weight) -> TextStyle {
         TextStyle(
-            size: size, lineHeight: lineHeight, weight: weight, design: design,
+            size: size, lineHeight: lineHeight, weight: weight,
             tracking: tracking, isUppercase: isUppercase, scalesWith: scalesWith
         )
     }
@@ -203,7 +204,7 @@ private struct TextStyleModifier: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .font(.system(size: size, weight: style.weight, design: style.design))
+            .font(.system(size: size, weight: style.weight))
             .tracking(size * style.tracking)
             .lineHeight(.multiple(factor: style.lineHeight / style.size))
             .textCase(style.isUppercase ? .uppercase : nil)

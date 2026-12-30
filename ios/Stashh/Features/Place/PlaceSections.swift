@@ -9,14 +9,19 @@ import SwiftUI
 
 // MARK: - PhotoStrip
 
+/// A tap opens the gallery on that photo.
 struct PhotoStrip: View {
     let place: Place
     let model: PlaceViewModel
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var isGalleryOpen = false
+    /// The gallery's photo, and the strip's leading one.
+    @State private var galleryPhoto: String?
+    @State private var leadingPhoto: String?
 
+    static let leadWidth: CGFloat = 280
     private static let height: CGFloat = 200
-    private static let leadWidth: CGFloat = 280
     private static let width: CGFloat = 180
 
     var body: some View {
@@ -24,12 +29,21 @@ struct PhotoStrip: View {
             ScrollView(.horizontal) {
                 LazyHStack(spacing: Spacing.md) {
                     ForEach(Array(model.photos.enumerated()), id: \.element) { position, url in
-                        PlacePhoto(url: url, category: place.categoryGroup, drawnSize: Self.leadWidth)
-                            .frame(width: position == 0 ? Self.leadWidth : Self.width, height: Self.height)
-                            .clipShape(.rounded(Radius.cta))
-                            .scrollTransition(.interactive, axis: .horizontal) { [reduceMotion] content, phase in
-                                content.scaleEffect(phase.isIdentity || reduceMotion ? 1 : 0.95)
-                            }
+                        Button { openGallery(at: url) } label: {
+                            PlacePhoto(url: url, category: place.categoryGroup, drawnSize: Self.leadWidth)
+                                .frame(width: position == 0 ? Self.leadWidth : Self.width, height: Self.height)
+                                .clipShape(.rounded(Radius.cta))
+                                .zoomSource(zoomId(url), radius: Radius.cta)
+                        }
+                        .buttonStyle(.pressable)
+                        // The photo itself is hidden as decoration, and a button hides with its label.
+                        .accessibilityElement()
+                        .accessibilityAddTraits([.isButton, .isImage])
+                        .accessibilityLabel(Text(.placePhotoNumber(position + 1, model.photoCount)))
+                        .accessibilityAction { openGallery(at: url) }
+                        .scrollTransition(.interactive, axis: .horizontal) { [reduceMotion] content, phase in
+                            content.scaleEffect(phase.isIdentity || reduceMotion ? 1 : 0.95)
+                        }
                     }
                     if model.pendingPhotos > 0 {
                         // Coming into view is what asks for the next ones.
@@ -44,13 +58,26 @@ struct PhotoStrip: View {
                 .scrollTargetLayout()
             }
             .scrollTargetBehavior(.viewAligned)
+            .scrollPosition(id: $leadingPhoto, anchor: .leading)
             .contentMargins(.horizontal, Spacing.gutter, for: .scrollContent)
             .scrollIndicators(.hidden)
             .frame(height: Self.height)
             .animation(Motion.fade, value: model.photos)
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel(Text(.placePhotos(place.name)))
+            .fullScreenCover(isPresented: $isGalleryOpen) {
+                PhotoGallery(place: place, model: model, current: $galleryPhoto)
+                    .zooms(from: galleryPhoto.map(zoomId))
+            }
+            .onChange(of: galleryPhoto) { _, photo in
+                if isGalleryOpen { leadingPhoto = photo }
+            }
         }
+    }
+
+    private func zoomId(_ url: String) -> String { "photo.\(place.id).\(url)" }
+
+    private func openGallery(at url: String) {
+        galleryPhoto = url
+        isGalleryOpen = true
     }
 }
 

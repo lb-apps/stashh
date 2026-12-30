@@ -62,8 +62,8 @@ enum TestFixtures {
     /// The backend validates the URL format and will process this content via Gemini Vision.
     static let recognitionSourceURL = "https://www.instagram.com/reel/DTQTdKJDEdI/?igsh=MTJkdzNwcXI4dzE5aw=="
 
-    /// Returns a `CreateRecognitionRequest` pointing at the test Instagram URL.
+    /// The test Reel, its places left for the test to save.
     static func createRecognitionRequest() -> CreateRecognitionRequest {
-        CreateRecognitionRequest(sourceUrl: recognitionSourceURL)
+        CreateRecognitionRequest(sourceUrl: recognitionSourceURL, savePlaces: false)
     }
 }
