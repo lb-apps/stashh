@@ -13,6 +13,8 @@ enum APIError: Error, Sendable {
     // Auth
     case unauthorized
     case forbidden
+    /// The DM link signs nobody in: unknown, or its owner was erased.
+    case signInLinkInvalid
 
     // Resource errors
     case placeNotFound
@@ -74,6 +76,8 @@ extension APIError {
             return .unauthorized
         case "FORBIDDEN":
             return .forbidden
+        case "SIGN_IN_LINK_INVALID":
+            return .signInLinkInvalid
         case "PLACE_NOT_FOUND":
             return .placeNotFound
         case "LIST_NOT_FOUND":

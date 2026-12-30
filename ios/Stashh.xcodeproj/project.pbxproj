@@ -512,6 +512,7 @@
 			isa = XCBuildConfiguration;
 			baseConfigurationReference = CF000005000000000000CCCC /* Testing.xcconfig */;
 			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = Stashh/Stashh.entitlements;
 				DEVELOPMENT_TEAM = MF6BPKJTF8;
 			};
 			name = Testing;
@@ -520,6 +521,7 @@
 			isa = XCBuildConfiguration;
 			baseConfigurationReference = CF000004000000000000CCCC /* Production.xcconfig */;
 			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = Stashh/Stashh.entitlements;
 				DEVELOPMENT_TEAM = MF6BPKJTF8;
 			};
 			name = Production;
@@ -610,6 +612,7 @@
 			isa = XCBuildConfiguration;
 			baseConfigurationReference = CF000003000000000000CCCC /* Staging.xcconfig */;
 			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = Stashh/Stashh.entitlements;
 				DEVELOPMENT_TEAM = MF6BPKJTF8;
 			};
 			name = Staging;

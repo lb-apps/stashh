@@ -1,0 +1,98 @@
+//
+//  SignInTests.swift
+//  StashhTests
+//
+
+import Foundation
+import Testing
+@testable import Stashh
+
+private let code = "AbCdEfGhIjKlMnOpQrStUvWxYz012-_9"
+
+@Suite("DM link")
+struct SignInLinkTests {
+    @Test("Is found on its own and inside a message", arguments: [
+        "https://stashh.me/app/a/\(code)",
+        "https://stashh.me/app/a/\(code)?next=premium",
+        "Haritan hazır: https://stashh.me/app/a/\(code) 🗺️",
+        "stashh.me/app/a/\(code).",
+    ])
+    func found(_ text: String) {
+        #expect(SignInLink(in: text)?.code == code)
+    }
+
+    @Test("Anything else is not one", arguments: [
+        "", "harita", "https://stashh.me/app", "https://stashh.me/app/a/short",
+        "https://stashh.me/app/a/\(code)X", "https://example.com/a/\(code)",
+        "https://www.instagram.com/reel/\(code)",
+    ])
+    func notFound(_ text: String) {
+        #expect(SignInLink(in: text) == nil)
+    }
+}
+
+@MainActor
+@Suite("Signing in with a link")
+struct SignInModelTests {
+    private final class Repository: SignInRepositoryProtocol, @unchecked Sendable {
+        var error: APIError?
+        private(set) var codes: [String] = []
+
+        func redeem(_ link: SignInLink) async throws(APIError) -> SignInToken {
+            codes.append(link.code)
+            if let error { throw error }
+            return SignInToken(tokenHash: "hash")
+        }
+    }
+
+    private actor Sessions {
+        private(set) var hashes: [String] = []
+        func start(_ hash: String) { hashes.append(hash) }
+    }
+
+    @Test("A pasted message becomes a session")
+    func signsIn() async {
+        let repository = Repository(), sessions = Sessions()
+        let model = SignInModel(repository: repository) { await sessions.start($0) }
+        await model.paste("Your map: https://stashh.me/app/a/\(code)")
+        #expect(repository.codes == [code])
+        #expect(await sessions.hashes == ["hash"])
+        #expect(model.failure == nil)
+        #expect(!model.isSigningIn)
+    }
+
+    @Test("Text without a link asks nobody")
+    func notALink() async {
+        let repository = Repository()
+        let model = SignInModel(repository: repository) { _ in }
+        await model.paste("hello")
+        #expect(model.failure == .notALink)
+        #expect(repository.codes.isEmpty)
+    }
+
+    @Test("Each failure is told apart, and the next try clears it")
+    func failures() async {
+        let repository = Repository()
+        let model = SignInModel(repository: repository) { _ in }
+        let link = "https://stashh.me/app/a/\(code)"
+        for (error, failure) in [
+            (APIError.signInLinkInvalid, SignInModel.Failure.invalidLink),
+            (.networkError(underlying: URLError(.notConnectedToInternet)), .offline),
+            (.rateLimited, .other),
+        ] {
+            repository.error = error
+            await model.paste(link)
+            #expect(model.failure == failure)
+        }
+        repository.error = nil
+        await model.paste(link)
+        #expect(model.failure == nil)
+    }
+
+    @Test("A session that cannot start is a failure too")
+    func sessionFails() async {
+        let model = SignInModel(repository: Repository()) { _ in throw URLError(.timedOut) }
+        await model.paste("https://stashh.me/app/a/\(code)")
+        #expect(model.failure == .offline)
+    }
+}

@@ -13,6 +13,8 @@ final class AccountStore {
     private(set) var billing: BillingStatus?
 
     private let repository: any AccountRepositoryProtocol
+    /// Which person this is; an answer for the one before is dropped.
+    private var session = 0
 
     init(repository: any AccountRepositoryProtocol) {
         self.repository = repository
@@ -20,14 +22,17 @@ final class AccountStore {
 
     /// Keeps what it had when the backend cannot be reached.
     func refresh() async {
+        let session = session
         async let me = try? repository.me()
         async let billing = try? repository.billing()
         let loaded = await (me, billing)
+        guard session == self.session else { return }
         if let me = loaded.0 { self.me = me }
         if let billing = loaded.1 { self.billing = billing }
     }
 
     func clear() {
+        session += 1
         me = nil
         billing = nil
     }

@@ -18,6 +18,108 @@
         }
       }
     },
+    "auth.linkInvalidBody": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Send “map” to @stashh.me on Instagram and we’ll send you a new one."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Instagram’da @stashh.me’ye “harita” yaz, yenisini gönderelim."
+          }
+        }
+      }
+    },
+    "auth.linkInvalidTitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "That link doesn’t work"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu link çalışmıyor"
+          }
+        }
+      }
+    },
+    "auth.notALink": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "That isn’t a Stashh link. Copy the one in @stashh.me’s reply."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu bir Stashh linki değil. @stashh.me’nin cevabındaki linki kopyala."
+          }
+        }
+      }
+    },
+    "auth.offline": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You’re offline. Connect and try again."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Çevrimdışısın. Bağlanıp tekrar dene."
+          }
+        }
+      }
+    },
+    "auth.pasteHint": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Got your link? Copy it in the DM and paste it here."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Linkin geldi mi? DM’den kopyala, buraya yapıştır."
+          }
+        }
+      }
+    },
+    "auth.signingIn": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opening your map"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Haritan açılıyor"
+          }
+        }
+      }
+    },
     "auth.title": {
       "extractionState": "manual",
       "localizations": {
