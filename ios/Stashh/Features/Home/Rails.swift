@@ -114,7 +114,7 @@ struct AreaTile: View {
             AppColor.fill
                 .aspectRatio(AreaMaps.shape, contentMode: .fit)
                 .overlay {
-                    if let center = AreaMaps.center(of: area.points) { AreaMap(center: center).id(center) }
+                    if let center = AreaMaps.center(of: area.points) { AreaStreets(center: center).id(center) }
                 }
                 .overlay {
                     VStack(spacing: 0) {
@@ -142,10 +142,10 @@ struct AreaTile: View {
     }
 }
 
-// MARK: - AreaMap
+// MARK: - AreaStreets
 
 /// The neighbourhood's streets, fading in once they are drawn.
-private struct AreaMap: View {
+private struct AreaStreets: View {
     let center: Coordinate
     @State private var image: UIImage?
 
