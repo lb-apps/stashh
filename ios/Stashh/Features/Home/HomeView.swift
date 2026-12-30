@@ -89,7 +89,7 @@ private struct HomeSections: View {
     }
 }
 
-/// The nearest places as cards, or the tile that asks where the person is: nearest first would
+/// The nearest places as cards, or the button that asks where the person is: nearest first would
 /// otherwise only repeat the newest saves.
 private struct NearYouSection: View {
     private static let limit = 8
@@ -117,7 +117,7 @@ private struct NearYouSection: View {
     }
 }
 
-/// Up to three lists as stacks, the rest behind a count, and the tile that starts a new one.
+/// Up to three lists as stacks, the rest behind a count, and the button that starts a new one.
 private struct ListsSection: View {
     private static let limit = 3
 
@@ -136,7 +136,7 @@ private struct ListsSection: View {
                 if lists.count > Self.limit {
                     MoreListsRow(count: lists.count - Self.limit) { router.push(.library) }
                 }
-                DashedTile(title: .homeCreateList, symbol: "plus") { router.sheet = .newList }
+                StarterButton(title: .homeCreateList, symbol: "plus") { router.sheet = .newList }
             }
             .animation(Motion.pop, value: lists.map(\.id))
         }
@@ -156,12 +156,12 @@ struct LocationPrompt: View {
                 Text(.homeLocationOff)
                     .textStyle(.body)
                     .foregroundStyle(AppColor.textSecondary)
-                DashedTile(title: .commonSettings, symbol: "gear") {
+                StarterButton(title: .commonSettings, symbol: "gear") {
                     if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
                 }
             }
         } else {
-            DashedTile(
+            StarterButton(
                 title: location.status == .locating ? .homeLocating : .homeUseLocation,
                 symbol: "location.fill",
                 isBusy: location.status == .locating

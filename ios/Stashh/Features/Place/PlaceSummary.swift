@@ -123,6 +123,7 @@ struct PlaceActions: View {
                 VStack(spacing: Spacing.md) { buttons }
             }
         }
+        .buttonSizing(.flexible)
         .controlSize(.extraLarge)
         .padding(.horizontal, Spacing.gutter)
     }
@@ -132,7 +133,6 @@ struct PlaceActions: View {
             Label { Text(.placeDirections) } icon: { Image(systemName: "arrow.triangle.turn.up.right.diamond.fill") }
                 .textStyle(.label)
                 .lineLimit(1)
-                .frame(maxWidth: .infinity)
         }
         .buttonStyle(.glassProminent)
 
@@ -143,7 +143,6 @@ struct PlaceActions: View {
             }
             .textStyle(.label)
             .lineLimit(1)
-            .frame(maxWidth: .infinity)
         }
         .buttonStyle(.glass)
     }

@@ -66,11 +66,13 @@ struct MapFilterSheet: View {
                     Text(matches == 0 ? .filterNothingMatches : .filterShow(matches))
                         .textStyle(.label)
                         .contentTransition(.numericText())
-                        .frame(maxWidth: .infinity)
                 }
                 .buttonStyle(.glassProminent)
+                .buttonSizing(.flexible)
                 .controlSize(.extraLarge)
                 .padding(.horizontal, Spacing.gutter)
+                // A phone with a home button has no safe area below it.
+                .padding(.bottom, Spacing.lg)
                 .animation(Motion.pop, value: matches)
             }
         }

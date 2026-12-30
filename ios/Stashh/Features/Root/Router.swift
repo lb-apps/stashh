@@ -31,9 +31,10 @@ enum SheetRoute: Identifiable, Hashable {
     case profile
     case premium(AnalyticsEvent.PaywallSource)
 
+    /// One for all places: tapping another pin changes the place in the sheet that is up.
     var id: String {
         switch self {
-        case .place(let id, _): "place.\(id)"
+        case .place: "place"
         case .newList: "newList"
         case .editList(let id): "editList.\(id)"
         case .profile: "profile"
@@ -68,6 +69,9 @@ final class Router {
     /// Taken by the map once it is on screen.
     var mapRequest: MapRequest?
 
+    /// How far up the place's sheet is.
+    var placeDetent = PresentationDetent.large
+
     /// The place whose sheet is up, for the pin that stands for it.
     var openPlaceId: String? {
         if case .place(let id, _) = sheet { id } else { nil }
@@ -81,6 +85,7 @@ final class Router {
 
     func open(_ place: Place, entry: AnalyticsEvent.PlaceEntry, from zoomId: String?) {
         analytics.track(.placeViewed(entry: entry))
+        placeDetent = tab == .map ? .medium : .large
         sheet = .place(id: place.id, zoomId: zoomId)
     }
 

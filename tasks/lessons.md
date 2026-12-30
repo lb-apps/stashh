@@ -425,3 +425,26 @@ chips, rounded numerals. Those exist on the web because it cannot use Apple's; o
 
 **How to apply:** On iOS take the system's part first: SF Symbols for every 2D icon (the nearest symbol when there
 is no exact one), San Francisco in its default design, glass button styles for floating controls and chips.
+
+## 2026-12-30 — iOS: native controls everywhere, and motion that follows the finger
+
+**Correction:** "buttonlarda da ios native glass buttonlari kullan … sadece bizim design taste'imizin gerektigi
+yerlerde custom componentler"; "semtler section'daki haritanin oldugu kartlarda harita cok silik"; "arama
+sonuclarinda kac mekan vs ciktigi bilgisini verme"; "acilan fotograf galerilerinden interaktif sekilde cikabiliyor
+olmam lazim"; "haritada sectigim yeri merkeze animasyonla alip oraya biraz zoom yapmaliydi"
+
+**What happened:** Buttons and cards were hand-drawn where iOS has its own; the map tiles lay under a white wash so
+the name could sit on them; search counted its results; the system zoom's own dismissal was trusted without trying
+drags that are not straight down; the map only nudged a tapped pin out of the sheet's way.
+
+**How to apply:**
+- Glass button styles, `GroupBox`, `Form` and `ContentUnavailableView` first. Custom only for Stashh's own cards,
+  pins and stickers.
+- Never fade a picture to put text on it: the text goes under it.
+- Search shows results, not how many there are.
+- Whatever opened with a gesture closes with one. Try it with real, slanted drags and look at the recording.
+- Selecting something moves the camera to it: centred in the part of the screen that is free, closer than before.
+- Test data looks like production: every place has a photo.
+- A sheet that can change what it shows while it is up needs `.id(…)` on what it shows: SwiftUI keeps the old
+  `@State`. Tapping a second pin showed the first place's photos, and would have saved its note.
+- Try the second thing too: another pin with a card open, back from full height, Reduce Motion.

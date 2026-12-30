@@ -211,11 +211,11 @@ private struct PaywallFooter: View {
                 Text(title)
                     .textStyle(.label)
                     .opacity(isWorking ? 0 : 1)
-                    .frame(maxWidth: .infinity)
                     // Over the label, so the button keeps its height.
                     .overlay { if isWorking { ProgressView().controlSize(.regular).tint(AppColor.textOnAccent) } }
             }
             .buttonStyle(.glassProminent)
+            .buttonSizing(.flexible)
             .controlSize(.extraLarge)
             // Not disabled while it works: that would grey the spinner out. `act` ignores the tap.
             .accessibilityLabel(Text(isWorking ? .commonLoading : title))

@@ -12,21 +12,23 @@ import SwiftUI
 final class MapViewModel {
 
     var camera: MapCameraPosition = .automatic
+    private(set) var flight: MapFlight?
     var filters = PlaceFilters()
     private(set) var pins: [MapPin] = []
     private(set) var pinScale = 0.65
 
     private var region: MKCoordinateRegion?
+    private var altitude = MapFlight.distance
     private var width = 0.0
 
     /// Around one place, a neighbourhood wide.
     private static let nearbyMeters = 2_500.0
-    private static let smallestSpan = 0.008
 
     // MARK: Camera
 
-    func cameraMoved(to region: MKCoordinateRegion, width: Double) {
-        self.region = region
+    func cameraMoved(to context: MapCameraUpdateContext, width: Double) {
+        region = context.region
+        altitude = context.camera.distance
         self.width = width
     }
 
@@ -36,42 +38,34 @@ final class MapViewModel {
         ))
     }
 
-    /// Moves a pin into the upper half of the map when the half-height sheet would cover it.
-    func liftAboveSheet(_ coordinate: Coordinate) {
-        guard let region else { return }
-        let fromTop = 0.5 - (coordinate.latitude - region.center.latitude) / region.span.latitudeDelta
-        guard fromTop > 0.4 else { return }
-        camera = .region(MKCoordinateRegion(
-            center: CLLocationCoordinate2D(
-                latitude: coordinate.latitude - region.span.latitudeDelta * 0.25, longitude: region.center.longitude
-            ),
-            span: region.span
-        ))
+    /// Goes to a place and circles it; without motion, the map is simply there.
+    func visit(_ place: Coordinate, animated: Bool) {
+        if animated {
+            flight = MapFlight(to: .around(place), altitude: altitude)
+        } else {
+            camera = .camera(MapFlight.overhead(place, altitude: altitude))
+        }
+    }
+
+    /// Ends the visit where the camera is, with the map flat again.
+    func endVisit() {
+        guard flight != nil else { return }
+        flight = MapFlight(to: .level, altitude: altitude)
+    }
+
+    /// The map reports a camera only once it rests, which one circling a place never does.
+    func arrive() {
+        guard case .around(let place) = flight?.destination else { return }
+        altitude = min(altitude, MapFlight.distance)
+        region = MKCoordinateRegion(
+            center: place.clLocation, latitudinalMeters: MapFlight.distance, longitudinalMeters: MapFlight.distance
+        )
     }
 
     /// Frames all the points, with room around them.
     func frame(_ points: [Coordinate]) {
-        guard let region = Self.region(around: points) else { return }
+        guard let region = MKCoordinateRegion(around: points) else { return }
         camera = .region(region)
-    }
-
-    static func region(around points: [Coordinate]) -> MKCoordinateRegion? {
-        guard let first = points.first else { return nil }
-        var low = first
-        var high = first
-        for point in points {
-            low = Coordinate(latitude: min(low.latitude, point.latitude), longitude: min(low.longitude, point.longitude))
-            high = Coordinate(latitude: max(high.latitude, point.latitude), longitude: max(high.longitude, point.longitude))
-        }
-        return MKCoordinateRegion(
-            center: CLLocationCoordinate2D(
-                latitude: (low.latitude + high.latitude) / 2, longitude: (low.longitude + high.longitude) / 2
-            ),
-            span: MKCoordinateSpan(
-                latitudeDelta: max(smallestSpan, (high.latitude - low.latitude) * 1.4),
-                longitudeDelta: max(smallestSpan, (high.longitude - low.longitude) * 1.4)
-            )
-        )
     }
 
     // MARK: Pins

@@ -20,6 +20,12 @@ struct MapScreen: View {
 
     private var visible: [Place] { model.filters.apply(to: library.places, origin: location.coordinate) }
 
+    /// The place whose half-height card is up. Under the full card nobody sees the map.
+    private var visited: Place? {
+        guard router.tab == .map, router.placeDetent == .medium else { return nil }
+        return router.openPlaceId.flatMap(library.place)
+    }
+
     /// Everything the pins depend on besides the camera.
     private struct PinInput: Equatable {
         let places: [Place]
@@ -42,9 +48,14 @@ struct MapScreen: View {
             MapCompass()
             MapScaleView()
         }
+        .mapCameraKeyframeAnimator(trigger: model.flight) { camera in
+            (model.flight ?? MapFlight(to: .level, altitude: camera.distance)).keyframes(from: camera)
+        }
+        .task(id: model.flight) { await layOutOnArrival() }
         .onGeometryChange(for: Double.self) { $0.size.width } action: { width = $0 }
+        .onChange(of: visited?.id) { visitOpenPlace() }
         .onMapCameraChange(frequency: .onEnd) { context in
-            model.cameraMoved(to: context.region, width: width)
+            model.cameraMoved(to: context, width: width)
             withAnimation(Motion.pop) { model.layOut(input.places, selected: input.selected) }
         }
         .onChange(of: input) { _, input in
@@ -60,14 +71,28 @@ struct MapScreen: View {
     // MARK: Pins
 
     private func tap(_ pin: MapPin) {
-        withAnimation(reduceMotion ? nil : Motion.soft) {
-            if pin.isCluster {
-                model.frame(pin.places.compactMap(\.location))
-            } else {
-                model.liftAboveSheet(pin.coordinate)
-            }
+        if pin.isCluster {
+            withAnimation(reduceMotion ? nil : Motion.soft) { model.frame(pin.places.compactMap(\.location)) }
+        } else {
+            router.open(pin.places[0], entry: .mapPin, from: nil)
         }
-        if !pin.isCluster { router.open(pin.places[0], entry: .mapPin, from: nil) }
+    }
+
+    /// The pins the camera leaves behind stay until it is there.
+    private func layOutOnArrival() async {
+        guard let flight = model.flight else { return }
+        try? await Task.sleep(for: .seconds(flight.duration))
+        guard !Task.isCancelled else { return }
+        model.arrive()
+        withAnimation(Motion.pop) { model.layOut(visible, selected: router.openPlaceId) }
+    }
+
+    private func visitOpenPlace() {
+        if let location = visited?.location {
+            model.visit(location, animated: !reduceMotion)
+        } else {
+            model.endVisit()
+        }
     }
 
     // MARK: Controls

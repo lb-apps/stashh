@@ -111,7 +111,7 @@ private struct AreaMap: View {
     private static let barHeight: CGFloat = 96
 
     var body: some View {
-        if let region = MapViewModel.region(around: places.compactMap(\.location)) {
+        if let region = MKCoordinateRegion(around: places.compactMap(\.location)) {
             Map(initialPosition: .region(region), interactionModes: []) {
                 ForEach(places.filter { $0.location != nil }) { place in
                     if let location = place.location {
@@ -146,7 +146,7 @@ struct AreasScreen: View {
 
     var body: some View {
         ScrollView {
-            LazyVGrid(columns: [GridItem(spacing: Spacing.rowGap), GridItem()], spacing: Spacing.rowGap) {
+            LazyVGrid(columns: [GridItem(spacing: Spacing.xl), GridItem()], spacing: Spacing.section) {
                 ForEach(library.index.neighbourhoods) { area in
                     AreaTile(area: area) { router.open(area, entry: .areas) }
                 }

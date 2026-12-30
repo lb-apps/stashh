@@ -82,10 +82,10 @@ struct WelcomeView: View {
                     Text(.libraryMessageUs)
                         .textStyle(.label)
                         .foregroundStyle(AppColor.accent)
-                        .frame(maxWidth: .infinity)
                 }
                 .accessibilityAddTraits(.isLink)
                 .buttonStyle(.glassProminent)
+                .buttonSizing(.flexible)
                 .tint(AppColor.white)
                 .controlSize(.extraLarge)
 

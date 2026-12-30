@@ -22,7 +22,7 @@ struct LibraryScreen: View {
                         ForEach(library.lists) { list in
                             ListStackRow(list: list, places: index.places(inList: list.id)) { router.open(list, entry: .library) }
                         }
-                        DashedTile(title: .homeCreateList, symbol: "plus") { router.sheet = .newList }
+                        StarterButton(title: .homeCreateList, symbol: "plus") { router.sheet = .newList }
                     }
                 }
 
@@ -86,30 +86,32 @@ private struct Scoreboard: View {
 
 // MARK: - CategoryGrid
 
-/// Categories as white tiles, two to a row: the orb, the count and the name.
+/// Categories as glass buttons, two to a row: the orb, the count and the name.
 struct CategoryGrid: View {
     let categories: [CategoryCount]
     let onPick: (CategoryCount) -> Void
 
     var body: some View {
-        LazyVGrid(columns: [GridItem(spacing: Spacing.rowGap), GridItem()], spacing: Spacing.rowGap) {
-            ForEach(categories) { item in
-                Button { onPick(item) } label: {
-                    HStack(spacing: Spacing.lg) {
-                        CategoryOrb(category: item.category)
-                        VStack(alignment: .leading, spacing: 0) {
-                            Text(item.count, format: .number).textStyle(.numeral).foregroundStyle(AppColor.textPrimary)
-                            Text(item.category.label).textStyle(.caption).foregroundStyle(AppColor.textSecondary)
+        GlassEffectContainer(spacing: 0) {
+            LazyVGrid(columns: [GridItem(spacing: Spacing.rowGap), GridItem()], spacing: Spacing.rowGap) {
+                ForEach(categories) { item in
+                    Button { onPick(item) } label: {
+                        HStack(spacing: Spacing.lg) {
+                            CategoryOrb(category: item.category)
+                            VStack(alignment: .leading, spacing: 0) {
+                                Text(item.count, format: .number).textStyle(.numeral).foregroundStyle(AppColor.textPrimary)
+                                Text(item.category.label).textStyle(.caption).foregroundStyle(AppColor.textSecondary)
+                            }
+                            .lineLimit(1)
+                            Spacer(minLength: 0)
                         }
-                        .lineLimit(1)
-                        Spacer(minLength: 0)
+                        .padding(.vertical, Spacing.xs)
                     }
-                    .padding(Spacing.lg)
-                    .background { RoundedRectangle(cornerRadius: Radius.card).fill(AppColor.surfaceCard).elevation(.card) }
+                    .buttonStyle(.glass)
+                    .buttonBorderShape(.roundedRectangle(radius: Radius.card))
+                    .accessibilityElement(children: .combine)
+                    .accessibilityAddTraits(.isButton)
                 }
-                .buttonStyle(.pressable)
-                .accessibilityElement(children: .combine)
-                .accessibilityAddTraits(.isButton)
             }
         }
     }

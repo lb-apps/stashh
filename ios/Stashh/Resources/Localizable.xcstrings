@@ -3473,40 +3473,6 @@
         }
       }
     },
-    "search.noResults": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nothing here by that name."
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bu isimde bir şey yok."
-          }
-        }
-      }
-    },
-    "search.noResultsHint": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Try a shorter word."
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Daha kısa bir kelime dene."
-          }
-        }
-      }
-    },
     "search.prompt": {
       "extractionState": "manual",
       "localizations": {

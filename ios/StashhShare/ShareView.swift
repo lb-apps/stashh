@@ -59,9 +59,9 @@ struct ShareView: View {
                     Text(.commonDone)
                         .textStyle(.label)
                         .foregroundStyle(AppColor.accent)
-                        .frame(maxWidth: .infinity)
                 }
                 .buttonStyle(.glassProminent)
+                .buttonSizing(.flexible)
                 .tint(AppColor.white)
                 .controlSize(.extraLarge)
                 .transition(.opacity)

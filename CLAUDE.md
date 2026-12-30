@@ -45,7 +45,10 @@ View (Features/)  →  ViewModel (@MainActor @Observable)  →  Repository (prot
 The app targets **iOS 26 / Swift 6** — default to native components, full stop.
 
 - Reach for the native control first: `NavigationStack`, `TabView`/`Tab`, `Picker(.segmented)`, `.searchable`, `.sheet`/`.presentationDetents`, native `Button` styles (`.borderedProminent`/`.glass`), `List`/`Form`, `.refreshable`, `Menu`, `.alert`. Lean into iOS 26 Liquid Glass for chrome, tinted cobalt.
-- Build a custom control **only** when the Bump concept has no native equivalent (map pins, sticker cards, scoreboard numerals, 3D delight). Be ready to justify any custom control.
+- Build a custom control **only** when Stashh's own look has no native equivalent (map pins, sticker cards, place and list cards, 3D delight). Be ready to justify any custom control.
+- **Buttons are the system's glass** (the owner, 2026-12-30): `.glassProminent` for the one main action, `.glass` for the rest, full width with `.buttonSizing(.flexible)` (`WideButton`). `PressableStyle` is only for content that is itself the button: a place card, a photo, a map tile. Grouped rows are `GroupBox` (`RoundedGroupBoxStyle`) or `Form`; an empty search is `ContentUnavailableView.search`.
+- **The photo gallery's drag is ours** (`GalleryPresenter`): the system zoom gives up on any drag some 18° off vertical, so the app follows the finger itself and hands over to the system's zoom only to fly the photo back to its strip.
+- **A selected place on the map** (`MapFlight`): the camera flies in, keeps it above the half-height card and circles it slowly in 3D until the card closes, fills the screen, or the map is touched. With Reduce Motion the map is simply there. Never change the map's insets or `camera` while it flies: MapKit then jumps to the flight's end. All places share one sheet identity (`SheetRoute.id`), so tapping another pin changes the place in the sheet that is up; `PlaceDetail` carries `.id(placeId)`, or the next place would keep the last one's photos and note.
 - **Tokens only.** Use `TextStyle` / `AppColor` / `Spacing` / `Radius` from [DesignSystem.swift](ios/Stashh/Design/DesignSystem.swift). No raw hex, no magic point values in views.
 
 ## Design fidelity
