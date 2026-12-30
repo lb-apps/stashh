@@ -65,7 +65,7 @@ final class AppState {
 
         self.analytics = analytics
         location = LocationStore(analytics: analytics)
-        weather = WeatherStore(repository: AppleWeatherRepository())
+        weather = WeatherStore(repository: AppleWeatherRepository(), areaNames: AppleAreaNameRepository())
         router = Router(analytics: analytics)
         authManager = auth
         signIn = SignInModel(repository: SignInRepository(client: client), analytics: analytics) {
@@ -136,7 +136,7 @@ final class AppState {
         }
         for await isSettled in settled where isSettled { break }
         guard let place = library.place(link.placeId) else { return }
-        router.open(place, entry: .widget, from: nil)
+        router.open(place, entry: .widget)
     }
 
     /// What `?next=premium` asks for, once this person's plan is known. Someone who has Premium

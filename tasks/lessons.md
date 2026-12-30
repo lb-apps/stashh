@@ -468,3 +468,17 @@ done because they worked. A line-height multiple pushed every button's letters 1
 - Compare a new screen with the best one in the app. A bare form or a bare title is a draft.
 - Give the measure people think in: minutes on foot, not metres.
 - Single-line control text keeps the font's own line height; check centring in pixels.
+
+## 2026-12-30 — iOS: the plain system presentation first, and say where a number belongs
+
+**Correction:** "ana sayfadan mekana basinca normal alttan acilmali ya sheetler mekanlar icin"; "apple native present
+modal sheet"; "bu hava durumu sadece hava durumu gosteriyor … haritanin neresinde isem oranin adini da gostermeli"
+
+**What happened:** A place's sheet grew out of its card, which felt less native than the sheet everybody knows. The
+weather showed a temperature without saying of where, on a map that can be moved anywhere.
+
+**How to apply:**
+- A sheet slides up from the bottom. A zoom transition is for a push that grows into a page.
+- A value on a map names the place it is about, and follows the map.
+- Look at the status bar on every screen with a coloured top, entered from each tab, before and after scrolling.
+- When a system modifier seems to be ignored, measure the variants side by side before guessing a cause.

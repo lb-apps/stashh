@@ -24,8 +24,7 @@ enum Route: Hashable {
 
 /// Tasks and things, presented over whatever is on screen.
 enum SheetRoute: Identifiable, Hashable {
-    /// `zoomId` is the tile or pin it grows out of.
-    case place(id: String, zoomId: String?)
+    case place(String)
     case newList
     case editList(String)
     case profile
@@ -74,7 +73,7 @@ final class Router {
 
     /// The place whose sheet is up, for the pin that stands for it.
     var openPlaceId: String? {
-        if case .place(let id, _) = sheet { id } else { nil }
+        if case .place(let id) = sheet { id } else { nil }
     }
 
     private let analytics: any Analytics
@@ -83,10 +82,10 @@ final class Router {
         self.analytics = analytics
     }
 
-    func open(_ place: Place, entry: AnalyticsEvent.PlaceEntry, from zoomId: String?) {
+    func open(_ place: Place, entry: AnalyticsEvent.PlaceEntry) {
         analytics.track(.placeViewed(entry: entry))
         placeDetent = .medium
-        sheet = .place(id: place.id, zoomId: zoomId)
+        sheet = .place(place.id)
     }
 
     func open(_ list: PlaceList, entry: AnalyticsEvent.ListEntry) {

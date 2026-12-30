@@ -66,7 +66,7 @@ struct RouterTests {
         let router = Router(analytics: analytics)
         router.tab = .search
         router.open(PlaceList.fixture(id: "l", placeCount: 3), entry: .search)
-        router.open(Place.fixture(id: "a"), entry: .list, from: "list.l.a")
+        router.open(Place.fixture(id: "a"), entry: .list)
         #expect(router.searchPath == [.list("l")])
         #expect(router.openPlaceId == "a")
         #expect(analytics.calls == [.track(.listViewed(entry: .search, placeCount: 3)), .track(.placeViewed(entry: .list))])
@@ -77,7 +77,7 @@ struct RouterTests {
         let router = Router(analytics: RecordingAnalytics())
         router.tab = tab
         router.placeDetent = .large
-        router.open(Place.fixture(id: "a"), entry: .home, from: nil)
+        router.open(Place.fixture(id: "a"), entry: .home)
         #expect(router.placeDetent == .medium)
     }
 
@@ -85,9 +85,9 @@ struct RouterTests {
     func samePlaceSheet() {
         let router = Router(analytics: RecordingAnalytics())
         router.tab = .map
-        router.open(Place.fixture(id: "a"), entry: .mapPin, from: nil)
+        router.open(Place.fixture(id: "a"), entry: .mapPin)
         let first = router.sheet?.id
-        router.open(Place.fixture(id: "b"), entry: .mapPin, from: nil)
+        router.open(Place.fixture(id: "b"), entry: .mapPin)
         #expect(router.sheet?.id == first)
         #expect(router.openPlaceId == "b")
         #expect(router.placeDetent == .medium)

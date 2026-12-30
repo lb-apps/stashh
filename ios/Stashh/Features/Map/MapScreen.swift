@@ -8,6 +8,7 @@ import SwiftUI
 
 /// Every place on one map: a tap opens the place, a filter narrows them.
 struct MapScreen: View {
+    private static let settling = Duration.milliseconds(300)
     /// Dots, as maps draw a way on foot.
     private static let footsteps = StrokeStyle(lineWidth: 2.5, lineCap: .round, dash: [0.1, 8])
 
@@ -74,7 +75,12 @@ struct MapScreen: View {
             withAnimation(Motion.pop) { model.layOut(input.places, selected: input.selected) }
             withAnimation(Motion.fade) { model.layOutRings() }
         }
-        .task(id: location.coordinate) { await weather.refresh(at: location.coordinate) }
+        .task(id: model.lookedAt) {
+            // Swipes in a row are one move.
+            try? await Task.sleep(for: Self.settling)
+            guard !Task.isCancelled else { return }
+            await weather.refresh(at: model.lookedAt)
+        }
         .onChange(of: input) { _, input in
             withAnimation(Motion.pop) { model.layOut(input.places, selected: input.selected) }
         }
@@ -82,12 +88,15 @@ struct MapScreen: View {
         .onChange(of: library.phase, initial: true) { frameOnce() }
         .overlay(alignment: .topLeading) {
             if let current = weather.current {
-                WeatherButton(weather: current)
+                WeatherButton(weather: current, areaName: weather.areaName)
                     .padding(Spacing.gutter)
+                    // The compass is in the other corner.
+                    .padding(.trailing, Spacing.hitMin)
                     .transition(.scale(scale: Motion.enterScale).combined(with: .opacity))
             }
         }
         .animation(Motion.respecting(reduceMotion: reduceMotion, Motion.pop), value: weather.current)
+        .animation(Motion.fade, value: weather.areaName)
         .overlay(alignment: .bottomTrailing) { controls }
         .sheet(isPresented: $isFiltering) { MapFilterSheet(filters: $model.filters) }
         .sensoryFeedback(.selection, trigger: router.openPlaceId) { _, id in id != nil }
@@ -99,7 +108,7 @@ struct MapScreen: View {
         if pin.isCluster {
             withAnimation(reduceMotion ? nil : Motion.soft) { model.frame(pin.places.compactMap(\.location)) }
         } else {
-            router.open(pin.places[0], entry: .mapPin, from: nil)
+            router.open(pin.places[0], entry: .mapPin)
         }
     }
 

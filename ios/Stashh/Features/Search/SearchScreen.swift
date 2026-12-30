@@ -54,7 +54,7 @@ struct SearchScreen: View {
         LazyVStack(alignment: .leading, spacing: Spacing.huge) {
             if !results.places.isEmpty {
                 PageSection(title: .searchGroupPlaces, isEdgeToEdge: true) {
-                    PlaceRail(places: results.places, surface: "search", entry: .search)
+                    PlaceRail(places: results.places, entry: .search)
                 }
                 .transition(arrival)
             }

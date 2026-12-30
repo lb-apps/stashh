@@ -62,7 +62,7 @@ private struct HomeSections: View {
                 if !analyses.isEmpty { AnalysisCards() }
 
                 PageSection(title: .homeSavedSpots, onMore: { router.push(.recent) }) {
-                    PlaceGrid(places: Array(index.newest.prefix(Self.savedLimit)), surface: "home.saved", entry: .home)
+                    PlaceGrid(places: Array(index.newest.prefix(Self.savedLimit)), entry: .home)
                     if index.newest.count > Self.savedLimit {
                         WideButton(title: .homeSeeAll) { router.push(.recent) }
                     }
@@ -103,7 +103,7 @@ private struct NearYouSection: View {
         if let origin = location.coordinate {
             let nearest = Array(library.places.nearestFirst(to: origin).prefix(Self.limit))
             PageSection(title: .homeNearYou, onMore: showOnMap, isEdgeToEdge: true) {
-                PlaceRail(places: nearest, surface: "home.near", entry: .home)
+                PlaceRail(places: nearest, entry: .home)
                 WideButton(title: .homeShowOnMap, action: showOnMap).padding(.horizontal, Spacing.gutter)
             }
         } else {

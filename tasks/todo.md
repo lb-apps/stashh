@@ -20,6 +20,9 @@ Search), plus a share extension, widgets, Mixpanel and Premium. Branch `feat/ios
       redesigned; walking-time rings and local weather on the map; the first tab is Discover, and a place opens
       halfway from every screen, as it does on the map.
 
+- [x] 10. Owner's fourth round (2026-12-30): places open as the system's plain sheet from the bottom; a white clock over
+      the category banner; the map's weather names the part of the map in view.
+
 Stage 1 checked: 42 unit tests; `StashhAPITests` for auth, library, lists and places against the local backend
 (recognitions left out: they cost a real analysis); every screen in the simulator, TR and EN, iPhone 18 Pro and
 SE, large text, Reduce Motion, offline, signed out. Time Profiler shows no app code in the first sheet's 350 ms
@@ -28,8 +31,8 @@ SE, large text, Reduce Motion, offline, signed out. Time Profiler shows no app c
 Stage 6 checked: 71 unit tests; paywall, purchase, welcome, restore, no prices, large text and TR/EN in the
 simulator with a pretend shop. Not checked: RevenueCat itself, since no iOS key exists yet.
 
-Needs the owner (blocks going live, not the code): App Group / shared Keychain / Associated Domains /
-WeatherKit on the team, App Store Connect products and RevenueCat link, Mixpanel tokens and production `Config` values, final icon.
+Needs the owner (blocks going live, not the code): App Group / shared Keychain / Associated Domains
+(WeatherKit is on for the production and staging App IDs), App Store Connect products and RevenueCat link, Mixpanel tokens and production `Config` values, final icon.
 Not in scope: App Store submission (needs in-app account deletion), iPad layout, dark theme, DM assistant.
 
 ---

@@ -5,7 +5,7 @@
 
 import Foundation
 
-/// The weather where the person is, now and for the hours they might go out in.
+/// The weather in one place, now and for the hours a person might go out in.
 struct LocalWeather: Sendable, Equatable {
 
     struct Hour: Sendable, Equatable, Identifiable {

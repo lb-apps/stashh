@@ -14,7 +14,7 @@ struct RecentScreen: View {
     @Environment(LibraryStore.self) private var library
 
     var body: some View {
-        PlacesPage(places: library.places, surface: "recent", entry: .recent)
+        PlacesPage(places: library.places, entry: .recent)
             .refreshable { await library.refresh(isAsked: true) }
             .navigationTitle(Text(.homeSavedSpots))
             .toolbarTitleDisplayMode(.large)
@@ -28,14 +28,23 @@ struct CategoryScreen: View {
     let category: PlaceCategory
     @Environment(LibraryStore.self) private var library
     @State private var isBannerGone = false
+    @State private var scroll = BannerScroll()
 
     var body: some View {
         let places = library.index.places(in: category)
-        PlacesPage(places: places, surface: "category.\(category.rawValue)", entry: .category, known: .category) {
-            CategoryBanner(category: category)
-                .stretchesWhenPulled()
+        PlacesPage(places: places, entry: .category, known: .category) {
+            // The banner's place in the page; it is drawn over the page, below.
+            Color.clear
+                .frame(height: CategoryBanner.height)
                 .onScrollVisibilityChange(threshold: 0.35) { isBannerGone = !$0 }
+                .accessibilityElement()
+                .accessibilityLabel(Text(category.label))
+                .accessibilityAddTraits(.isHeader)
         }
+        .onScrollGeometryChange(for: CGFloat.self) { $0.contentOffset.y + $0.contentInsets.top } action: { scroll.offset = $1 }
+        // Over the bar's veil, not under it: the system turns the status bar light only while it draws the
+        // veil (iOS 27), so the veil stays and the banner covers it.
+        .overlay(alignment: .top) { ScrollingBanner(category: category, scroll: scroll) }
         .ignoresSafeArea(edges: .top)
         .toolbar {
             // The banner's name moves up into the bar once the banner is scrolled away.
@@ -48,26 +57,47 @@ struct CategoryScreen: View {
             }
             ShowOnMapButton(places: places, filters: PlaceFilters(category: category), tint: isBannerGone ? AppColor.accent : AppColor.textOnAccent)
         }
-        // Over the banner the bar is only its white buttons: no veil, light status bar.
         .toolbarColorScheme(isBannerGone ? .light : .dark, for: .navigationBar)
-        .scrollEdgeEffectHidden(!isBannerGone, for: .top)
         .animation(Motion.fade, value: isBannerGone)
+    }
+}
+
+/// How far the page is scrolled. Apart from the page, so that only the banner follows every step.
+@MainActor
+@Observable
+private final class BannerScroll {
+    var offset: CGFloat = 0
+}
+
+/// The banner drawn over the page, moving with it as if it were in it. Pulled down, it stretches.
+private struct ScrollingBanner: View {
+    let category: PlaceCategory
+    let scroll: BannerScroll
+
+    var body: some View {
+        if scroll.offset < CategoryBanner.height {
+            CategoryBanner(category: category, stretch: max(0, -scroll.offset))
+                .offset(y: -max(0, scroll.offset))
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
+        }
     }
 }
 
 /// The category as a poster: its colour, its symbol large and cropped behind, its sticker and its name.
 private struct CategoryBanner: View {
     let category: PlaceCategory
+    let stretch: CGFloat
 
     @Environment(\.dynamicTypeSize) private var typeSize
 
-    private static let height: CGFloat = 268
+    static let height: CGFloat = 268
     private static let backdropSize: CGFloat = 260
     private static let stickerWidth: CGFloat = 104
 
     var body: some View {
         AppGradient.banner(category)
-            .frame(height: Self.height)
+            .frame(height: Self.height + stretch)
             .overlay(alignment: .topTrailing) {
                 CategoryGlyph(category: category, size: Self.backdropSize)
                     .opacity(0.14)
@@ -89,7 +119,6 @@ private struct CategoryBanner: View {
                     .padding(.horizontal, Spacing.gutter)
                     .padding(.bottom, Spacing.section)
                     .padding(.trailing, typeSize.isAccessibilitySize ? 0 : Self.stickerWidth + Spacing.section)
-                    .accessibilityAddTraits(.isHeader)
             }
             .clipped()
     }
@@ -105,7 +134,7 @@ struct ListScreen: View {
     var body: some View {
         let list = library.list(listId)
         let places = library.index.places(inList: listId)
-        PlacesPage(places: places, surface: "list.\(listId)", entry: .list, emptyMessage: .listEmpty) {
+        PlacesPage(places: places, entry: .list, emptyMessage: .listEmpty) {
             if let description = list?.description, !description.isEmpty {
                 Text(description)
                     .textStyle(.body)
@@ -137,7 +166,7 @@ struct AreaScreen: View {
 
     var body: some View {
         let places = library.index.places(inDistrict: name).nearestFirst(to: location.coordinate)
-        PlacesPage(places: places, surface: "area.\(name)", entry: .area, known: .area) {
+        PlacesPage(places: places, entry: .area, known: .area) {
             AreaMap(places: places)
                 .frame(height: Self.mapHeight)
                 .stretchesWhenPulled()
@@ -168,7 +197,7 @@ private struct AreaMap: View {
                 ForEach(places.filter { $0.location != nil }) { place in
                     if let location = place.location {
                         Annotation(place.name, coordinate: location.clLocation, anchor: .center) {
-                            Button { router.open(place, entry: .area, from: nil) } label: {
+                            Button { router.open(place, entry: .area) } label: {
                                 MapPinView(
                                     category: place.categoryGroup,
                                     name: place.name,

@@ -67,7 +67,7 @@ struct WeatherStoreTests {
     @Test("Asked once for one part of town, again somewhere else")
     func asksWhenNeeded() async {
         let source = WeatherSource()
-        let store = WeatherStore(repository: source)
+        let store = WeatherStore(repository: source, areaNames: AreaNames())
         await store.refresh(at: kadikoy)
         await store.refresh(at: Coordinate(latitude: 40.991, longitude: 29.031))
         #expect(await source.asked == 1)
@@ -79,20 +79,51 @@ struct WeatherStoreTests {
     @Test("A source that fails shows nothing and is left alone")
     func failure() async {
         let source = WeatherSource(fails: true)
-        let store = WeatherStore(repository: source)
+        let store = WeatherStore(repository: source, areaNames: AreaNames())
         await store.refresh(at: kadikoy)
         await store.refresh(at: kadikoy)
         #expect(store.current == nil)
         #expect(await source.asked == 1)
     }
 
-    @Test("Gone with the person's position")
-    func noPosition() async {
-        let store = WeatherStore(repository: WeatherSource())
+    @Test("The name follows every move, though the weather still holds")
+    func names() async {
+        let source = WeatherSource()
+        let store = WeatherStore(repository: source, areaNames: AreaNames())
+        await store.refresh(at: kadikoy)
+        #expect(store.areaName == "40.99")
+        await store.refresh(at: Coordinate(latitude: 41.0, longitude: 29.03))
+        #expect(store.areaName == "41.0")
+        #expect(await source.asked == 1)
+    }
+
+    @Test("A move that comes before the answer drops it")
+    func overtaken() async {
+        let store = WeatherStore(repository: WeatherSource(), areaNames: AreaNames())
+        let early = Task {
+            withUnsafeCurrentTask { $0?.cancel() }
+            await store.refresh(at: kadikoy)
+        }
+        await early.value
+        #expect(store.current == nil)
+        #expect(store.areaName == nil)
+        await store.refresh(at: kadikoy)
+        #expect(store.current != nil)
+    }
+
+    @Test("Gone when the map shows no one place")
+    func noPlace() async {
+        let store = WeatherStore(repository: WeatherSource(), areaNames: AreaNames())
         await store.refresh(at: kadikoy)
         await store.refresh(at: nil)
         #expect(store.current == nil)
+        #expect(store.areaName == nil)
     }
+}
+
+/// Calls a place by its latitude.
+private struct AreaNames: AreaNameRepositoryProtocol {
+    func name(at coordinate: Coordinate) async -> String? { "\(coordinate.latitude)" }
 }
 
 private actor WeatherSource: WeatherRepositoryProtocol {
