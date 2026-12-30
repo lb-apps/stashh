@@ -482,3 +482,16 @@ weather showed a temperature without saying of where, on a map that can be moved
 - A value on a map names the place it is about, and follows the map.
 - Look at the status bar on every screen with a coloured top, entered from each tab, before and after scrolling.
 - When a system modifier seems to be ignored, measure the variants side by side before guessing a cause.
+
+## 2026-12-30 — iOS: when the system has the behaviour, use the system's, even from UIKit
+
+**Correction:** "zoom in out yaparken mekanlarin birlesip tek top olmasi … neden glitvhy ve animasyonu bozuk? Apple
+native olarak bu zoelligi veriyprdu"
+
+**What happened:** SwiftUI's `Map` has no clustering, so I wrote one. It ran only when the map came to rest, and pins
+popped. UIKit's `MKMapView` has had it, animated, for years.
+
+**How to apply:**
+- "SwiftUI has no API for it" is not "Apple has none". Look in UIKit before writing a system behaviour by hand.
+- Record a gesture while it happens. Screenshots before and after hide what goes wrong in between.
+- After moving a view to UIKit, read the accessibility tree again: MapKit named every pin "Map pin".

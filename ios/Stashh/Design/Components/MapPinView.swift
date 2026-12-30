@@ -18,6 +18,8 @@ struct MapPinView: View {
     private static let disc: CGFloat = 44
     private static let ring: CGFloat = 3
     private static let selectedScale: CGFloat = 1.27
+    /// At full scale.
+    static let diameter = disc + 2 * ring
 
     var body: some View {
         CategoryGlyph(category: category, size: 20)
@@ -60,14 +62,18 @@ private struct PinLabel: View {
 struct ClusterPinView: View {
     let count: Int
 
+    private static let disc: CGFloat = 40
+    private static let ring: CGFloat = 3
+    static let diameter = disc + 2 * ring
+
     var body: some View {
         Text(count, format: .number)
             .textStyle(.numeralCaption.weight(.black))
             .foregroundStyle(AppColor.textOnAccent)
             .contentTransition(.numericText())
-            .frame(minWidth: 40, minHeight: 40)
+            .frame(minWidth: Self.disc, minHeight: Self.disc)
             .background(AppGradient.cobalt, in: .circle)
-            .padding(3)
+            .padding(Self.ring)
             .background { Circle().fill(AppColor.white).elevation(.pin) }
     }
 }

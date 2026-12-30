@@ -319,11 +319,16 @@ enum Motion {
     /// Press feedback.
     static let press = Animation.spring(duration: 0.22, bounce: 0.2)
     /// The default: quick, with a slight overshoot.
-    static let pop = Animation.spring(duration: 0.36, bounce: 0.28)
+    static let pop = Animation.spring(duration: popDuration, bounce: popBounce)
     /// Larger moves: sheets of content, morphs.
     static let soft = Animation.spring(duration: 0.42, bounce: 0.14)
     /// What spring motion becomes when Reduce Motion is on.
-    static let fade = Animation.easeOut(duration: 0.22)
+    static let fade = Animation.easeOut(duration: fadeDuration)
+
+    // The same in numbers, for UIKit's animations.
+    static let popDuration = 0.36
+    static let popBounce = 0.28
+    static let fadeDuration = 0.22
 
     static let pressScale: CGFloat = 0.965
     static let pressScaleTight: CGFloat = 0.94

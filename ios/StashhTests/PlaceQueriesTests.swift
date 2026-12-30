@@ -122,51 +122,12 @@ struct FilterTests {
 }
 
 @Suite("Map pins")
-struct PinLayoutTests {
-    private let center = Coordinate(latitude: 41, longitude: 29)
-
-    private func pins(_ places: [Place], span: Double = 0.1, selected: String? = nil) -> [MapPin] {
-        PinLayout.pins(for: places, center: center, span: (span, span), width: 400, selected: selected)
-    }
-
-    private func place(_ id: String, east degrees: Double) -> Place {
-        .fixture(id: id, location: Coordinate(latitude: 41, longitude: 29 + degrees))
-    }
-
-    @Test("Close pins become one; zoomed in they part")
-    func merges() {
-        let places = [place("a", east: 0), place("b", east: 0.002)]
-        #expect(pins(places).map(\.places.count) == [2])
-        #expect(pins(places, span: 0.01).map(\.places.count) == [1, 1])
-    }
-
-    @Test("The selected place is never folded into a group, and is drawn last")
-    func selected() {
-        let result = pins([place("a", east: 0), place("b", east: 0.001), place("c", east: 0.002)], selected: "a")
-        #expect(result.last?.id == "a")
-        #expect(result.last?.places.count == 1)
-        #expect(result.flatMap(\.places).count == 3)
-    }
-
-    @Test("Only what is on screen, or just past it, is drawn")
-    func culls() {
-        #expect(pins([place("in", east: 0.06), place("out", east: 0.2), .fixture()]).map(\.id) == ["in"])
-    }
-
-    @Test("The date line is not an edge")
-    func dateLine() {
-        let fiji = Place.fixture(id: "fiji", location: Coordinate(latitude: -17, longitude: -179.99))
-        let result = PinLayout.pins(
-            for: [fiji], center: Coordinate(latitude: -17, longitude: 179.99), span: (0.1, 0.1), width: 400, selected: nil
-        )
-        #expect(result.count == 1)
-    }
-
+struct PinScaleTests {
     @Test("Pins shrink with the zoom, within bounds")
     func scales() {
-        #expect(PinLayout.scale(longitudeSpan: 180) == 0.4)
-        #expect(PinLayout.scale(longitudeSpan: 0.001) == 0.8)
-        #expect(PinLayout.scale(longitudeSpan: 0.03) > PinLayout.scale(longitudeSpan: 0.3))
+        #expect(PinScale.at(longitudeSpan: 180) == 0.4)
+        #expect(PinScale.at(longitudeSpan: 0.001) == 0.8)
+        #expect(PinScale.at(longitudeSpan: 0.03) > PinScale.at(longitudeSpan: 0.3))
     }
 }
 
