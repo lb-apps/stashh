@@ -3,13 +3,18 @@
 Plan approved by the owner 2026-12-30: the web `/app` product as a native iOS 26 app (tabs: Places, Map,
 Search), plus a share extension, widgets, Mixpanel and Premium. Branch `feat/ios-app`; one PR per stage.
 
-- [ ] 1. Discovery tokens in `DesignSystem.swift`, native components; models up to today's API; `LibraryStore`
+- [x] 1. Discovery tokens in `DesignSystem.swift`, native components; models up to today's API; `LibraryStore`
       (whole library in memory and on disk, optimistic edits with rollback); every screen, TR + EN.
 - [ ] 2. DM-link sign-in: `POST /api/v1/auth/sign-in-links/redeem`, `apple-app-site-association`, welcome screen.
 - [ ] 3. Share extension: an Instagram or TikTok link to a running analysis, shown on home.
 - [ ] 4. Widgets: Recently saved, Near you; fed by the store's snapshot in the App Group.
 - [ ] 5. Mixpanel: the web's event names and props, one module.
 - [ ] 6. Premium: RevenueCat on the App Store; only the backend writes the plan.
+
+Stage 1 checked: 42 unit tests; `StashhAPITests` for auth, library, lists and places against the local backend
+(recognitions left out: they cost a real analysis); every screen in the simulator, TR and EN, iPhone 18 Pro and
+SE, large text, Reduce Motion, offline, signed out. Time Profiler shows no app code in the first sheet's 350 ms
+(SwiftUI's own setup, debug build). Hitches need a real device: Instruments does not record them in the simulator.
 
 Needs the owner (blocks going live, not the code): App Group / shared Keychain / Associated Domains on the
 team, App Store Connect products and RevenueCat link, Mixpanel tokens and production `Config` values, final icon.
