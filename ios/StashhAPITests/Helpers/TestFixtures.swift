@@ -43,18 +43,17 @@ enum TestFixtures {
     /// Returns a `CreateListRequest` with stable test data.
     static func createListRequest(
         title: String = "API Test List",
-        description: String? = "Created by StashhAPITests",
-        emoji: String? = "🧪"
+        description: String? = "Created by StashhAPITests"
     ) -> CreateListRequest {
-        CreateListRequest(title: title, description: description, emoji: emoji)
+        CreateListRequest(title: title, description: description)
     }
 
-    /// Returns a `PatchListRequest` to rename the test list.
-    static func patchListRequest(
-        title: String? = "API Test List (Updated)",
-        emoji: String? = "✅"
-    ) -> PatchListRequest {
-        PatchListRequest(title: title, emoji: emoji)
+    /// Returns an `UpdateListRequest` that renames the test list and clears its description.
+    static func updateListRequest(
+        title: String = "API Test List (Updated)",
+        description: String? = nil
+    ) -> UpdateListRequest {
+        UpdateListRequest(title: title, description: description)
     }
 
     // MARK: - Recognitions

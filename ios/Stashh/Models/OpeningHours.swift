@@ -127,7 +127,7 @@ extension TimePoint {
     /// Minutes since Sunday 00:00.
     var weekMinute: Int { day * OpeningHours.minutesPerDay + hour * 60 + minute }
 
-    /// "08:00" / "8:00 AM", in the reader's locale.
+    /// "8:00" / "8:00 AM", in the reader's locale.
     func formatted(locale: Locale) -> String {
         var style = Date.FormatStyle(date: .omitted, time: .shortened, locale: locale)
         style.timeZone = .gmt

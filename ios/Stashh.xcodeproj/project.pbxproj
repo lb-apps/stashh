@@ -22,10 +22,18 @@
 			remoteGlobalIDString = 6ECB9B132F75B84D008FD833;
 			remoteInfo = Stashh;
 		};
+		ADBFF2274F13F1D81FD43EDD /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 6ECB9B0C2F75B84D008FD833 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 6ECB9B132F75B84D008FD833;
+			remoteInfo = Stashh;
+		};
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
 		6ECB9B142F75B84D008FD833 /* Stashh.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Stashh.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		78C98EE7491992CA64FF6C70 /* StashhTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = StashhTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		B1000007000000000000BBBB /* StashhAPITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = StashhAPITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		CF000001000000000000CCCC /* Base.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Base.xcconfig; sourceTree = "<group>"; };
 		CF000003000000000000CCCC /* Staging.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Staging.xcconfig; sourceTree = "<group>"; };
@@ -70,6 +78,13 @@
 			path = StashhAPITests;
 			sourceTree = "<group>";
 		};
+		D9C7B63CA8E620FF849C99F4 /* StashhTests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+			);
+			path = StashhTests;
+			sourceTree = "<group>";
+		};
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -92,6 +107,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		D818A715D7E3C05E84161E16 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -99,6 +121,7 @@
 			isa = PBXGroup;
 			children = (
 				6ECB9B162F75B84D008FD833 /* Stashh */,
+				D9C7B63CA8E620FF849C99F4 /* StashhTests */,
 				B1000008000000000000BBBB /* StashhAPITests */,
 				CF000006000000000000CCCC /* Configurations */,
 				CF000011000000000000CCCC /* Config */,
@@ -111,6 +134,7 @@
 			children = (
 				6ECB9B142F75B84D008FD833 /* Stashh.app */,
 				B1000007000000000000BBBB /* StashhAPITests.xctest */,
+				78C98EE7491992CA64FF6C70 /* StashhTests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -164,6 +188,27 @@
 			productReference = 6ECB9B142F75B84D008FD833 /* Stashh.app */;
 			productType = "com.apple.product-type.application";
 		};
+		8B69D8065FAB3B0D3F28C07C /* StashhTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 970666C0E884DD9B4E82A8CD /* Build configuration list for PBXNativeTarget "StashhTests" */;
+			buildPhases = (
+				FA7C859885FC15659619379A /* Sources */,
+				D818A715D7E3C05E84161E16 /* Frameworks */,
+				F8BECFB3E5878557E120D901 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				93CFB9D584859FE84DE08B48 /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				D9C7B63CA8E620FF849C99F4 /* StashhTests */,
+			);
+			name = StashhTests;
+			productName = StashhTests;
+			productReference = 78C98EE7491992CA64FF6C70 /* StashhTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
 		B1000009000000000000BBBB /* StashhAPITests */ = {
 			isa = PBXNativeTarget;
 			buildConfigurationList = B100000A000000000000BBBB /* Build configuration list for PBXNativeTarget "StashhAPITests" */;
@@ -203,6 +248,10 @@
 					6ECB9B132F75B84D008FD833 = {
 						CreatedOnToolsVersion = 26.4;
 					};
+					8B69D8065FAB3B0D3F28C07C = {
+						CreatedOnToolsVersion = 27.3;
+						TestTargetID = 6ECB9B132F75B84D008FD833;
+					};
 					B1000009000000000000BBBB = {
 						CreatedOnToolsVersion = 26.4;
 						TestTargetID = 6ECB9B132F75B84D008FD833;
@@ -230,6 +279,7 @@
 			targets = (
 				6ECB9B132F75B84D008FD833 /* Stashh */,
 				B1000009000000000000BBBB /* StashhAPITests */,
+				8B69D8065FAB3B0D3F28C07C /* StashhTests */,
 			);
 		};
 /* End PBXProject section */
@@ -243,6 +293,13 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 		B100000C000000000000BBBB /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		F8BECFB3E5878557E120D901 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -289,9 +346,22 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		FA7C859885FC15659619379A /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
+		93CFB9D584859FE84DE08B48 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			name = Stashh;
+			target = 6ECB9B132F75B84D008FD833 /* Stashh */;
+			targetProxy = ADBFF2274F13F1D81FD43EDD /* PBXContainerItemProxy */;
+		};
 		B100000D000000000000BBBB /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
 			target = 6ECB9B132F75B84D008FD833 /* Stashh */;
@@ -300,6 +370,27 @@
 /* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
+		11285F0C9D73074525ECFA65 /* Staging */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = CF000003000000000000CCCC /* Staging.xcconfig */;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				DEVELOPMENT_TEAM = MF6BPKJTF8;
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = "$(APP_BUNDLE_ID).tests";
+				PRODUCT_NAME = StashhTests;
+				STRING_CATALOG_GENERATE_SYMBOLS = NO;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_VERSION = 6.0;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Stashh.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Stashh";
+			};
+			name = Staging;
+		};
 		6ECB9B1D2F75B84E008FD833 /* Testing */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -430,6 +521,27 @@
 			baseConfigurationReference = CF000004000000000000CCCC /* Production.xcconfig */;
 			buildSettings = {
 				DEVELOPMENT_TEAM = MF6BPKJTF8;
+			};
+			name = Production;
+		};
+		7235090B70329DD277CC86A7 /* Production */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = CF000004000000000000CCCC /* Production.xcconfig */;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				DEVELOPMENT_TEAM = MF6BPKJTF8;
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = "$(APP_BUNDLE_ID).tests";
+				PRODUCT_NAME = StashhTests;
+				STRING_CATALOG_GENERATE_SYMBOLS = NO;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_VERSION = 6.0;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Stashh.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Stashh";
 			};
 			name = Production;
 		};
@@ -569,6 +681,27 @@
 			};
 			name = Staging;
 		};
+		E798001E3D08A46833A0B9C6 /* Testing */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = CF000005000000000000CCCC /* Testing.xcconfig */;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				DEVELOPMENT_TEAM = MF6BPKJTF8;
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = "$(APP_BUNDLE_ID).tests";
+				PRODUCT_NAME = StashhTests;
+				STRING_CATALOG_GENERATE_SYMBOLS = NO;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_VERSION = 6.0;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Stashh.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Stashh";
+			};
+			name = Testing;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -588,6 +721,16 @@
 				A2000008000000000000AAAA /* Staging */,
 				6ECB9B212F75B84E008FD833 /* Production */,
 				6ECB9B202F75B84E008FD833 /* Testing */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Production;
+		};
+		970666C0E884DD9B4E82A8CD /* Build configuration list for PBXNativeTarget "StashhTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				11285F0C9D73074525ECFA65 /* Staging */,
+				7235090B70329DD277CC86A7 /* Production */,
+				E798001E3D08A46833A0B9C6 /* Testing */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Production;
