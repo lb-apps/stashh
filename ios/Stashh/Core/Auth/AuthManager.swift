@@ -21,7 +21,8 @@ protocol AuthTokenProviding: Sendable {
 // MARK: - AuthManager
 
 /// Wraps Supabase Auth and exposes only what the app needs: whether someone is signed in, their
-/// token for the API, signing in and out.
+/// token for the API, signing in and out. The session sits in the Keychain group the extensions share:
+/// each process reads it from there on every request, so whoever refreshes it does so for all.
 @Observable
 @MainActor
 final class AuthManager {
@@ -49,7 +50,7 @@ final class AuthManager {
             supabaseKey: supabaseAnonKey,
             options: SupabaseClientOptions(
                 auth: SupabaseClientOptions.AuthOptions(
-                    storage: KeychainLocalStorage(),
+                    storage: KeychainLocalStorage(accessGroup: AppGroup.keychain),
                     emitLocalSessionAsInitialSession: true
                 )
             )

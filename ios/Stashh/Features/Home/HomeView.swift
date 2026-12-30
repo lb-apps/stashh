@@ -8,10 +8,14 @@ import SwiftUI
 /// The Places tab: newest saves, near you, your lists, categories and neighbourhoods.
 struct HomeView: View {
     @Environment(LibraryStore.self) private var library
+    @Environment(AnalysisStore.self) private var analyses
     @Environment(Router.self) private var router
 
     var body: some View {
         content
+            .animation(Motion.soft, value: analyses.running.map(\.id))
+            .animation(Motion.soft, value: analyses.failures)
+            .sensoryFeedback(.success, trigger: analyses.landings)
             .navigationTitle(Text(.tabPlaces))
             .toolbarTitleDisplayMode(.inlineLarge)
             .toolbar {
@@ -31,6 +35,9 @@ struct HomeView: View {
             LibraryUnavailableView(isOffline: isOffline)
         case .ready where library.isEmpty:
             EmptyLibraryView()
+                .safeAreaInset(edge: .top) {
+                    if !analyses.isEmpty { AnalysisCards().padding(.top, Spacing.xl) }
+                }
         case .ready:
             HomeSections()
         }
@@ -45,12 +52,15 @@ private struct HomeSections: View {
     private static let areaLimit = 5
 
     @Environment(LibraryStore.self) private var library
+    @Environment(AnalysisStore.self) private var analyses
     @Environment(Router.self) private var router
 
     var body: some View {
         let index = library.index
         ScrollView {
             LazyVStack(alignment: .leading, spacing: Spacing.huge) {
+                if !analyses.isEmpty { AnalysisCards() }
+
                 PageSection(title: .homeSavedSpots, meta: .commonPlaces(index.newest.count), onMore: { router.push(.recent) }) {
                     PlaceGrid(places: Array(index.newest.prefix(Self.savedLimit)), surface: "home.saved")
                     if index.newest.count > Self.savedLimit {

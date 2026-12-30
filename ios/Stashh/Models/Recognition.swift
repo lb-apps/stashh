@@ -10,9 +10,9 @@ import Foundation
 // MARK: - RecognitionStatus
 
 enum RecognitionStatus: String, Codable, Sendable {
-    case pending, processing, completed, failed
+    case queued, processing, completed, committed, cancelled, failed, expired
 
-    var isSettled: Bool { self == .completed || self == .failed }
+    var isSettled: Bool { self != .queued && self != .processing }
 }
 
 /// What a running analysis is doing, in order.

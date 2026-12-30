@@ -8,10 +8,13 @@
 
 /* Begin PBXBuildFile section */
 		A1000003000000000000AAAA /* Supabase in Frameworks */ = {isa = PBXBuildFile; productRef = A1000002000000000000AAAA /* Supabase */; };
+		A17E1771EAD25760FD557E13 /* StashhShare.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 19DDE68289CFB856F4E4E916 /* StashhShare.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		AF000001000000000000AAAA /* Auth in Frameworks */ = {isa = PBXBuildFile; productRef = AF000003000000000000AAAA /* Auth */; };
 		B1000001000000000000BBBB /* Supabase in Frameworks */ = {isa = PBXBuildFile; productRef = B1000005000000000000BBBB /* Supabase */; };
 		BF000001000000000000BBBB /* Auth in Frameworks */ = {isa = PBXBuildFile; productRef = BF000003000000000000BBBB /* Auth */; };
 		CF100001000000000000CCCC /* IssueReporting in Frameworks */ = {isa = PBXBuildFile; productRef = CF100003000000000000CCCC /* IssueReporting */; };
+		D08A4755338BA1FBB001D396 /* Auth in Frameworks */ = {isa = PBXBuildFile; productRef = 2CB63A956669E891176D34CB /* Auth */; };
+		FA0989A65C63F8320F757E3B /* Supabase in Frameworks */ = {isa = PBXBuildFile; productRef = 8ED9680294D4717A65C3C29B /* Supabase */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -22,6 +25,13 @@
 			remoteGlobalIDString = 6ECB9B132F75B84D008FD833;
 			remoteInfo = Stashh;
 		};
+		7F30E61F1ADDE44FDC76547D /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 6ECB9B0C2F75B84D008FD833 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = D7FD34B678F4E136EBD39AA5;
+			remoteInfo = StashhShare;
+		};
 		ADBFF2274F13F1D81FD43EDD /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
 			containerPortal = 6ECB9B0C2F75B84D008FD833 /* Project object */;
@@ -31,7 +41,22 @@
 		};
 /* End PBXContainerItemProxy section */
 
+/* Begin PBXCopyFilesBuildPhase section */
+		E3719B51F0FC927B7DFAC31B /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				A17E1771EAD25760FD557E13 /* StashhShare.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
+
 /* Begin PBXFileReference section */
+		19DDE68289CFB856F4E4E916 /* StashhShare.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = StashhShare.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		6ECB9B142F75B84D008FD833 /* Stashh.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Stashh.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		78C98EE7491992CA64FF6C70 /* StashhTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = StashhTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		B1000007000000000000BBBB /* StashhAPITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = StashhAPITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -45,6 +70,29 @@
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
+		7A35B4481265C0F050ED5DC9 /* Exceptions for "Stashh" folder in "StashhShare" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				App/AppConfig.swift,
+				Core/Auth/AuthManager.swift,
+				Core/Log.swift,
+				Core/Networking/APIClient.swift,
+				Core/Networking/APIEndpoint.swift,
+				Core/Networking/APIError.swift,
+				Core/Networking/APIResponse.swift,
+				Core/Sharing/AppGroup.swift,
+				Core/Sharing/SharedAnalyses.swift,
+				Core/Sharing/SourceLink.swift,
+				Design/DesignSystem.swift,
+				Models/PlaceCategory.swift,
+				Models/Recognition.swift,
+				Models/RequestBodies.swift,
+				Models/SignInToken.swift,
+				Repositories/RecognitionsRepository.swift,
+				Resources/Localizable.xcstrings,
+			);
+			target = D7FD34B678F4E136EBD39AA5 /* StashhShare */;
+		};
 		A3000001000000000000AAAA /* Exceptions for "Stashh" folder in "Stashh" target */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
@@ -59,6 +107,13 @@
 			);
 			target = B1000009000000000000BBBB /* StashhAPITests */;
 		};
+		FF366C9B8D974DB445ED26C4 /* Exceptions for "StashhShare" folder in "StashhShare" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Info.plist,
+			);
+			target = D7FD34B678F4E136EBD39AA5 /* StashhShare */;
+		};
 /* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -66,8 +121,17 @@
 			isa = PBXFileSystemSynchronizedRootGroup;
 			exceptions = (
 				A3000001000000000000AAAA /* Exceptions for "Stashh" folder in "Stashh" target */,
+				7A35B4481265C0F050ED5DC9 /* Exceptions for "Stashh" folder in "StashhShare" target */,
 			);
 			path = Stashh;
+			sourceTree = "<group>";
+		};
+		74A5A22594DABBC12A43E46B /* StashhShare */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				FF366C9B8D974DB445ED26C4 /* Exceptions for "StashhShare" folder in "StashhShare" target */,
+			);
+			path = StashhShare;
 			sourceTree = "<group>";
 		};
 		B1000008000000000000BBBB /* StashhAPITests */ = {
@@ -88,6 +152,15 @@
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
+		1AFCE61384E2DFB15AF2C3FB /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				FA0989A65C63F8320F757E3B /* Supabase in Frameworks */,
+				D08A4755338BA1FBB001D396 /* Auth in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		6ECB9B112F75B84D008FD833 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
@@ -121,6 +194,7 @@
 			isa = PBXGroup;
 			children = (
 				6ECB9B162F75B84D008FD833 /* Stashh */,
+				74A5A22594DABBC12A43E46B /* StashhShare */,
 				D9C7B63CA8E620FF849C99F4 /* StashhTests */,
 				B1000008000000000000BBBB /* StashhAPITests */,
 				CF000006000000000000CCCC /* Configurations */,
@@ -135,6 +209,7 @@
 				6ECB9B142F75B84D008FD833 /* Stashh.app */,
 				B1000007000000000000BBBB /* StashhAPITests.xctest */,
 				78C98EE7491992CA64FF6C70 /* StashhTests.xctest */,
+				19DDE68289CFB856F4E4E916 /* StashhShare.appex */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -171,10 +246,12 @@
 				6ECB9B112F75B84D008FD833 /* Frameworks */,
 				6ECB9B122F75B84D008FD833 /* Resources */,
 				CF000012000000000000CCCC /* Copy Config Plist */,
+				E3719B51F0FC927B7DFAC31B /* Embed Foundation Extensions */,
 			);
 			buildRules = (
 			);
 			dependencies = (
+				76D1CD9E0CDAE8BB92DD6758 /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
 				6ECB9B162F75B84D008FD833 /* Stashh */,
@@ -235,6 +312,31 @@
 			productReference = B1000007000000000000BBBB /* StashhAPITests.xctest */;
 			productType = "com.apple.product-type.bundle.unit-test";
 		};
+		D7FD34B678F4E136EBD39AA5 /* StashhShare */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 4D4BC1844909A03E96443506 /* Build configuration list for PBXNativeTarget "StashhShare" */;
+			buildPhases = (
+				ECFF2C164570CA17E0E2EA90 /* Sources */,
+				1AFCE61384E2DFB15AF2C3FB /* Frameworks */,
+				063AC638B6ED75009403F89B /* Resources */,
+				C77B94AA363CE7B2E69EDE9D /* Copy Config Plist */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				74A5A22594DABBC12A43E46B /* StashhShare */,
+			);
+			name = StashhShare;
+			packageProductDependencies = (
+				8ED9680294D4717A65C3C29B /* Supabase */,
+				2CB63A956669E891176D34CB /* Auth */,
+			);
+			productName = StashhShare;
+			productReference = 19DDE68289CFB856F4E4E916 /* StashhShare.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -255,6 +357,9 @@
 					B1000009000000000000BBBB = {
 						CreatedOnToolsVersion = 26.4;
 						TestTargetID = 6ECB9B132F75B84D008FD833;
+					};
+					D7FD34B678F4E136EBD39AA5 = {
+						CreatedOnToolsVersion = 27.3;
 					};
 				};
 			};
@@ -278,6 +383,7 @@
 			projectRoot = "";
 			targets = (
 				6ECB9B132F75B84D008FD833 /* Stashh */,
+				D7FD34B678F4E136EBD39AA5 /* StashhShare */,
 				B1000009000000000000BBBB /* StashhAPITests */,
 				8B69D8065FAB3B0D3F28C07C /* StashhTests */,
 			);
@@ -285,6 +391,13 @@
 /* End PBXProject section */
 
 /* Begin PBXResourcesBuildPhase section */
+		063AC638B6ED75009403F89B /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		6ECB9B122F75B84D008FD833 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -309,6 +422,26 @@
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXShellScriptBuildPhase section */
+		C77B94AA363CE7B2E69EDE9D /* Copy Config Plist */ = {
+			isa = PBXShellScriptBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+			);
+			inputPaths = (
+				"$(PROJECT_DIR)/Config/$(CONFIGURATION).plist",
+			);
+			name = "Copy Config Plist";
+			outputFileListPaths = (
+			);
+			outputPaths = (
+				"$(BUILT_PRODUCTS_DIR)/$(WRAPPER_NAME)/AppConfig.plist",
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "set -e\nSRC=\"${PROJECT_DIR}/Config/${CONFIGURATION}.plist\"\nDST=\"${BUILT_PRODUCTS_DIR}/${WRAPPER_NAME}/AppConfig.plist\"\nif [ ! -f \"$SRC\" ]; then\n  echo \"error: Config plist not found: $SRC\"\n  exit 1\nfi\ncp \"$SRC\" \"$DST\"\necho \"Copied $CONFIGURATION.plist → AppConfig.plist\"\n";
+		};
 		CF000012000000000000CCCC /* Copy Config Plist */ = {
 			isa = PBXShellScriptBuildPhase;
 			buildActionMask = 2147483647;
@@ -346,6 +479,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		ECFF2C164570CA17E0E2EA90 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		FA7C859885FC15659619379A /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -356,6 +496,12 @@
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
+		76D1CD9E0CDAE8BB92DD6758 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			name = StashhShare;
+			target = D7FD34B678F4E136EBD39AA5 /* StashhShare */;
+			targetProxy = 7F30E61F1ADDE44FDC76547D /* PBXContainerItemProxy */;
+		};
 		93CFB9D584859FE84DE08B48 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
 			name = Stashh;
@@ -547,6 +693,42 @@
 			};
 			name = Production;
 		};
+		7D5A8039AEA125787ECBDE17 /* Staging */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = CF000003000000000000CCCC /* Staging.xcconfig */;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = StashhShare/StashhShare.entitlements;
+				DEVELOPMENT_TEAM = MF6BPKJTF8;
+				INFOPLIST_FILE = StashhShare/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = "$(APP_BUNDLE_ID).share";
+				SKIP_INSTALL = YES;
+			};
+			name = Staging;
+		};
+		8C9EED17BE324B3F17406011 /* Production */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = CF000004000000000000CCCC /* Production.xcconfig */;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = StashhShare/StashhShare.entitlements;
+				DEVELOPMENT_TEAM = MF6BPKJTF8;
+				INFOPLIST_FILE = StashhShare/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = "$(APP_BUNDLE_ID).share";
+				SKIP_INSTALL = YES;
+			};
+			name = Production;
+		};
 		A2000007000000000000AAAA /* Staging */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -684,6 +866,24 @@
 			};
 			name = Staging;
 		};
+		BEAF8EAB3A3AE4CAF5B82774 /* Testing */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = CF000005000000000000CCCC /* Testing.xcconfig */;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = StashhShare/StashhShare.entitlements;
+				DEVELOPMENT_TEAM = MF6BPKJTF8;
+				INFOPLIST_FILE = StashhShare/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = "$(APP_BUNDLE_ID).share";
+				SKIP_INSTALL = YES;
+			};
+			name = Testing;
+		};
 		E798001E3D08A46833A0B9C6 /* Testing */ = {
 			isa = XCBuildConfiguration;
 			baseConfigurationReference = CF000005000000000000CCCC /* Testing.xcconfig */;
@@ -708,6 +908,16 @@
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
+		4D4BC1844909A03E96443506 /* Build configuration list for PBXNativeTarget "StashhShare" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				7D5A8039AEA125787ECBDE17 /* Staging */,
+				8C9EED17BE324B3F17406011 /* Production */,
+				BEAF8EAB3A3AE4CAF5B82774 /* Testing */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Production;
+		};
 		6ECB9B0F2F75B84D008FD833 /* Build configuration list for PBXProject "Stashh" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
@@ -770,6 +980,16 @@
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
+		2CB63A956669E891176D34CB /* Auth */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = A1000001000000000000AAAA /* XCRemoteSwiftPackageReference "supabase-swift" */;
+			productName = Auth;
+		};
+		8ED9680294D4717A65C3C29B /* Supabase */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = A1000001000000000000AAAA /* XCRemoteSwiftPackageReference "supabase-swift" */;
+			productName = Supabase;
+		};
 		A1000002000000000000AAAA /* Supabase */ = {
 			isa = XCSwiftPackageProductDependency;
 			package = A1000001000000000000AAAA /* XCRemoteSwiftPackageReference "supabase-swift" */;

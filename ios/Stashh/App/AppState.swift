@@ -28,6 +28,7 @@ final class AppState {
     // MARK: Shared state
 
     let library: LibraryStore
+    let analyses: AnalysisStore
     let account: AccountStore
     let location = LocationStore()
     let router = Router()
@@ -42,15 +43,18 @@ final class AppState {
         let client = APIClient(baseURL: AppConfig.apiBaseURL, authManager: auth)
         let places = PlacesRepository(client: client)
         let lists = ListsRepository(client: client)
+        let recognitions = RecognitionsRepository(client: client)
         let account = AccountRepository(client: client)
+        let library = LibraryStore(placesRepository: places, listsRepository: lists)
 
         authManager = auth
         signIn = SignInModel(repository: SignInRepository(client: client)) { try await auth.signIn(tokenHash: $0) }
         placesRepository = places
         listsRepository = lists
-        recognitionsRepository = RecognitionsRepository(client: client)
+        recognitionsRepository = recognitions
         accountRepository = account
-        library = LibraryStore(placesRepository: places, listsRepository: lists)
+        self.library = library
+        analyses = AnalysisStore(repository: recognitions) { await library.refresh() }
         self.account = AccountStore(repository: account)
     }
 
@@ -68,6 +72,7 @@ final class AppState {
                 router.reset()
                 signIn.reset()
                 account.clear()
+                analyses.clear()
                 await library.close()
             }
             person = userId
@@ -75,6 +80,7 @@ final class AppState {
             // Not awaited: a slow load must not hold back the next change of person.
             Task { await library.open(userId: userId) }
             Task { await account.refresh() }
+            analyses.follow()
         }
     }
 
@@ -88,8 +94,14 @@ final class AppState {
     func becameActive() async {
         location.resume()
         guard case .signedIn = authManager.state else { return }
+        analyses.follow()
         async let library: Void = library.refresh()
         async let account: Void = account.refresh()
         _ = await (library, account)
+    }
+
+    func enteredBackground() {
+        location.pause()
+        analyses.pause()
     }
 }

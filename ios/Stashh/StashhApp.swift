@@ -15,6 +15,7 @@ struct StashhApp: App {
             RootView()
                 .environment(appState)
                 .environment(appState.library)
+                .environment(appState.analyses)
                 .environment(appState.account)
                 .environment(appState.location)
                 .environment(appState.router)
