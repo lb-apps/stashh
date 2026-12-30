@@ -20,7 +20,10 @@ struct PlacePhoto: View {
     private static let pixelsPerPoint: CGFloat = 3
 
     private var source: URL? { url.flatMap(URL.init(string:)) }
-    private var maxPixels: Int { Int(drawnSize * Self.pixelsPerPoint) }
+    private var maxPixels: Int { Self.maxPixels(drawnSize: drawnSize) }
+
+    /// The size a photo drawn this large is decoded to, and so cached under.
+    static func maxPixels(drawnSize: CGFloat) -> Int { Int(drawnSize * pixelsPerPoint) }
 
     var body: some View {
         Rectangle()

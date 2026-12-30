@@ -7,14 +7,15 @@ import SwiftUI
 
 // MARK: - CategoryGlyph
 
-/// A category's white glyph. Decorative: the category is always named beside it.
+/// A category's white symbol. Decorative: the category is always named beside it.
 struct CategoryGlyph: View {
     let category: PlaceCategory
     let size: CGFloat
 
     var body: some View {
-        Image(category.glyph)
+        Image(systemName: category.symbol)
             .resizable()
+            .fontWeight(.semibold)
             .scaledToFit()
             .frame(width: size, height: size)
             .foregroundStyle(AppColor.white)

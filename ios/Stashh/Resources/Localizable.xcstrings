@@ -2035,19 +2035,19 @@
         }
       }
     },
-    "place.photos": {
+    "place.photoNumber": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Photos of %@"
+            "value": "Photo %1$lld of %2$lld"
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ fotoğrafları"
+            "value": "Fotoğraf %1$lld / %2$lld"
           }
         }
       }

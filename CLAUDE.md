@@ -60,6 +60,10 @@ reconcile anything back to it.
   no raw hex, no magic point values in views. Type goes on with `.textStyle(_:)`,
   which carries tracking and line spacing; shadow with `.elevation(_:)`. The
   values are web's `web/lib/discovery/tokens/*.css`, the neutrals excepted: change both together.
+- **iOS draws with Apple's own parts** (the owner, 2026-12-30): every 2D icon is an SF Symbol, categories
+  included (`PlaceCategory.symbol`), never an SVG asset; all type is San Francisco in its default design,
+  numerals too, never rounded or a bundled font; filter chips are the system's glass buttons
+  (`.buttonStyle(.glass(…))`), cobalt-tinted once set.
 - **Web:** `web/lib/discovery/` — the same tokens as CSS custom properties, plus
   the React components built on them.
 - **One accent.** Cobalt `#0138FF` carries every interactive element. Acid,
@@ -325,7 +329,9 @@ Places API under $5 a month (plan in `tasks/todo.md`, "Google API under $5 a mon
   `author_uri`) are kept with each photo.
 - **A kept photo is a JPEG 1600 px wide at most** (`STORED_PHOTO_WIDTH_PX`), named with its width
   (`<place>/<fingerprint>-1600w.jpg`), with an 800 px copy beside it for Stashh's own photo strip
-  (`stripPathOf`): an ask up to 800 px gets the copy, a wider one and the partner API the full file.
+  (`stripPathOf`): an ask up to 800 px gets the copy, a wider one, iOS (whose strip opens into a zooming
+  gallery) and the partner API the full file. Never ask for one photo twice in a row at two widths: until
+  it is kept, the second ask is a second billed call.
   Google's JPEG is kept as it came; any other format is re-encoded with `sharp`. `place_photos.width`
   / `height` are the kept file's, read from its bytes, never Google's original. A photo kept 800 px
   wide before 2026-12-14 (named without its width) is fetched again at 1600 by the partner fill,

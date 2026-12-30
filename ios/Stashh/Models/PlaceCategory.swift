@@ -20,9 +20,23 @@ enum PlaceCategory: String, Codable, Sendable, CaseIterable, Identifiable {
         self = PlaceCategory(rawValue: raw) ?? .other
     }
 
-    /// The glyph on the category's pin and sticker: the web's Lucide set, so a pin is the same
-    /// everywhere (SF Symbols has no croissant, ice cream or cocktail).
-    var glyph: String { "Category/\(rawValue)" }
+    /// The SF Symbol on the category's pin and sticker. SF Symbols has no cocktail and no bread, so
+    /// a bar is a glass (wine's own is the outline) and a bakery its oven.
+    var symbol: String {
+        switch self {
+        case .coffee: "cup.and.heat.waves.fill"
+        case .food: "fork.knife"
+        case .bar: "wineglass.fill"
+        case .rooftop: "building.2.fill"
+        case .sweets: "birthday.cake.fill"
+        case .bakery: "oven.fill"
+        case .wine: "wineglass"
+        case .park: "tree.fill"
+        case .view: "binoculars.fill"
+        case .market: "basket.fill"
+        case .other: "storefront.fill"
+        }
+    }
 
     var label: LocalizedStringResource {
         switch self {

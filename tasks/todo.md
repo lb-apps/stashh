@@ -10,6 +10,8 @@ Search), plus a share extension, widgets, Mixpanel and Premium. Branch `feat/ios
 - [x] 4. Widgets: Recently saved, Near you; fed by the store's snapshot in the App Group.
 - [x] 5. Mixpanel: the web's event names and props, one module.
 - [x] 6. Premium: RevenueCat on the App Store; only the backend writes the plan.
+- [x] 7. Owner's round (2026-12-30): glass filter chips, SF Symbols for every 2D icon, San Francisco throughout, a
+      place's photos open in a full-screen gallery (swipe, pinch, double-tap, drag down to close).
 
 Stage 1 checked: 42 unit tests; `StashhAPITests` for auth, library, lists and places against the local backend
 (recognitions left out: they cost a real analysis); every screen in the simulator, TR and EN, iPhone 18 Pro and

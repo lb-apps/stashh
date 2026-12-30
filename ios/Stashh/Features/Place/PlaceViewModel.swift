@@ -15,16 +15,21 @@ final class PlaceViewModel {
     /// Google call, so the next ones wait until the strip scrolls to them.
     private static let page = 2
     private static let limit = 8
-    private static let maxWidth = 800
+    /// The widest Stashh keeps, for the gallery's zoom. One file serves the strip too: asking for a
+    /// photo again while the backend is still keeping it would be a second billed Google call.
+    private static let maxWidth = 1600
 
     private(set) var photos: [String] = []
     /// Photos on their way or not asked for yet, drawn as empty frames at the end of the strip.
     private(set) var pendingPhotos = 0
+    /// How many photos the place shows once all are here.
+    var photoCount: Int { max(photos.count, total) }
 
     private let place: Place
     private let repository: any PlacesRepositoryProtocol
     private var nextOffset: Int? = 0
     private var isLoading = false
+    private var total = 0
 
     init(place: Place, repository: any PlacesRepositoryProtocol) {
         self.place = place
@@ -48,7 +53,7 @@ final class PlaceViewModel {
             let shown = offset == 0 && !result.urls.isEmpty ? [] : photos
             photos = shown + result.urls.filter { !shown.contains($0) }
             let next = offset + Self.page
-            let total = min(result.total, Self.limit)
+            total = min(result.total, Self.limit)
             nextOffset = next < total ? next : nil
             pendingPhotos = nextOffset == nil ? 0 : min(Self.page, total - next)
         } catch {

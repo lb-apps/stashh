@@ -26,7 +26,7 @@ struct OpenSign: View {
                 .frame(width: 84, height: 15)
             VStack(spacing: Spacing.hairline) {
                 Text(title).textStyle(TextStyle(
-                    size: 20, lineHeight: 22, weight: .black, design: .rounded, tracking: 0.02, scalesWith: .headline
+                    size: 20, lineHeight: 22, weight: .heavy, tracking: 0.02, scalesWith: .headline
                 ))
                 if let detail {
                     Text(detail).textStyle(.numeralCaption.weight(.bold)).opacity(0.85)
