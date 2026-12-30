@@ -24,17 +24,21 @@ struct APIEndpoint: Sendable {
     let method: HTTPMethod
     let queryItems: [URLQueryItem]
     let body: (any Encodable & Sendable)?
+    /// Sent with the person's token. Only signing in goes without one.
+    let needsSession: Bool
 
     init(
         path: String,
         method: HTTPMethod = .get,
         queryItems: [URLQueryItem] = [],
-        body: (any Encodable & Sendable)? = nil
+        body: (any Encodable & Sendable)? = nil,
+        needsSession: Bool = true
     ) {
         self.path = path
         self.method = method
         self.queryItems = queryItems
         self.body = body
+        self.needsSession = needsSession
     }
 }
 
@@ -194,6 +198,18 @@ extension APIEndpoint {
     /// POST /recognitions/{id}/commit — commit recognition to library
     static func commitRecognition(id: String) -> Self {
         Self(path: "/recognitions/\(id)/commit", method: .post)
+    }
+}
+
+// MARK: - Sign-in Endpoints
+
+extension APIEndpoint {
+    /// POST /auth/sign-in-links/redeem — a DM link's code for a magic-link token
+    static func redeemSignInLink(code: String) -> Self {
+        Self(
+            path: "/auth/sign-in-links/redeem", method: .post,
+            body: RedeemSignInLinkRequest(code: code), needsSession: false
+        )
     }
 }
 

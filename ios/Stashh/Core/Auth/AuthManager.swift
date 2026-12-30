@@ -81,6 +81,11 @@ final class AuthManager {
 
     // MARK: - Sign In
 
+    /// Starts the session a redeemed DM link stands for. Someone else signed in here is replaced.
+    nonisolated func signIn(tokenHash: String) async throws {
+        try await supabase.auth.verifyOTP(tokenHash: tokenHash, type: .magiclink)
+    }
+
     /// Signs in with email and password. Used only in DEBUG builds.
     nonisolated func signIn(email: String, password: String) async throws {
         try await supabase.auth.signIn(email: email, password: password)

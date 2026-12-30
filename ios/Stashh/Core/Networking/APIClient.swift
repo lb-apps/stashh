@@ -11,7 +11,7 @@ import Foundation
 ///
 /// Responsibilities:
 /// - Builds URLRequests from APIEndpoint definitions
-/// - Injects Bearer JWT from AuthManager on every request
+/// - Injects the Bearer JWT from AuthManager, except where an endpoint needs no session
 /// - Decodes the standard { ok, data, meta, error } envelope
 /// - Maps all failures to typed APIError
 /// - Configures JSONDecoder with snake_case key strategy once
@@ -101,15 +101,16 @@ final class APIClient: Sendable {
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         request.setValue("application/json", forHTTPHeaderField: "Accept")
 
-        // Inject JWT Bearer token
-        do {
-            let token = try await authManager.accessToken()
-            request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
-        } catch let error as URLError {
-            // The session is fine; it only could not be refreshed without a connection.
-            throw APIError.networkError(underlying: error)
-        } catch {
-            throw APIError.unauthorized
+        if endpoint.needsSession {
+            do {
+                let token = try await authManager.accessToken()
+                request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+            } catch let error as URLError {
+                // The session is fine; it only could not be refreshed without a connection.
+                throw APIError.networkError(underlying: error)
+            } catch {
+                throw APIError.unauthorized
+            }
         }
 
         // Encode body if present

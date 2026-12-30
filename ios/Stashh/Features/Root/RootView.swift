@@ -17,13 +17,14 @@ struct RootView: View {
                 // The launch screen's colour: nothing flashes while the Keychain is read.
                 AppColor.surfacePage.ignoresSafeArea()
             case .signedOut:
-                WelcomeView().transition(.opacity)
+                WelcomeView(signIn: appState.signIn).transition(.opacity)
             case .signedIn:
                 MainTabView().transition(.opacity)
             }
         }
         .animation(Motion.fade, value: appState.authManager.state)
         .task { await appState.run() }
+        .onOpenURL { url in Task { await appState.open(url) } }
         .onChange(of: scenePhase) { _, phase in
             switch phase {
             case .active: Task { await appState.becameActive() }

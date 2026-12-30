@@ -5,7 +5,7 @@ Search), plus a share extension, widgets, Mixpanel and Premium. Branch `feat/ios
 
 - [x] 1. Discovery tokens in `DesignSystem.swift`, native components; models up to today's API; `LibraryStore`
       (whole library in memory and on disk, optimistic edits with rollback); every screen, TR + EN.
-- [ ] 2. DM-link sign-in: `POST /api/v1/auth/sign-in-links/redeem`, `apple-app-site-association`, welcome screen.
+- [x] 2. DM-link sign-in: `POST /api/v1/auth/sign-in-links/redeem`, `apple-app-site-association`, welcome screen.
 - [ ] 3. Share extension: an Instagram or TikTok link to a running analysis, shown on home.
 - [ ] 4. Widgets: Recently saved, Near you; fed by the store's snapshot in the App Group.
 - [ ] 5. Mixpanel: the web's event names and props, one module.

@@ -120,7 +120,10 @@ Everyone who writes to @stashh.me on Instagram is a Supabase user already (`chan
 |---|---|---|
 | Mint a link for a user | DM service (service token) | `POST /internal/v1/users/:userId/sign-in-links` |
 | Redeem the code, get a magic-link `token_hash` | web app's server (service token) | `POST /internal/v1/sign-in-links/redeem` |
-| Turn the token into a session | browser | `supabase.auth.verifyOtp({ token_hash, type: "magiclink" })` |
+| The same for the iOS app: no service token, no reward | iOS app (nobody signed in yet) | `POST /api/v1/auth/sign-in-links/redeem` |
+| Turn the token into a session | browser; iOS app | `supabase.auth.verifyOtp({ token_hash, type: "magiclink" })`; `AuthManager.signIn(tokenHash:)` |
+
+In the iOS app the link opens the app directly when it is tapped outside Instagram (a universal link: `/.well-known/apple-app-site-association`, `/app/a/*` only). Instagram's own browser never hands a link to an app, so the welcome screen also takes it pasted.
 
 The DM reply to every recognition carries a "Haritanda aç" button with a fresh link; writing "harita" or "link" gets one on demand.
 

@@ -16,6 +16,7 @@ final class AppState {
     // MARK: Session
 
     let authManager: AuthManager
+    let signIn: SignInModel
 
     // MARK: Repositories
 
@@ -44,6 +45,7 @@ final class AppState {
         let account = AccountRepository(client: client)
 
         authManager = auth
+        signIn = SignInModel(repository: SignInRepository(client: client)) { try await auth.signIn(tokenHash: $0) }
         placesRepository = places
         listsRepository = lists
         recognitionsRepository = RecognitionsRepository(client: client)
@@ -55,22 +57,31 @@ final class AppState {
     // MARK: - Session
 
     /// Follows the session for the life of the app: a person's library opens when they sign in and
-    /// is wiped when they leave.
+    /// is wiped when they leave, or when someone else's link signs in over them.
     func run() async {
         #if DEBUG
         await authManager.debugAutoSignInIfNeeded()
         #endif
+        var person: String?
         for await userId in authManager.sessionChanges() {
-            if let userId {
-                async let library: Void = library.open(userId: userId)
-                async let account: Void = account.refresh()
-                _ = await (library, account)
-            } else {
+            if person != nil {
                 router.reset()
+                signIn.reset()
                 account.clear()
                 await library.close()
             }
+            person = userId
+            guard let userId else { continue }
+            // Not awaited: a slow load must not hold back the next change of person.
+            Task { await library.open(userId: userId) }
+            Task { await account.refresh() }
         }
+    }
+
+    /// A link that opened the app.
+    func open(_ url: URL) async {
+        guard let link = SignInLink(url: url) else { return }
+        await signIn.signIn(with: link)
     }
 
     /// Back in front: what changed elsewhere (a Reel sent in the DM) shows without a pull.
