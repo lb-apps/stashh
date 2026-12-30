@@ -10,7 +10,7 @@ import SwiftUI
 /// Category pills in two rows that scroll together; the first row takes the odd one.
 struct CategoryRail: View {
     let categories: [CategoryCount]
-    let onPick: (PlaceCategory) -> Void
+    let onPick: (CategoryCount) -> Void
 
     private var rows: [[CategoryCount]] {
         let half = (categories.count + 1) / 2
@@ -23,7 +23,7 @@ struct CategoryRail: View {
                 ForEach(rows, id: \.first?.category) { row in
                     HStack(spacing: Spacing.md) {
                         ForEach(row) { item in
-                            CategoryPill(item: item) { onPick(item.category) }
+                            CategoryPill(item: item) { onPick(item) }
                         }
                     }
                 }

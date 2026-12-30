@@ -14,6 +14,8 @@ import WidgetKit
 @MainActor
 final class AppState {
 
+    let analytics: any Analytics
+
     // MARK: Session
 
     let authManager: AuthManager
@@ -31,12 +33,13 @@ final class AppState {
     let library: LibraryStore
     let analyses: AnalysisStore
     let account: AccountStore
-    let location = LocationStore()
-    let router = Router()
+    let location: LocationStore
+    let router: Router
 
     // MARK: Init
 
     init() {
+        let analytics = MixpanelAnalytics(token: AppConfig.mixpanelToken, environment: AppConfig.analyticsEnvironment)
         let auth = AuthManager(
             supabaseURL: AppConfig.supabaseURL,
             supabaseAnonKey: AppConfig.supabaseAnonKey
@@ -49,18 +52,24 @@ final class AppState {
         let library = LibraryStore(
             placesRepository: places,
             listsRepository: lists,
-            snapshots: LibrarySnapshotFile(directory: AppGroup.folder) { WidgetCenter.shared.reloadAllTimelines() }
+            snapshots: LibrarySnapshotFile(directory: AppGroup.folder) { WidgetCenter.shared.reloadAllTimelines() },
+            analytics: analytics
         )
 
+        self.analytics = analytics
+        location = LocationStore(analytics: analytics)
+        router = Router(analytics: analytics)
         authManager = auth
-        signIn = SignInModel(repository: SignInRepository(client: client)) { try await auth.signIn(tokenHash: $0) }
+        signIn = SignInModel(repository: SignInRepository(client: client), analytics: analytics) {
+            try await auth.signIn(tokenHash: $0)
+        }
         placesRepository = places
         listsRepository = lists
         recognitionsRepository = recognitions
         accountRepository = account
         self.library = library
         analyses = AnalysisStore(repository: recognitions) { await library.refresh() }
-        self.account = AccountStore(repository: account)
+        self.account = AccountStore(repository: account, analytics: analytics)
     }
 
     // MARK: - Session
@@ -82,11 +91,19 @@ final class AppState {
             }
             person = userId
             guard let userId else { continue }
+            analytics.identify(userId)
             // Not awaited: a slow load must not hold back the next change of person.
             Task { await library.open(userId: userId) }
             Task { await account.refresh() }
             analyses.follow()
         }
+    }
+
+    /// The person asked to leave. A session that ends by itself keeps their id: they come back.
+    func signOut() async {
+        analytics.track(.userSignedOut)
+        await authManager.signOut()
+        analytics.reset()
     }
 
     /// A link that opened the app: a widget's place, or the DM's sign-in link.
@@ -105,7 +122,7 @@ final class AppState {
         }
         for await isSettled in settled where isSettled { break }
         guard let place = library.place(link.placeId) else { return }
-        router.open(place, from: nil)
+        router.open(place, entry: .widget, from: nil)
     }
 
     /// Back in front: what changed elsewhere (a Reel sent in the DM) shows without a pull.

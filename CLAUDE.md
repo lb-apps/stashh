@@ -125,7 +125,7 @@ A frame cannot set `env()`, so a bottom inset is always written
 ## Product analytics — Mixpanel
 
 Guide: [docs/analytics-plan.md](docs/analytics-plan.md). Events come only from the interfaces
-people use: the web (iOS when it resumes) and the Instagram DM conversation. Backend, worker,
+people use: the web, the iOS app and the Instagram DM conversation. Backend, worker,
 relay and `ops/` send none — how the system did its work stays in the ops SQL functions.
 One exception, by the owner's call (2026-12-09): RevenueCat's Mixpanel integration sends a
 subscription's life after the purchase (`subscription_*`: renewed, cancelled, expired, billing
@@ -135,6 +135,8 @@ failed), configured in RevenueCat's dashboard, never from our code.
   no autocapture / replay / heatmaps). Each interface coins its names in one catalog
   (`web/lib/analytics/events.ts`, `instagram/src/analytics/events.ts`): `snake_case`,
   `object_action`, past tense, typed props, no personal data in properties.
+- The iOS app sends the web's events under the web's names, through `ios/Stashh/Core/Analytics/` only
+  (catalog `AnalyticsEvent.swift`, token `MixpanelToken` in `ios/Config/*.plist`, empty = nothing sent).
 - The DM service sends through `instagram/src/analytics/mixpanel.ts` only (Ingestion API, fire
   and forget, never in a reply's way), from `MessageProcessor` once a message has settled, so a
   share's outcome goes out once. No geolocation (`ip=0`: the DM has no IP of the person), no

@@ -27,8 +27,10 @@ final class LocationStore {
     private static let significantMove = 40.0
 
     private var updates: Task<Void, Never>?
+    private let analytics: any Analytics
 
-    init() {
+    init(analytics: any Analytics) {
+        self.analytics = analytics
         status = Self.status(for: CLLocationManager().authorizationStatus)
     }
 
@@ -50,7 +52,8 @@ final class LocationStore {
     }
 
     /// Asks for permission. Returns whether it was given.
-    func request() async -> Bool {
+    func request(from surface: AnalyticsEvent.LocationSurface) async -> Bool {
+        let isFirstAnswer = status == .unknown
         status = .locating
         let session = CLServiceSession(authorization: .whenInUse)
         defer { session.invalidate() }
@@ -65,8 +68,10 @@ final class LocationStore {
         } catch {
             status = Self.status(for: CLLocationManager().authorizationStatus)
         }
-        if status == .granted { follow() }
-        return status == .granted
+        let isGranted = status == .granted
+        if isFirstAnswer { analytics.track(.locationPermissionAnswered(isGranted: isGranted, surface: surface)) }
+        if isGranted { follow() }
+        return isGranted
     }
 
     private func follow() {

@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		46C0286D172CE20CAEBE1F8C /* Mixpanel in Frameworks */ = {isa = PBXBuildFile; productRef = 1454EE7F178525E35E84E535 /* Mixpanel */; };
 		706B2F9E292345A32AE6150C /* StashhWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = F4AD8F3B88B071091586D347 /* StashhWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		A1000003000000000000AAAA /* Supabase in Frameworks */ = {isa = PBXBuildFile; productRef = A1000002000000000000AAAA /* Supabase */; };
 		A17E1771EAD25760FD557E13 /* StashhShare.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 19DDE68289CFB856F4E4E916 /* StashhShare.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
@@ -214,6 +215,7 @@
 			files = (
 				A1000003000000000000AAAA /* Supabase in Frameworks */,
 				AF000001000000000000AAAA /* Auth in Frameworks */,
+				46C0286D172CE20CAEBE1F8C /* Mixpanel in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -317,6 +319,7 @@
 			packageProductDependencies = (
 				A1000002000000000000AAAA /* Supabase */,
 				AF000003000000000000AAAA /* Auth */,
+				1454EE7F178525E35E84E535 /* Mixpanel */,
 			);
 			productName = Stashh;
 			productReference = 6ECB9B142F75B84D008FD833 /* Stashh.app */;
@@ -456,6 +459,7 @@
 			packageReferences = (
 				A1000001000000000000AAAA /* XCRemoteSwiftPackageReference "supabase-swift" */,
 				CF100002000000000000CCCC /* XCRemoteSwiftPackageReference "xctest-dynamic-overlay" */,
+				7EFFBCA69EC788BC1B4F71F0 /* XCRemoteSwiftPackageReference "mixpanel-swift" */,
 			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = 6ECB9B152F75B84D008FD833 /* Products */;
@@ -1129,6 +1133,14 @@
 /* End XCConfigurationList section */
 
 /* Begin XCRemoteSwiftPackageReference section */
+		7EFFBCA69EC788BC1B4F71F0 /* XCRemoteSwiftPackageReference "mixpanel-swift" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/mixpanel/mixpanel-swift";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 6.3.0;
+			};
+		};
 		A1000001000000000000AAAA /* XCRemoteSwiftPackageReference "supabase-swift" */ = {
 			isa = XCRemoteSwiftPackageReference;
 			repositoryURL = "https://github.com/supabase/supabase-swift.git";
@@ -1148,6 +1160,11 @@
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
+		1454EE7F178525E35E84E535 /* Mixpanel */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 7EFFBCA69EC788BC1B4F71F0 /* XCRemoteSwiftPackageReference "mixpanel-swift" */;
+			productName = Mixpanel;
+		};
 		2CB63A956669E891176D34CB /* Auth */ = {
 			isa = XCSwiftPackageProductDependency;
 			package = A1000001000000000000AAAA /* XCRemoteSwiftPackageReference "supabase-swift" */;

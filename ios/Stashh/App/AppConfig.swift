@@ -66,6 +66,17 @@ enum AppConfig {
     /// Supabase anonymous/public key.
     static let supabaseAnonKey: String = string("SupabaseAnonKey")
 
+    // MARK: - Analytics
+
+    /// The Mixpanel project's token. Without one nothing is measured.
+    static var mixpanelToken: String? {
+        let value = plist["MixpanelToken"] as? String
+        return value?.isEmpty == false ? value : nil
+    }
+
+    /// `app_env` on every event, as on the web.
+    static var analyticsEnvironment: String { isDebug || isStaging ? "development" : "production" }
+
     // MARK: - Debug Credentials
 
     /// Email for debug auto-login. Non-nil only when set in the config plist.

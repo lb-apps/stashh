@@ -11,6 +11,10 @@
 	<key>SupabaseAnonKey</key>
 	<string></string>
 
+	<!-- Mixpanel project token; empty sends nothing -->
+	<key>MixpanelToken</key>
+	<string></string>
+
 	<!-- Test account credentials -->
 	<key>DevTestEmail</key>
 	<string></string>

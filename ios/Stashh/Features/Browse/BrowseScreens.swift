@@ -14,7 +14,7 @@ struct RecentScreen: View {
     @Environment(LibraryStore.self) private var library
 
     var body: some View {
-        PlacesPage(places: library.places, surface: "recent")
+        PlacesPage(places: library.places, surface: "recent", entry: .recent)
             .refreshable { await library.refresh(isAsked: true) }
             .navigationTitle(Text(.homeSavedSpots))
             .toolbarTitleDisplayMode(.large)
@@ -30,7 +30,7 @@ struct CategoryScreen: View {
 
     var body: some View {
         let places = library.index.places(in: category)
-        PlacesPage(places: places, surface: "category.\(category.rawValue)", known: .category)
+        PlacesPage(places: places, surface: "category.\(category.rawValue)", entry: .category, known: .category)
             .navigationTitle(Text(category.label))
             .toolbarTitleDisplayMode(.large)
             .toolbar {
@@ -49,7 +49,7 @@ struct ListScreen: View {
     var body: some View {
         let list = library.list(listId)
         let places = library.index.places(inList: listId)
-        PlacesPage(places: places, surface: "list.\(listId)", emptyMessage: .listEmpty) {
+        PlacesPage(places: places, surface: "list.\(listId)", entry: .list, emptyMessage: .listEmpty) {
             if let description = list?.description, !description.isEmpty {
                 Text(description)
                     .textStyle(.body)
@@ -81,7 +81,7 @@ struct AreaScreen: View {
 
     var body: some View {
         let places = library.index.places(inDistrict: name).nearestFirst(to: location.coordinate)
-        PlacesPage(places: places, surface: "area.\(name)", known: .area) {
+        PlacesPage(places: places, surface: "area.\(name)", entry: .area, known: .area) {
             AreaMap(places: places)
                 .frame(height: Self.mapHeight)
                 // Pulled down, the map stretches instead of leaving a gap.
@@ -116,7 +116,7 @@ private struct AreaMap: View {
                 ForEach(places.filter { $0.location != nil }) { place in
                     if let location = place.location {
                         Annotation(place.name, coordinate: location.clLocation, anchor: .center) {
-                            Button { router.open(place, from: nil) } label: {
+                            Button { router.open(place, entry: .area, from: nil) } label: {
                                 MapPinView(
                                     category: place.categoryGroup,
                                     name: place.name,
@@ -148,7 +148,7 @@ struct AreasScreen: View {
         ScrollView {
             LazyVGrid(columns: [GridItem(spacing: Spacing.rowGap), GridItem()], spacing: Spacing.rowGap) {
                 ForEach(library.index.neighbourhoods) { area in
-                    AreaTile(area: area) { router.push(.area(area.name)) }
+                    AreaTile(area: area) { router.open(area, entry: .areas) }
                 }
             }
             .padding(.horizontal, Spacing.gutter)

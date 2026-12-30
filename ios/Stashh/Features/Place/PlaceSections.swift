@@ -188,6 +188,7 @@ struct SourceCard: View {
     let source: PlaceSource
     let category: PlaceCategory
     @Environment(\.openURL) private var openURL
+    @Environment(\.analytics) private var analytics
 
     private var url: URL? { source.url.flatMap(URL.init(string:)) }
 
@@ -197,7 +198,7 @@ struct SourceCard: View {
     }
 
     var body: some View {
-        Button { if let url { openURL(url) } } label: {
+        Button(action: open) {
             HStack(spacing: Spacing.lg) {
                 PlacePhoto(url: source.thumbnailUrl, category: category, drawnSize: 72, glyphSize: 22)
                     .frame(width: 54, height: 72)
@@ -222,6 +223,12 @@ struct SourceCard: View {
         .padding(.horizontal, Spacing.gutter)
         .accessibilityElement(children: .combine)
         .accessibilityHint(Text(.placeOpenPost))
+    }
+
+    private func open() {
+        guard let url else { return }
+        analytics.track(.sourcePostOpened)
+        openURL(url)
     }
 }
 
