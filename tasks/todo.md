@@ -7,7 +7,7 @@ Search), plus a share extension, widgets, Mixpanel and Premium. Branch `feat/ios
       (whole library in memory and on disk, optimistic edits with rollback); every screen, TR + EN.
 - [x] 2. DM-link sign-in: `POST /api/v1/auth/sign-in-links/redeem`, `apple-app-site-association`, welcome screen.
 - [x] 3. Share extension: an Instagram or TikTok link to a running analysis, shown on home.
-- [ ] 4. Widgets: Recently saved, Near you; fed by the store's snapshot in the App Group.
+- [x] 4. Widgets: Recently saved, Near you; fed by the store's snapshot in the App Group.
 - [ ] 5. Mixpanel: the web's event names and props, one module.
 - [ ] 6. Premium: RevenueCat on the App Store; only the backend writes the plan.
 

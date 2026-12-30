@@ -3351,6 +3351,74 @@
           }
         }
       }
+    },
+    "widget.empty": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Share a Reel to Stashh and its places show up here."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stashh’e bir Reel paylaş, mekanları burada görünsün."
+          }
+        }
+      }
+    },
+    "widget.locationOff": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Turn on location in Stashh to see what’s near you."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yakınındakileri görmek için Stashh’te konumu aç."
+          }
+        }
+      }
+    },
+    "widget.nearbyDescription": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your saved places closest to you."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sana en yakın kayıtlı mekanların."
+          }
+        }
+      }
+    },
+    "widget.recentDescription": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The places you saved last."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En son kaydettiğin mekanlar."
+          }
+        }
+      }
     }
   },
   "version": "1.1"

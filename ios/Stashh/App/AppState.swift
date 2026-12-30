@@ -5,6 +5,7 @@
 
 import Foundation
 import Observation
+import WidgetKit
 
 // MARK: - AppState
 
@@ -45,7 +46,11 @@ final class AppState {
         let lists = ListsRepository(client: client)
         let recognitions = RecognitionsRepository(client: client)
         let account = AccountRepository(client: client)
-        let library = LibraryStore(placesRepository: places, listsRepository: lists)
+        let library = LibraryStore(
+            placesRepository: places,
+            listsRepository: lists,
+            snapshots: LibrarySnapshotFile(directory: AppGroup.folder) { WidgetCenter.shared.reloadAllTimelines() }
+        )
 
         authManager = auth
         signIn = SignInModel(repository: SignInRepository(client: client)) { try await auth.signIn(tokenHash: $0) }
@@ -84,10 +89,23 @@ final class AppState {
         }
     }
 
-    /// A link that opened the app.
+    /// A link that opened the app: a widget's place, or the DM's sign-in link.
     func open(_ url: URL) async {
-        guard let link = SignInLink(url: url) else { return }
-        await signIn.signIn(with: link)
+        if let link = PlaceLink(url: url) {
+            await show(link)
+        } else if let link = SignInLink(url: url) {
+            await signIn.signIn(with: link)
+        }
+    }
+
+    /// Shows a widget's place once the library is there: the tap may be what launched the app.
+    private func show(_ link: PlaceLink) async {
+        let settled = Observations { [library, authManager] in
+            library.phase != .loading || authManager.state == .signedOut
+        }
+        for await isSettled in settled where isSettled { break }
+        guard let place = library.place(link.placeId) else { return }
+        router.open(place, from: nil)
     }
 
     /// Back in front: what changed elsewhere (a Reel sent in the DM) shows without a pull.

@@ -13,6 +13,11 @@ enum AppGroup {
     /// The group's defaults: small notes from one process to another.
     static var defaults: UserDefaults { UserDefaults(suiteName: identifier) ?? .standard }
 
+    /// Files both can read: the app's copy of the library, for the widgets.
+    static var folder: URL {
+        FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: identifier) ?? .applicationSupportDirectory
+    }
+
     static let identifier = value("AppGroupIdentifier")
 
     private static func value(_ key: String) -> String {
