@@ -18,6 +18,7 @@ struct StashhApp: App {
                 .environment(appState.analyses)
                 .environment(appState.account)
                 .environment(appState.location)
+                .environment(appState.weather)
                 .environment(appState.router)
                 .environment(\.analytics, appState.analytics)
                 .tint(AppColor.accent)

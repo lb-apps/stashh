@@ -12,7 +12,6 @@ import SwiftUI
 /// A titled part of a page. With `onMore`, the whole header opens the rest.
 struct PageSection<Content: View>: View {
     let title: LocalizedStringResource
-    var meta: LocalizedStringResource?
     var onMore: (() -> Void)?
     /// Content that runs to the screen's edges sets its own margins.
     var isEdgeToEdge = false
@@ -46,13 +45,7 @@ struct PageSection<Content: View>: View {
                     .foregroundStyle(AppColor.textTertiary)
                     .accessibilityHidden(true)
             }
-            Spacer(minLength: Spacing.sm)
-            if let meta {
-                Text(meta)
-                    .textStyle(.caption)
-                    .foregroundStyle(AppColor.textSecondary)
-                    .contentTransition(.numericText())
-            }
+            Spacer(minLength: 0)
         }
         .frame(minHeight: showsChevron ? Spacing.hitMin : nil)
         .accessibilityElement(children: .combine)

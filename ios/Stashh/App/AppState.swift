@@ -37,6 +37,7 @@ final class AppState {
     let analyses: AnalysisStore
     let account: AccountStore
     let location: LocationStore
+    let weather: WeatherStore
     let router: Router
 
     /// Whose library is open.
@@ -64,6 +65,7 @@ final class AppState {
 
         self.analytics = analytics
         location = LocationStore(analytics: analytics)
+        weather = WeatherStore(repository: AppleWeatherRepository())
         router = Router(analytics: analytics)
         authManager = auth
         signIn = SignInModel(repository: SignInRepository(client: client), analytics: analytics) {

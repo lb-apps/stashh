@@ -25,11 +25,6 @@ struct PlacesPage<Header: View>: View {
                 header
                 if !places.isEmpty {
                     FilterBar(filters: $filters, options: GridFilters.Options(places: places, now: now), known: known)
-                    Text(.commonPlaces(shown.count))
-                        .textStyle(.caption)
-                        .foregroundStyle(AppColor.textSecondary)
-                        .contentTransition(.numericText())
-                        .padding(.horizontal, Spacing.gutter)
                 }
                 if shown.isEmpty {
                     Text(places.isEmpty ? emptyMessage : .filterNoMatch)

@@ -15,6 +15,10 @@ Search), plus a share extension, widgets, Mixpanel and Premium. Branch `feat/ios
 - [x] 8. Owner's second round (2026-12-30): glass buttons and native containers everywhere; clear neighbourhood maps
       that frame every place; no result count in search; the gallery follows any downward drag; a selected place is
       flown to and circled in 3D on the map.
+- [x] 9. Owner's third round (2026-12-30): no counts; neighbourhood cards as agreed for the landing, on Apple Maps;
+      category chips evened out and category pages with a banner; search results that move; the map's filter sheet
+      redesigned; walking-time rings and local weather on the map; the first tab is Discover, and a place opens
+      halfway from every screen, as it does on the map.
 
 Stage 1 checked: 42 unit tests; `StashhAPITests` for auth, library, lists and places against the local backend
 (recognitions left out: they cost a real analysis); every screen in the simulator, TR and EN, iPhone 18 Pro and
@@ -24,8 +28,8 @@ SE, large text, Reduce Motion, offline, signed out. Time Profiler shows no app c
 Stage 6 checked: 71 unit tests; paywall, purchase, welcome, restore, no prices, large text and TR/EN in the
 simulator with a pretend shop. Not checked: RevenueCat itself, since no iOS key exists yet.
 
-Needs the owner (blocks going live, not the code): App Group / shared Keychain / Associated Domains on the
-team, App Store Connect products and RevenueCat link, Mixpanel tokens and production `Config` values, final icon.
+Needs the owner (blocks going live, not the code): App Group / shared Keychain / Associated Domains /
+WeatherKit on the team, App Store Connect products and RevenueCat link, Mixpanel tokens and production `Config` values, final icon.
 Not in scope: App Store submission (needs in-app account deletion), iPad layout, dark theme, DM assistant.
 
 ---

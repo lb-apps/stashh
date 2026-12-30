@@ -7,9 +7,11 @@ import SwiftUI
 
 // MARK: - CategoryRail
 
-/// Category pills in two rows that scroll together; the first row takes the odd one.
+/// Category chips in two rows that scroll together; the first row takes the odd one.
 struct CategoryRail: View {
     let categories: [CategoryCount]
+    /// The one switched on, where the rail picks instead of opening.
+    var selected: PlaceCategory?
     let onPick: (CategoryCount) -> Void
 
     private var rows: [[CategoryCount]] {
@@ -24,7 +26,7 @@ struct CategoryRail: View {
                     ForEach(rows, id: \.first?.category) { row in
                         HStack(spacing: Spacing.md) {
                             ForEach(row) { item in
-                                CategoryPill(item: item) { onPick(item) }
+                                CategoryChip(category: item.category, isSelected: item.category == selected) { onPick(item) }
                             }
                         }
                     }
@@ -38,34 +40,43 @@ struct CategoryRail: View {
     }
 }
 
-private struct CategoryPill: View {
-    let item: CategoryCount
+// MARK: - CategoryChip
+
+/// A category's orb and name in a glass capsule. The orb sits the same distance from the left as
+/// from the top and the bottom, which the system's glass button style does not allow.
+private struct CategoryChip: View {
+    let category: PlaceCategory
+    let isSelected: Bool
     let action: () -> Void
+
+    @ScaledMetric(relativeTo: .body) private var orbSize = 28.0
 
     var body: some View {
         Button(action: action) {
             HStack(spacing: Spacing.sm) {
-                CategoryOrb(category: item.category, size: 32)
-                Text(item.category.label)
+                CategoryOrb(category: category, size: orbSize)
+                Text(category.label)
                     .textStyle(.label)
-                    .foregroundStyle(AppColor.textPrimary)
-                Text(item.count, format: .number)
-                    .textStyle(.numeralCaption)
-                    .foregroundStyle(AppColor.textSecondary)
-                    .contentTransition(.numericText())
+                    .foregroundStyle(isSelected ? AppColor.textOnAccent : AppColor.textPrimary)
             }
+            .padding(.vertical, Spacing.sm)
+            .padding(.leading, Spacing.sm)
+            .padding(.trailing, Spacing.xl)
+            .contentShape(.capsule)
+            .glassEffect(isSelected ? .regular.tint(AppColor.accent).interactive() : .regular.interactive(), in: .capsule)
         }
-        .buttonStyle(.glass)
-        .buttonBorderShape(.capsule)
+        .buttonStyle(.plain)
         .accessibilityElement(children: .combine)
-        .accessibilityAddTraits(.isButton)
+        .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
     }
 }
 
 // MARK: - AreaRail
 
-/// Neighbourhoods as small maps, the one with the most saves first and wider.
+/// Neighbourhoods as small maps, the one with the most saves first.
 struct AreaRail: View {
+    private static let tileWidth: CGFloat = 216
+
     let areas: [Area]
     let onPick: (Area) -> Void
 
@@ -73,8 +84,7 @@ struct AreaRail: View {
         ScrollView(.horizontal) {
             LazyHStack(spacing: Spacing.rowGap) {
                 ForEach(areas) { area in
-                    AreaTile(area: area) { onPick(area) }
-                        .frame(width: area == areas.first ? 212 : 150)
+                    AreaTile(area: area) { onPick(area) }.frame(width: Self.tileWidth)
                 }
             }
             .scrollTargetLayout()
@@ -89,30 +99,42 @@ struct AreaRail: View {
 
 // MARK: - AreaTile
 
-/// A neighbourhood or a city: its streets, its name and how many places are saved there.
+/// A neighbourhood or a city: its streets, wider than tall, with its name and how much is saved there
+/// written across them.
 struct AreaTile: View {
     let area: Area
     let action: () -> Void
 
-    static let height: CGFloat = 136
+    private static let nameEdge: CGFloat = 3
+    private static let countEdge: CGFloat = 2
     static func zoomId(_ name: String) -> String { "area.\(name)" }
 
     var body: some View {
         Button(action: action) {
-            VStack(alignment: .leading, spacing: Spacing.md) {
-                AreaSnapshotView(area: area)
-                    .frame(height: Self.height)
-                    .clipShape(.rounded(Radius.cta))
-                    .background {
-                        RoundedRectangle(cornerRadius: Radius.cta).fill(AppColor.fill).elevation(.thumb)
-                    }
-                    .zoomSource(Self.zoomId(area.name), radius: Radius.cta)
-                VStack(alignment: .leading, spacing: Spacing.hairline) {
-                    Text(area.name).textStyle(.callout).foregroundStyle(AppColor.textPrimary)
-                    Text(.commonPlaces(area.count)).textStyle(.caption).foregroundStyle(AppColor.textSecondary)
+            AppColor.fill
+                .aspectRatio(AreaMaps.shape, contentMode: .fit)
+                .overlay {
+                    if let center = AreaMaps.center(of: area.points) { AreaStreets(center: center).id(center) }
                 }
-                .lineLimit(1)
-            }
+                .overlay {
+                    VStack(spacing: 0) {
+                        Text(area.name)
+                            .textStyle(.title2)
+                            .dieCut(edge: Self.nameEdge)
+                            .minimumScaleFactor(0.6)
+                        Text(.commonPlaces(area.count))
+                            .textStyle(.caption.weight(.semibold))
+                            .dieCut(edge: Self.countEdge)
+                    }
+                    .foregroundStyle(AppColor.textPrimary)
+                    .lineLimit(1)
+                    .padding(.horizontal, Spacing.lg)
+                }
+                .clipShape(.rounded(Radius.cta))
+                .background {
+                    RoundedRectangle(cornerRadius: Radius.cta).fill(AppColor.fill).elevation(.thumb)
+                }
+                .zoomSource(Self.zoomId(area.name), radius: Radius.cta)
         }
         .buttonStyle(.pressable)
         .accessibilityElement(children: .combine)
@@ -120,39 +142,29 @@ struct AreaTile: View {
     }
 }
 
-// MARK: - AreaSnapshotView
+// MARK: - AreaStreets
 
-private struct AreaSnapshotView: View {
-    let area: Area
-
-    var body: some View {
-        AppColor.fill
-            .overlay {
-                GeometryReader { geometry in AreaSnapshot(spots: area.spots, size: geometry.size) }
-            }
-            .clipped()
-            .accessibilityHidden(true)
-    }
-}
-
-private struct AreaSnapshot: View {
-    let spots: [AreaSpot]
-    let size: CGSize
+/// The neighbourhood's streets, fading in once they are drawn.
+private struct AreaStreets: View {
+    let center: Coordinate
     @State private var image: UIImage?
 
-    init(spots: [AreaSpot], size: CGSize) {
-        self.spots = spots
-        self.size = size
-        _image = State(initialValue: MapSnapshots.cached(spots, size: size))
+    init(center: Coordinate) {
+        self.center = center
+        _image = State(initialValue: AreaMaps.cached(at: center))
     }
 
     var body: some View {
         ZStack {
-            if let image { Image(uiImage: image).transition(.opacity) }
+            if let image {
+                Image(uiImage: image).resizable().scaledToFill().transition(.opacity)
+            }
         }
-        .task(id: spots) {
-            guard let loaded = await MapSnapshots.shared.snapshot(of: spots, size: size) else { return }
-            withAnimation(Motion.fade) { image = loaded }
+        .accessibilityHidden(true)
+        .task {
+            guard image == nil else { return }
+            let drawn = await AreaMaps.shared.map(at: center)
+            withAnimation(Motion.fade) { image = drawn }
         }
     }
 }

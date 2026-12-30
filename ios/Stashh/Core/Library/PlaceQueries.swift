@@ -71,19 +71,13 @@ struct CategoryCount: Identifiable, Hashable, Sendable {
     var id: PlaceCategory { category }
 }
 
-/// A neighbourhood or a city: its name, how many places are saved there, and where they are.
+/// A neighbourhood or a city: its name and where its places are.
 struct Area: Identifiable, Hashable, Sendable {
     let name: String
     let count: Int
     /// At least one.
-    let spots: [AreaSpot]
+    let points: [Coordinate]
     var id: String { name }
-}
-
-/// Where one of an area's places is, and of which kind: what the area's small map shows.
-struct AreaSpot: Hashable, Sendable {
-    let location: Coordinate
-    let category: PlaceCategory
 }
 
 extension Sequence where Element == Place {
@@ -106,12 +100,10 @@ extension Sequence where Element == Place {
 
     /// Areas that can be drawn on a map: at least one of their places has a location.
     func areas(by area: (Place) -> String?) -> [Area] {
-        let spots = Dictionary(grouping: self, by: area).mapValues { places in
-            places.compactMap { place in place.location.map { AreaSpot(location: $0, category: place.categoryGroup) } }
-        }
+        let points = Dictionary(grouping: self, by: area).mapValues { $0.compactMap(\.location) }
         return counted(by: area).compactMap { name, count in
-            guard let spots = spots[name], !spots.isEmpty else { return nil }
-            return Area(name: name, count: count, spots: spots)
+            guard let points = points[name], !points.isEmpty else { return nil }
+            return Area(name: name, count: count, points: points)
         }
     }
 }
@@ -139,7 +131,8 @@ struct PlaceFilters: Equatable, Sendable {
     /// In metres; `nil` is any distance.
     var distance: Double?
 
-    static let distances: [Double] = [1_000, 3_000]
+    /// What the distance filter stops at, in metres.
+    static let distances: [Double] = [500, 1_000, 2_000, 3_000, 5_000]
 
     var isActive: Bool { self != PlaceFilters() }
 

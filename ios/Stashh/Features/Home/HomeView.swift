@@ -16,7 +16,7 @@ struct HomeView: View {
             .animation(Motion.soft, value: analyses.running.map(\.id))
             .animation(Motion.soft, value: analyses.failures)
             .sensoryFeedback(.success, trigger: analyses.landings)
-            .navigationTitle(Text(.tabPlaces))
+            .navigationTitle(Text(.tabDiscover))
             .toolbarTitleDisplayMode(.inlineLarge)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
@@ -61,7 +61,7 @@ private struct HomeSections: View {
             LazyVStack(alignment: .leading, spacing: Spacing.huge) {
                 if !analyses.isEmpty { AnalysisCards() }
 
-                PageSection(title: .homeSavedSpots, meta: .commonPlaces(index.newest.count), onMore: { router.push(.recent) }) {
+                PageSection(title: .homeSavedSpots, onMore: { router.push(.recent) }) {
                     PlaceGrid(places: Array(index.newest.prefix(Self.savedLimit)), surface: "home.saved", entry: .home)
                     if index.newest.count > Self.savedLimit {
                         WideButton(title: .homeSeeAll) { router.push(.recent) }
@@ -117,7 +117,7 @@ private struct NearYouSection: View {
     }
 }
 
-/// Up to three lists as stacks, the rest behind a count, and the button that starts a new one.
+/// Up to three lists as stacks, the way to the rest, and the button that starts a new one.
 private struct ListsSection: View {
     private static let limit = 3
 
@@ -134,7 +134,7 @@ private struct ListsSection: View {
                     }
                 }
                 if lists.count > Self.limit {
-                    MoreListsRow(count: lists.count - Self.limit) { router.push(.library) }
+                    MoreListsRow { router.push(.library) }
                 }
                 StarterButton(title: .homeCreateList, symbol: "plus") { router.sheet = .newList }
             }

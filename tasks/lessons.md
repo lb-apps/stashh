@@ -448,3 +448,23 @@ drags that are not straight down; the map only nudged a tapped pin out of the sh
 - A sheet that can change what it shows while it is up needs `.id(…)` on what it shows: SwiftUI keeps the old
   `@State`. Tapping a second pin showed the first place's photos, and would have saved its note.
 - Try the second thing too: another pin with a card open, back from full height, Reduce Motion.
+
+## 2026-12-30 — iOS: look for what was already agreed, and do not ship a flat screen
+
+**Correction:** "hicbir yerde 17 mekan 12 kategori gibi ifadeler olmasin"; "semtlerin altindaki harita tasarimi
+yanlis, biz bunu degistirmistik"; "ya mapbox kullanmayacaksin appde her zaman apple maps"; "text dikeyde ortali
+degil"; "filtre sheet'inin tasarimi … zayif ve cok duz"; "cemberler pek visually tastey degil"; "metre degil de
+belki … 3dk"; "kategorilerin sayfalarinda … banner"; "arama yaparken sonuclarin gelislerinde de native animasyon"
+
+**What happened:** One count was removed from search after the last correction and the rest were left. The
+neighbourhood map was designed again though a version had been agreed in another session, and when that was found,
+its vendor was copied along with its look. A default `Form`, a plain page title and thin blue circles were taken as
+done because they worked. A line-height multiple pushed every button's letters 1 pt down.
+
+**How to apply:**
+- A correction names one case of a rule. Look for the rule's other cases in the same round.
+- Before designing a part that exists on the web or the landing, find the agreed version. Copy the look, not the
+  vendor behind it: on iOS the platform's own service comes first.
+- Compare a new screen with the best one in the app. A bare form or a bare title is a draft.
+- Give the measure people think in: minutes on foot, not metres.
+- Single-line control text keeps the font's own line height; check centring in pixels.

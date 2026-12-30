@@ -52,7 +52,7 @@ struct CategorySticker: View {
 
 // MARK: - CategoryOrb
 
-/// A category as a round disc: list covers, pills, the scoreboard's tiles.
+/// A category as a round disc: list covers, chips, the library's tiles.
 struct CategoryOrb: View {
     let category: PlaceCategory
     var size: CGFloat = 44

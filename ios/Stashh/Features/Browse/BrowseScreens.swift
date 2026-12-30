@@ -23,19 +23,75 @@ struct RecentScreen: View {
 
 // MARK: - CategoryScreen
 
+/// A category: a banner in its colour, running under the bar, and its places below.
 struct CategoryScreen: View {
     let category: PlaceCategory
     @Environment(LibraryStore.self) private var library
-    @Environment(Router.self) private var router
+    @State private var isBannerGone = false
 
     var body: some View {
         let places = library.index.places(in: category)
-        PlacesPage(places: places, surface: "category.\(category.rawValue)", entry: .category, known: .category)
-            .navigationTitle(Text(category.label))
-            .toolbarTitleDisplayMode(.large)
-            .toolbar {
-                ShowOnMapButton(places: places, filters: PlaceFilters(category: category))
+        PlacesPage(places: places, surface: "category.\(category.rawValue)", entry: .category, known: .category) {
+            CategoryBanner(category: category)
+                .stretchesWhenPulled()
+                .onScrollVisibilityChange(threshold: 0.35) { isBannerGone = !$0 }
+        }
+        .ignoresSafeArea(edges: .top)
+        .toolbar {
+            // The banner's name moves up into the bar once the banner is scrolled away.
+            ToolbarItem(placement: .principal) {
+                Text(category.label)
+                    .textStyle(.label)
+                    .foregroundStyle(AppColor.textPrimary)
+                    .opacity(isBannerGone ? 1 : 0)
+                    .accessibilityHidden(!isBannerGone)
             }
+            ShowOnMapButton(places: places, filters: PlaceFilters(category: category), tint: isBannerGone ? AppColor.accent : AppColor.textOnAccent)
+        }
+        // Over the banner the bar is only its white buttons: no veil, light status bar.
+        .toolbarColorScheme(isBannerGone ? .light : .dark, for: .navigationBar)
+        .scrollEdgeEffectHidden(!isBannerGone, for: .top)
+        .animation(Motion.fade, value: isBannerGone)
+    }
+}
+
+/// The category as a poster: its colour, its symbol large and cropped behind, its sticker and its name.
+private struct CategoryBanner: View {
+    let category: PlaceCategory
+
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    private static let height: CGFloat = 268
+    private static let backdropSize: CGFloat = 260
+    private static let stickerWidth: CGFloat = 104
+
+    var body: some View {
+        AppGradient.banner(category)
+            .frame(height: Self.height)
+            .overlay(alignment: .topTrailing) {
+                CategoryGlyph(category: category, size: Self.backdropSize)
+                    .opacity(0.14)
+                    .rotationEffect(.degrees(-14))
+                    .offset(x: Self.backdropSize * 0.24, y: -Spacing.lg)
+            }
+            .overlay(alignment: .bottomTrailing) {
+                if !typeSize.isAccessibilitySize {
+                    CategorySticker(category: category, width: Self.stickerWidth)
+                        .padding(Spacing.section)
+                }
+            }
+            .overlay(alignment: .bottomLeading) {
+                Text(category.label)
+                    .textStyle(.display1)
+                    .foregroundStyle(AppColor.textOnAccent)
+                    .minimumScaleFactor(0.5)
+                    .lineLimit(2)
+                    .padding(.horizontal, Spacing.gutter)
+                    .padding(.bottom, Spacing.section)
+                    .padding(.trailing, typeSize.isAccessibilitySize ? 0 : Self.stickerWidth + Spacing.section)
+                    .accessibilityAddTraits(.isHeader)
+            }
+            .clipped()
     }
 }
 
@@ -84,11 +140,7 @@ struct AreaScreen: View {
         PlacesPage(places: places, surface: "area.\(name)", entry: .area, known: .area) {
             AreaMap(places: places)
                 .frame(height: Self.mapHeight)
-                // Pulled down, the map stretches instead of leaving a gap.
-                .visualEffect { content, proxy in
-                    let pull = max(0, proxy.frame(in: .scrollView).minY)
-                    return content.scaleEffect(1 + pull / proxy.size.height, anchor: .bottom)
-                }
+                .stretchesWhenPulled()
             Text(name)
                 .textStyle(.display2)
                 .foregroundStyle(AppColor.textPrimary)
@@ -146,7 +198,7 @@ struct AreasScreen: View {
 
     var body: some View {
         ScrollView {
-            LazyVGrid(columns: [GridItem(spacing: Spacing.xl), GridItem()], spacing: Spacing.section) {
+            LazyVGrid(columns: [GridItem(spacing: Spacing.rowGap), GridItem()], spacing: Spacing.rowGap) {
                 ForEach(library.index.neighbourhoods) { area in
                     AreaTile(area: area) { router.open(area, entry: .areas) }
                 }
@@ -160,12 +212,23 @@ struct AreasScreen: View {
     }
 }
 
+private extension View {
+    /// Pulled down, the header of a page stretches instead of leaving a gap above it.
+    func stretchesWhenPulled() -> some View {
+        visualEffect { content, proxy in
+            let pull = max(0, proxy.frame(in: .scrollView).minY)
+            return content.scaleEffect(1 + pull / proxy.size.height, anchor: .bottom)
+        }
+    }
+}
+
 // MARK: - ShowOnMapButton
 
 /// Takes the page's places to the map tab.
 private struct ShowOnMapButton: ToolbarContent {
     let places: [Place]
     let filters: PlaceFilters
+    var tint = AppColor.accent
     @Environment(Router.self) private var router
 
     var body: some ToolbarContent {
@@ -174,6 +237,7 @@ private struct ShowOnMapButton: ToolbarContent {
                 router.showOnMap(MapRequest(frame: .points(places.compactMap(\.location)), filters: filters))
             }
             .disabled(places.allSatisfy { $0.location == nil })
+            .tint(tint)
         }
     }
 }

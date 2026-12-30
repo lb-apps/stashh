@@ -47,13 +47,7 @@ struct ListPickerSheet: View {
                     category: list.coverCategory ?? library.index.places(inList: list.id).first?.categoryGroup ?? .other,
                     size: 40
                 )
-                VStack(alignment: .leading, spacing: Spacing.hairline) {
-                    Text(list.title).textStyle(.label).foregroundStyle(AppColor.textPrimary)
-                    Text(.commonPlaces(list.placeCount))
-                        .textStyle(.caption)
-                        .foregroundStyle(AppColor.textSecondary)
-                        .contentTransition(.numericText())
-                }
+                Text(list.title).textStyle(.label).foregroundStyle(AppColor.textPrimary)
                 Spacer(minLength: 0)
                 Image(systemName: isIn ? "checkmark.circle.fill" : "plus.circle")
                     .font(.title2)

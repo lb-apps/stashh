@@ -9,7 +9,7 @@ import SwiftUI
 // MARK: - Destinations
 
 enum AppTab: Hashable {
-    case places, map, search
+    case discover, map, search
 }
 
 /// Pages that push onto a tab's stack: drill-downs into the library.
@@ -62,15 +62,15 @@ struct MapRequest: Equatable {
 @MainActor
 @Observable
 final class Router {
-    var tab: AppTab = .places
-    var placesPath: [Route] = []
+    var tab: AppTab = .discover
+    var discoverPath: [Route] = []
     var searchPath: [Route] = []
     var sheet: SheetRoute?
     /// Taken by the map once it is on screen.
     var mapRequest: MapRequest?
 
-    /// How far up the place's sheet is.
-    var placeDetent = PresentationDetent.large
+    /// How far up the place's sheet is. Every place opens halfway: a first look, and the page behind stays in sight.
+    var placeDetent = PresentationDetent.medium
 
     /// The place whose sheet is up, for the pin that stands for it.
     var openPlaceId: String? {
@@ -85,7 +85,7 @@ final class Router {
 
     func open(_ place: Place, entry: AnalyticsEvent.PlaceEntry, from zoomId: String?) {
         analytics.track(.placeViewed(entry: entry))
-        placeDetent = tab == .map ? .medium : .large
+        placeDetent = .medium
         sheet = .place(id: place.id, zoomId: zoomId)
     }
 
@@ -104,14 +104,14 @@ final class Router {
         push(.area(area.name))
     }
 
-    /// Pushes onto the stack in front. The map has none: its pages open in Places.
+    /// Pushes onto the stack in front. The map has none: its pages open in Discover.
     func push(_ route: Route) {
         switch tab {
         case .search:
             searchPath.append(route)
-        case .places, .map:
-            tab = .places
-            placesPath.append(route)
+        case .discover, .map:
+            tab = .discover
+            discoverPath.append(route)
         }
     }
 
@@ -122,8 +122,8 @@ final class Router {
 
     /// Back to a first launch, for the next person who signs in.
     func reset() {
-        tab = .places
-        placesPath = []
+        tab = .discover
+        discoverPath = []
         searchPath = []
         sheet = nil
         mapRequest = nil

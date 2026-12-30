@@ -59,7 +59,7 @@ struct ProfileSheet: View {
 
 // MARK: - IdCard
 
-/// Who you are on Stashh: a slightly crooked dashed card with your numbers on it.
+/// Who you are on Stashh: a slightly crooked dashed card.
 private struct IdCard: View {
     let me: Me
     @Environment(LibraryStore.self) private var library
@@ -101,11 +101,6 @@ private struct IdCard: View {
                         .foregroundStyle(AppColor.textSecondary)
                 }
             }
-            HStack(spacing: Spacing.md) {
-                stat(me.savedCount, .profilePlaces)
-                stat(library.lists.count, .profileLists)
-                stat(index.cities.count, .profileCities)
-            }
         }
         .padding(Spacing.xxl)
         .overlay {
@@ -130,20 +125,6 @@ private struct IdCard: View {
     private func whereAndSince(city: String?) -> String {
         let joined = String(localized: .profileJoined(me.createdAt.formatted(.dateTime.month(.wide).year())))
         return [city, joined].compactMap(\.self).joined(separator: " · ")
-    }
-
-    private func stat(_ value: Int, _ label: LocalizedStringResource) -> some View {
-        VStack(spacing: Spacing.hairline) {
-            Text(value, format: .number)
-                .textStyle(.numeral)
-                .foregroundStyle(AppColor.textPrimary)
-                .contentTransition(.numericText())
-            Text(label).textStyle(.micro).foregroundStyle(AppColor.textSecondary).lineLimit(1).minimumScaleFactor(0.7)
-        }
-        .frame(maxWidth: .infinity)
-        .padding(.vertical, Spacing.lg)
-        .background(AppColor.surfaceCard, in: .rounded(Radius.button))
-        .accessibilityElement(children: .combine)
     }
 }
 
