@@ -83,6 +83,8 @@ sources, since an @handle on TikTok is a TikTok handle.
 | 3. Fetch result by result id | `APIEndpoint.recognitionResult(resultId:)` | `GET /recognitions/result?id=` |
 | 4. Save the chosen places | `APIEndpoint.addPlaces(body:)` | `POST /places` with `source: "recognition"` |
 | 5. Mark the result handled (optional) | `APIEndpoint.commitRecognition(id:)` | `POST /recognitions/:id/commit` |
+| Share sheet (`StashhShare`): enqueue and save what is found (`save_places: true`) | `APIEndpoint.createRecognition(sourceURL:)` | `POST /recognitions` |
+| Analyses under way, on home (`AnalysisStore`; from the share sheet and from DMs) | `APIEndpoint.recognitions(limit:)` | `GET /recognitions?limit=` |
 | Latest recognitions ("From your reels", "Last pulled in") | `APIEndpoint.recognitions(limit:)` | `GET /recognitions?limit=` |
 
 **Committing saves nothing.** Places reach the library only through `POST /places` (step 4), which also records the recognition as each place's `source`. Recognitions sent over Instagram DM skip steps 3–5: the worker saves everything they find to the sender's library before the task completes (`options.auto_save`).

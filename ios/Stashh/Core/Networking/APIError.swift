@@ -31,12 +31,12 @@ enum APIError: Error, Sendable {
     case recognitionNotReady
 
     // Validation
-    case validationError(message: String, details: [String: String]?)
+    case validationError(message: String)
 
     // Limits
     case rateLimited
     /// Today's free analyses are used up and there are no credits left.
-    case recognitionQuota
+    case recognitionQuota(nextFreeAt: Date?)
 
     // Generic server error
     case serverError(statusCode: Int, message: String, code: String)
@@ -70,7 +70,7 @@ extension APIError: LocalizedError {
 
 extension APIError {
     /// Maps a backend error code string + HTTP status to a typed APIError.
-    static func from(code: String, message: String, statusCode: Int, details: [String: String]?) -> APIError {
+    static func from(code: String, message: String, statusCode: Int, details: [String: Any]? = nil) -> APIError {
         switch code {
         case "UNAUTHORIZED":
             return .unauthorized
@@ -99,11 +99,11 @@ extension APIError {
         case "RECOGNITION_NOT_READY":
             return .recognitionNotReady
         case "VALIDATION_ERROR":
-            return .validationError(message: message, details: details)
+            return .validationError(message: message)
         case "RATE_LIMIT":
             return .rateLimited
         case "RECOGNITION_QUOTA":
-            return .recognitionQuota
+            return .recognitionQuota(nextFreeAt: (details?["next_free_at"] as? String).flatMap(BackendDate.parse))
         default:
             return .serverError(statusCode: statusCode, message: message, code: code)
         }

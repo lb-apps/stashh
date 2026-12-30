@@ -11,7 +11,7 @@ export type RecognitionStage = (typeof RECOGNITION_STAGES)[number];
 
 export interface RecognitionTaskOptions {
   bypass_cache?: boolean;
-  /** Save every place found to the owner's library on completion (channel recognitions). */
+  /** Save every place found to the owner's library on completion (channels, the iOS share sheet). */
   auto_save?: boolean;
 }
 
@@ -32,6 +32,8 @@ export const createRecognitionRequestSchema = z.object({
   source_url: z
     .url()
     .refine(isSupportedSourceUrl, "Must be an Instagram post, Reel or IGTV link, or a TikTok video link"),
+  /** Save every place found to the caller's library, without a `POST /places` afterwards. */
+  save_places: z.boolean().default(false),
 });
 
 /**
@@ -70,7 +72,7 @@ const sharedMediaSchema = z.object({
 
 /** Internal API: a URL like the public API (with the caption the channel received, if any), or media a channel received. */
 export const createInternalRecognitionRequestSchema = z.union([
-  createRecognitionRequestSchema.extend({ caption: z.string().max(10_000).nullable().optional() }),
+  createRecognitionRequestSchema.pick({ source_url: true }).extend({ caption: z.string().max(10_000).nullable().optional() }),
   z.object({ shared_media: sharedMediaSchema }),
 ]);
 

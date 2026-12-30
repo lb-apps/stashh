@@ -166,7 +166,7 @@ private extension APIResponse {
                 code: error.code,
                 message: error.message,
                 statusCode: 0,
-                details: error.details?.value as? [String: String]
+                details: error.details?.value as? [String: Any]
             )
         }
         throw APIError.serverError(statusCode: 0, message: "Unknown server error", code: "UNKNOWN")

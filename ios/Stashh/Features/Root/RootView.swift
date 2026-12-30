@@ -28,7 +28,7 @@ struct RootView: View {
         .onChange(of: scenePhase) { _, phase in
             switch phase {
             case .active: Task { await appState.becameActive() }
-            case .background: appState.location.pause()
+            case .background: appState.enteredBackground()
             default: break
             }
         }

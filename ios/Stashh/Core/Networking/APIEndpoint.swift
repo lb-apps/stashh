@@ -177,7 +177,7 @@ extension APIEndpoint {
 extension APIEndpoint {
     /// POST /recognitions — enqueue a new recognition task
     static func createRecognition(sourceURL: String) -> Self {
-        Self(path: "/recognitions", method: .post, body: CreateRecognitionRequest(sourceUrl: sourceURL))
+        Self(path: "/recognitions", method: .post, body: CreateRecognitionRequest(sourceUrl: sourceURL, savePlaces: true))
     }
 
     /// GET /recognitions — the person's latest analyses, newest first

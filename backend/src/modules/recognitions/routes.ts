@@ -96,6 +96,7 @@ recognitionsRouter.post("/", async (req, res, next) => {
       source: { kind: "url", url: parsedBody.data.source_url },
       options: {
         bypass_cache: req.headers["x-bypass-cache"] === "true",
+        auto_save: parsedBody.data.save_places,
       },
     });
 
