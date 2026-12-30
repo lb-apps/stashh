@@ -21,6 +21,8 @@ final class SignInModel {
 
     private(set) var isSigningIn = false
     private(set) var failure: Failure?
+    /// Called once a link has signed someone in, with their id.
+    @ObservationIgnored var didSignIn: (SignInLink, String) -> Void = { _, _ in }
 
     private let repository: any SignInRepositoryProtocol
     private let analytics: any Analytics
@@ -61,8 +63,10 @@ final class SignInModel {
         do {
             let token = try await repository.redeem(link)
             // Named before the event: this device may still carry the last person's id.
-            analytics.identify(try await startSession(token.tokenHash))
+            let userId = try await startSession(token.tokenHash)
+            analytics.identify(userId)
             analytics.track(.mapLinkOpened)
+            didSignIn(link, userId)
         } catch APIError.signInLinkInvalid {
             failure = .invalidLink
         } catch let error as APIError where error.isOffline {

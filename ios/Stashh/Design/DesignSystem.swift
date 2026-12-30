@@ -290,10 +290,10 @@ enum Elevation: Sendable {
 extension View {
     /// Discovery's shadow. Put it on an opaque shape (a card's background), not on a tree of text:
     /// a shadow under a shape is drawn once and never re-rendered while scrolling.
-    func elevation(_ elevation: Elevation) -> some View {
+    func elevation(_ elevation: Elevation, isOn: Bool = true) -> some View {
         let (far, near) = elevation.layers
-        return shadow(color: far.color, radius: far.radius, y: far.y)
-            .shadow(color: near.color, radius: near.radius, y: near.y)
+        return shadow(color: isOn ? far.color : .clear, radius: far.radius, y: far.y)
+            .shadow(color: isOn ? near.color : .clear, radius: near.radius, y: near.y)
     }
 }
 

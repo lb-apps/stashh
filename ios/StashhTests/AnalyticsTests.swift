@@ -38,6 +38,12 @@ struct AnalyticsEventTests {
         (.placeViewed(entry: .mapPin), "place_viewed", ["entry": .text("map_pin")]),
         (.placeVisited(isVisited: false), "place_visited", ["is_visited": .flag(false)]),
         (.placeNoteSaved(hasNote: true), "place_note_saved", ["has_note": .flag(true)]),
+        (.paywallViewed(.dm), "paywall_viewed", ["source": .text("dm")]),
+        (.premiumPlanSelected(.yearly), "premium_plan_selected", ["period": .text("yearly"), "available": .flag(true)]),
+        (
+            .premiumPurchased(.monthly, price: 129.99, currency: "TRY"), "premium_purchased",
+            ["period": .text("monthly"), "store": .text("app_store"), "price": .amount(129.99), "currency": .text("TRY")]
+        ),
         (.sourcePostOpened, "source_post_opened", ["surface": .text("place")]),
         (
             .locationPermissionAnswered(isGranted: true, surface: .homePrompt), "location_permission_answered",

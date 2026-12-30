@@ -3,6 +3,7 @@
 //  Stashh
 //
 
+import StoreKit
 import SwiftUI
 
 /// The person's card, their plan and credits, the device's settings, and signing out.
@@ -166,6 +167,7 @@ private struct RegularSticker: View {
 
 private struct PlanSection: View {
     let billing: BillingStatus
+    @Environment(AppState.self) private var appState
 
     var body: some View {
         Section {
@@ -182,6 +184,11 @@ private struct PlanSection: View {
             LabeledContent {
                 Text(billing.credits, format: .number).figure()
             } label: { Text(.profileCredits) }
+            if billing.plan == .premium {
+                if billing.isSubscription { ManageSubscriptionButton(billing: billing) }
+            } else if appState.shop != nil {
+                Button(.profileSeePremium) { appState.router.sheet = .premium(.profile) }
+            }
         } header: { Text(.profilePlan) } footer: {
             if billing.leftToday == 0, let next = billing.nextFreeAt, next > .now {
                 Text(.profileNextFree(next.formatted(.relative(presentation: .numeric))))
@@ -199,6 +206,39 @@ private struct PlanSection: View {
                     }
                 }
             } header: { Text(.profileEarn) }
+        }
+    }
+}
+
+/// Where the subscription is changed or cancelled: the App Store's own sheet, or the page of the
+/// store it was bought from.
+private struct ManageSubscriptionButton: View {
+    let billing: BillingStatus
+    @Environment(AppState.self) private var appState
+    @Environment(\.openURL) private var openURL
+    @State private var isShowingAppStore = false
+    @State private var webPage: URL?
+
+    var body: some View {
+        Group {
+            if billing.isFromAppStore {
+                Button(.profileManageSubscription) {
+                    appState.analytics.track(.subscriptionManageOpened)
+                    isShowingAppStore = true
+                }
+                .manageSubscriptionsSheet(isPresented: $isShowingAppStore)
+                .onChange(of: isShowingAppStore) { _, isShowing in
+                    if !isShowing { Task { await appState.account.sync() } }
+                }
+            } else if let webPage {
+                Button(.profileManageSubscription) {
+                    appState.analytics.track(.subscriptionManageOpened)
+                    openURL(webPage)
+                }
+            }
+        }
+        .task {
+            if !billing.isFromAppStore { webPage = await appState.shop?.managementURL() }
         }
     }
 }

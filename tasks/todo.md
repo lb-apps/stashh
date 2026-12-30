@@ -9,12 +9,15 @@ Search), plus a share extension, widgets, Mixpanel and Premium. Branch `feat/ios
 - [x] 3. Share extension: an Instagram or TikTok link to a running analysis, shown on home.
 - [x] 4. Widgets: Recently saved, Near you; fed by the store's snapshot in the App Group.
 - [x] 5. Mixpanel: the web's event names and props, one module.
-- [ ] 6. Premium: RevenueCat on the App Store; only the backend writes the plan.
+- [x] 6. Premium: RevenueCat on the App Store; only the backend writes the plan.
 
 Stage 1 checked: 42 unit tests; `StashhAPITests` for auth, library, lists and places against the local backend
 (recognitions left out: they cost a real analysis); every screen in the simulator, TR and EN, iPhone 18 Pro and
 SE, large text, Reduce Motion, offline, signed out. Time Profiler shows no app code in the first sheet's 350 ms
 (SwiftUI's own setup, debug build). Hitches need a real device: Instruments does not record them in the simulator.
+
+Stage 6 checked: 71 unit tests; paywall, purchase, welcome, restore, no prices, large text and TR/EN in the
+simulator with a pretend shop. Not checked: RevenueCat itself, since no iOS key exists yet.
 
 Needs the owner (blocks going live, not the code): App Group / shared Keychain / Associated Domains on the
 team, App Store Connect products and RevenueCat link, Mixpanel tokens and production `Config` values, final icon.

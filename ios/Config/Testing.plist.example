@@ -14,6 +14,8 @@
 	<!-- Mixpanel project token; empty sends nothing -->
 	<key>MixpanelToken</key>
 	<string></string>
+	<key>RevenueCatAPIKey</key>
+	<string></string>
 
 	<!-- Test account credentials -->
 	<key>DevTestEmail</key>

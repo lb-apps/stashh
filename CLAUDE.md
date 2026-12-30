@@ -271,8 +271,10 @@ credit. Only an analysis that finds a place counts. Guide: [docs/api-screen-map.
   `default` (`$rc_monthly`, `$rc_annual`); its Paddle web config `app6e836d09cf` is the sandbox
   account (product "Stashh Premium", prices `premium_monthly` / `premium_yearly`). The Paddle API key
   lives only in RevenueCat; never put it in the repo or an env file.
+- **iOS sells through the App Store** with the same offering: `RevenueCatShop` behind `PremiumShop`
+  (`ios/Stashh/Core/Purchases/`), on only where `RevenueCatAPIKey` is in `ios/Config/<Env>.plist`.
 - **A bought Premium has one writer:** `syncFromRevenueCat` re-reads the person's RevenueCat
-  subscriptions and writes the plan; `/billing/sync` (web, after a purchase) and
+  subscriptions and writes the plan; `/billing/sync` (web and iOS, after a purchase) and
   `/webhooks/revenuecat` both call it, so neither ever applies a delta. Owner and mock plans are left
   alone. The web sells only where `NEXT_PUBLIC_REVENUECAT_API_KEY` is set (never in production before
   Paddle is live); the backend grants only from `REVENUECAT_ENVIRONMENTS`.

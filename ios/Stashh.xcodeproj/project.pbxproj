@@ -13,6 +13,7 @@
 		A17E1771EAD25760FD557E13 /* StashhShare.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 19DDE68289CFB856F4E4E916 /* StashhShare.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		AF000001000000000000AAAA /* Auth in Frameworks */ = {isa = PBXBuildFile; productRef = AF000003000000000000AAAA /* Auth */; };
 		B1000001000000000000BBBB /* Supabase in Frameworks */ = {isa = PBXBuildFile; productRef = B1000005000000000000BBBB /* Supabase */; };
+		BB731B63E215C85E9BD85CE1 /* RevenueCat in Frameworks */ = {isa = PBXBuildFile; productRef = CE3308763865432611FD88C8 /* RevenueCat */; };
 		BF000001000000000000BBBB /* Auth in Frameworks */ = {isa = PBXBuildFile; productRef = BF000003000000000000BBBB /* Auth */; };
 		CF100001000000000000CCCC /* IssueReporting in Frameworks */ = {isa = PBXBuildFile; productRef = CF100003000000000000CCCC /* IssueReporting */; };
 		D08A4755338BA1FBB001D396 /* Auth in Frameworks */ = {isa = PBXBuildFile; productRef = 2CB63A956669E891176D34CB /* Auth */; };
@@ -216,6 +217,7 @@
 				A1000003000000000000AAAA /* Supabase in Frameworks */,
 				AF000001000000000000AAAA /* Auth in Frameworks */,
 				46C0286D172CE20CAEBE1F8C /* Mixpanel in Frameworks */,
+				BB731B63E215C85E9BD85CE1 /* RevenueCat in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -320,6 +322,7 @@
 				A1000002000000000000AAAA /* Supabase */,
 				AF000003000000000000AAAA /* Auth */,
 				1454EE7F178525E35E84E535 /* Mixpanel */,
+				CE3308763865432611FD88C8 /* RevenueCat */,
 			);
 			productName = Stashh;
 			productReference = 6ECB9B142F75B84D008FD833 /* Stashh.app */;
@@ -460,6 +463,7 @@
 				A1000001000000000000AAAA /* XCRemoteSwiftPackageReference "supabase-swift" */,
 				CF100002000000000000CCCC /* XCRemoteSwiftPackageReference "xctest-dynamic-overlay" */,
 				7EFFBCA69EC788BC1B4F71F0 /* XCRemoteSwiftPackageReference "mixpanel-swift" */,
+				01E5AE50A2C803A0FDEB8B37 /* XCRemoteSwiftPackageReference "purchases-ios-spm" */,
 			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = 6ECB9B152F75B84D008FD833 /* Products */;
@@ -1133,6 +1137,14 @@
 /* End XCConfigurationList section */
 
 /* Begin XCRemoteSwiftPackageReference section */
+		01E5AE50A2C803A0FDEB8B37 /* XCRemoteSwiftPackageReference "purchases-ios-spm" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/RevenueCat/purchases-ios-spm";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 5.116.0;
+			};
+		};
 		7EFFBCA69EC788BC1B4F71F0 /* XCRemoteSwiftPackageReference "mixpanel-swift" */ = {
 			isa = XCRemoteSwiftPackageReference;
 			repositoryURL = "https://github.com/mixpanel/mixpanel-swift";
@@ -1194,6 +1206,11 @@
 			isa = XCSwiftPackageProductDependency;
 			package = A1000001000000000000AAAA /* XCRemoteSwiftPackageReference "supabase-swift" */;
 			productName = Auth;
+		};
+		CE3308763865432611FD88C8 /* RevenueCat */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 01E5AE50A2C803A0FDEB8B37 /* XCRemoteSwiftPackageReference "purchases-ios-spm" */;
+			productName = RevenueCat;
 		};
 		CF100003000000000000CCCC /* IssueReporting */ = {
 			isa = XCSwiftPackageProductDependency;

@@ -77,6 +77,14 @@ enum AppConfig {
     /// `app_env` on every event, as on the web.
     static var analyticsEnvironment: String { isDebug || isStaging ? "development" : "production" }
 
+    // MARK: - Premium
+
+    /// RevenueCat's public key for this app. Without one Premium is not for sale.
+    static var revenueCatAPIKey: String? {
+        let value = plist["RevenueCatAPIKey"] as? String
+        return value?.isEmpty == false ? value : nil
+    }
+
     // MARK: - Debug Credentials
 
     /// Email for debug auto-login. Non-nil only when set in the config plist.
