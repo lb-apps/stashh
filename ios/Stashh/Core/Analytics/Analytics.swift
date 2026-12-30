@@ -59,6 +59,7 @@ final class MixpanelAnalytics: Analytics {
             case .text(let text): text
             case .count(let count): count
             case .flag(let flag): flag
+            case .amount(let amount): NSDecimalNumber(decimal: amount).doubleValue
             }
         }
         mixpanel?.track(event: event.name, properties: properties)

@@ -35,10 +35,20 @@ final class AccountStore {
                 AnalyticsProfile(name: me.displayName, instagramUsername: me.instagramUsername, createdAt: me.createdAt)
             )
         }
-        if let billing = loaded.1, billing != self.billing {
-            if billing.plan != self.billing?.plan { analytics.setProfile(AnalyticsProfile(plan: billing.plan)) }
-            self.billing = billing
-        }
+        if let billing = loaded.1 { show(billing) }
+    }
+
+    /// After a purchase: the backend re-reads the subscription and writes the plan.
+    func sync() async {
+        let session = session
+        guard let billing = try? await repository.syncBilling(), session == self.session else { return }
+        show(billing)
+    }
+
+    private func show(_ billing: BillingStatus) {
+        guard billing != self.billing else { return }
+        if billing.plan != self.billing?.plan { analytics.setProfile(AnalyticsProfile(plan: billing.plan)) }
+        self.billing = billing
     }
 
     func clear() {

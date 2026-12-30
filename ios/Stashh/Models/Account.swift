@@ -40,6 +40,9 @@ struct BillingStatus: Codable, Sendable, Hashable {
     let credits: Int
     let tasks: [TaskStatus]
 
+    /// Bought, not given by Stashh.
+    var isSubscription: Bool { planSource == "revenuecat" }
+    var isFromAppStore: Bool { store == "APP_STORE" }
     var leftToday: Int { max(0, dailyLimit - usedToday) }
 
     struct PlanLimits: Codable, Sendable, Hashable {

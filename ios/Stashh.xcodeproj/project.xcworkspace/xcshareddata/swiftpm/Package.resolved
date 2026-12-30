@@ -1,5 +1,5 @@
 {
-  "originHash" : "d32c2fca0a681dcb36029649774822f8a8b8037146627a8518560eb9954a7fc3",
+  "originHash" : "c704f395eda17cd8c0045fc0a50fa3a37084ceb2c0cb4e0f20a16c78e37cab10",
   "pins" : [
     {
       "identity" : "json-logic-swift",
@@ -26,6 +26,15 @@
       "state" : {
         "revision" : "72626df0ef90df6a27c2c3624197b70dbcc618ed",
         "version" : "1.1.0"
+      }
+    },
+    {
+      "identity" : "purchases-ios-spm",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/RevenueCat/purchases-ios-spm",
+      "state" : {
+        "revision" : "05f403dd140e3b2abf32582038b3293f200bfded",
+        "version" : "5.116.0"
       }
     },
     {

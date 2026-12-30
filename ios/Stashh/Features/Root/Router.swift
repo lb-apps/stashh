@@ -29,6 +29,7 @@ enum SheetRoute: Identifiable, Hashable {
     case newList
     case editList(String)
     case profile
+    case premium(AnalyticsEvent.PaywallSource)
 
     var id: String {
         switch self {
@@ -36,6 +37,7 @@ enum SheetRoute: Identifiable, Hashable {
         case .newList: "newList"
         case .editList(let id): "editList.\(id)"
         case .profile: "profile"
+        case .premium: "premium"
         }
     }
 }

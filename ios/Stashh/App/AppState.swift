@@ -28,6 +28,9 @@ final class AppState {
     let recognitionsRepository: any RecognitionsRepositoryProtocol
     let accountRepository: any AccountRepositoryProtocol
 
+    /// `nil` where Premium is not for sale.
+    let shop: (any PremiumShop)?
+
     // MARK: Shared state
 
     let library: LibraryStore
@@ -35,6 +38,9 @@ final class AppState {
     let account: AccountStore
     let location: LocationStore
     let router: Router
+
+    /// Whose library is open.
+    private var person: String?
 
     // MARK: Init
 
@@ -67,9 +73,15 @@ final class AppState {
         listsRepository = lists
         recognitionsRepository = recognitions
         accountRepository = account
+        shop = AppConfig.revenueCatAPIKey.map(RevenueCatShop.init)
         self.library = library
         analyses = AnalysisStore(repository: recognitions) { await library.refresh() }
         self.account = AccountStore(repository: account, analytics: analytics)
+
+        signIn.didSignIn = { [weak self] link, userId in
+            guard link.opensPremium else { return }
+            Task { await self?.showPremium(to: userId) }
+        }
     }
 
     // MARK: - Session
@@ -80,7 +92,6 @@ final class AppState {
         #if DEBUG
         await authManager.debugAutoSignInIfNeeded()
         #endif
-        var person: String?
         for await userId in authManager.sessionChanges() {
             if person != nil {
                 router.reset()
@@ -92,6 +103,7 @@ final class AppState {
             person = userId
             guard let userId else { continue }
             analytics.identify(userId)
+            shop?.open(for: userId)
             // Not awaited: a slow load must not hold back the next change of person.
             Task { await library.open(userId: userId) }
             Task { await account.refresh() }
@@ -123,6 +135,20 @@ final class AppState {
         for await isSettled in settled where isSettled { break }
         guard let place = library.place(link.placeId) else { return }
         router.open(place, entry: .widget, from: nil)
+    }
+
+    /// What `?next=premium` asks for, once this person's plan is known. Someone who has Premium
+    /// already sees their plan instead.
+    private func showPremium(to userId: String) async {
+        guard shop != nil else { return }
+        let plan = Observations { [weak self] in
+            self?.person == userId ? self?.account.billing?.plan : nil
+        }
+        for await plan in plan {
+            guard let plan else { continue }
+            router.sheet = plan == .premium ? .profile : .premium(.dm)
+            return
+        }
     }
 
     /// Back in front: what changed elsewhere (a Reel sent in the DM) shows without a pull.

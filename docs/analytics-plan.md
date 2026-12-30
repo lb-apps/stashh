@@ -77,6 +77,9 @@ user id in both projects.
 - **Tell the two apart** by `mp_lib` (`swift` for the app, `web` for the web) or `$os`.
 - **Values only the app sends:** `place_viewed.entry` = `widget`; `list_viewed.entry` = `search`;
   `category_viewed.entry` = `library`; `location_permission_answered.surface` = `map`.
+- **Premium:** the web's `paywall_*`, `premium_*` and `subscription_manage_opened` events, with
+  `premium_purchased.store` = `app_store`. `credits_earned` is the web's only: the app does not
+  announce a reward yet.
 - **Not sent:** page views (the SDK has none without automatic events), and anything to Meta.
 - **Gap:** an analysis started from the share sheet sends no `recognition_*` event yet.
 - **Before the first public release:** the privacy policy names the site, the map and the DM as what

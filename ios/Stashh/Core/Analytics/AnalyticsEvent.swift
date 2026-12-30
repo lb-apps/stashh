@@ -37,7 +37,19 @@ enum AnalyticsEvent: Equatable, Sendable {
     case locationPermissionAnswered(isGranted: Bool, surface: LocationSurface)
     case userSignedOut
 
+    /// The Premium sheet opened for someone on Free.
+    case paywallViewed(PaywallSource)
+    case premiumPeriodChanged(PremiumPeriod)
+    /// The paywall's button, on its way to the store's own sheet.
+    case premiumPlanSelected(PremiumPeriod)
+    case premiumCheckoutClosed(PremiumPeriod)
+    case premiumCheckoutFailed(PremiumPeriod)
+    case premiumPurchased(PremiumPeriod, price: Decimal, currency: String)
+    case subscriptionManageOpened
+
     // MARK: Where from
+
+    enum PaywallSource: String, Sendable { case dm, profile }
 
     enum CTASurface: String, Sendable { case signedOut = "signed_out", invalidLink = "invalid_link" }
     enum ListCreationEntry: String, Sendable { case place, empty }
@@ -59,6 +71,8 @@ enum AnalyticsValue: Equatable, Sendable {
     case text(String)
     case count(Int)
     case flag(Bool)
+    /// Money, in units of its currency.
+    case amount(Decimal)
 }
 
 extension AnalyticsEvent {
@@ -81,6 +95,13 @@ extension AnalyticsEvent {
         case .sourcePostOpened: "source_post_opened"
         case .locationPermissionAnswered: "location_permission_answered"
         case .userSignedOut: "user_signed_out"
+        case .paywallViewed: "paywall_viewed"
+        case .premiumPeriodChanged: "premium_period_changed"
+        case .premiumPlanSelected: "premium_plan_selected"
+        case .premiumCheckoutClosed: "premium_checkout_closed"
+        case .premiumCheckoutFailed: "premium_checkout_failed"
+        case .premiumPurchased: "premium_purchased"
+        case .subscriptionManageOpened: "subscription_manage_opened"
         }
     }
 
@@ -108,7 +129,20 @@ extension AnalyticsEvent {
             ["surface": .text("place")]
         case .locationPermissionAnswered(let isGranted, let surface):
             ["is_granted": .flag(isGranted), "surface": .text(surface.rawValue)]
-        case .mapLinkOpened, .mapLinkFailed, .placeAddedToList, .placeRemoved, .directionsOpened, .userSignedOut:
+        case .paywallViewed(let source):
+            ["source": .text(source.rawValue)]
+        case .premiumPlanSelected(let period):
+            // The app only draws the button when there is something to sell.
+            ["period": .text(period.rawValue), "available": .flag(true)]
+        case .premiumPeriodChanged(let period), .premiumCheckoutClosed(let period), .premiumCheckoutFailed(let period):
+            ["period": .text(period.rawValue)]
+        case .premiumPurchased(let period, let price, let currency):
+            [
+                "period": .text(period.rawValue), "store": .text("app_store"),
+                "price": .amount(price), "currency": .text(currency),
+            ]
+        case .mapLinkOpened, .mapLinkFailed, .placeAddedToList, .placeRemoved, .directionsOpened, .userSignedOut,
+             .subscriptionManageOpened:
             [:]
         }
     }

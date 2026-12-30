@@ -6,6 +6,7 @@
 import SwiftUI
 
 struct MainTabView: View {
+    @Environment(AppState.self) private var appState
     @Environment(Router.self) private var router
     @Environment(LibraryStore.self) private var library
     @Namespace private var zoom
@@ -51,6 +52,10 @@ struct MainTabView: View {
             NavigationStack { ListFormView(mode: .edit(listId: id)) }
         case .profile:
             ProfileSheet()
+        case .premium(let source):
+            if let shop = appState.shop {
+                PremiumSheet(source: source, model: PaywallModel(shop: shop, account: appState.account, analytics: appState.analytics))
+            }
         }
     }
 }

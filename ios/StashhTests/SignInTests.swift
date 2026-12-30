@@ -21,6 +21,13 @@ struct SignInLinkTests {
         #expect(SignInLink(in: text)?.code == code)
     }
 
+    @Test("Says when it leads to Premium")
+    func premium() {
+        #expect(SignInLink(in: "https://stashh.me/app/a/\(code)?next=premium")?.opensPremium == true)
+        #expect(SignInLink(in: "https://stashh.me/app/a/\(code)?next=other")?.opensPremium == false)
+        #expect(SignInLink(in: "https://stashh.me/app/a/\(code)")?.opensPremium == false)
+    }
+
     @Test("Anything else is not one", arguments: [
         "", "harita", "https://stashh.me/app", "https://stashh.me/app/a/short",
         "https://stashh.me/app/a/\(code)X", "https://example.com/a/\(code)",
