@@ -104,6 +104,7 @@ struct PlaceGrid: View {
     let places: [Place]
     /// Where this grid is, so the same place on another rail keeps its own zoom.
     let surface: String
+    let entry: AnalyticsEvent.PlaceEntry
     var known: PlaceMeta.Known?
 
     @Environment(Router.self) private var router
@@ -121,7 +122,7 @@ struct PlaceGrid: View {
             ForEach(places) { place in
                 let zoomId = "\(surface).\(place.id)"
                 PlaceTile(place: place, zoomId: zoomId, known: known) {
-                    router.open(place, from: zoomId)
+                    router.open(place, entry: entry, from: zoomId)
                 }
             }
         }
@@ -134,6 +135,7 @@ struct PlaceGrid: View {
 struct PlaceRail: View {
     let places: [Place]
     let surface: String
+    let entry: AnalyticsEvent.PlaceEntry
 
     @Environment(Router.self) private var router
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -143,7 +145,7 @@ struct PlaceRail: View {
             LazyHStack(alignment: .top, spacing: Spacing.rowGap) {
                 ForEach(places) { place in
                     let zoomId = "\(surface).\(place.id)"
-                    PlaceCard(place: place, zoomId: zoomId) { router.open(place, from: zoomId) }
+                    PlaceCard(place: place, zoomId: zoomId) { router.open(place, entry: entry, from: zoomId) }
                         .scrollTransition(.interactive, axis: .horizontal) { [reduceMotion] content, phase in
                             content.scaleEffect(phase.isIdentity || reduceMotion ? 1 : 0.94)
                         }

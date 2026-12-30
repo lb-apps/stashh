@@ -23,11 +23,17 @@ final class SignInModel {
     private(set) var failure: Failure?
 
     private let repository: any SignInRepositoryProtocol
-    /// Turns the token's hash into a session.
-    private let startSession: @Sendable (String) async throws -> Void
+    private let analytics: any Analytics
+    /// Turns the token's hash into a session, and says whose it is.
+    private let startSession: @Sendable (String) async throws -> String
 
-    init(repository: any SignInRepositoryProtocol, startSession: @escaping @Sendable (String) async throws -> Void) {
+    init(
+        repository: any SignInRepositoryProtocol,
+        analytics: any Analytics,
+        startSession: @escaping @Sendable (String) async throws -> String
+    ) {
         self.repository = repository
+        self.analytics = analytics
         self.startSession = startSession
     }
 
@@ -48,10 +54,15 @@ final class SignInModel {
         guard !isSigningIn else { return }
         isSigningIn = true
         failure = nil
-        defer { isSigningIn = false }
+        defer {
+            isSigningIn = false
+            if failure != nil { analytics.track(.mapLinkFailed) }
+        }
         do {
             let token = try await repository.redeem(link)
-            try await startSession(token.tokenHash)
+            // Named before the event: this device may still carry the last person's id.
+            analytics.identify(try await startSession(token.tokenHash))
+            analytics.track(.mapLinkOpened)
         } catch APIError.signInLinkInvalid {
             failure = .invalidLink
         } catch let error as APIError where error.isOffline {

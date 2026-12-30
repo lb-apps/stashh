@@ -9,6 +9,8 @@ import SwiftUI
 /// Signed out: where the link that opens the map comes from, and where to paste it.
 struct WelcomeView: View {
     let signIn: SignInModel
+    @Environment(\.openURL) private var openURL
+    @Environment(\.analytics) private var analytics
 
     var body: some View {
         ViewThatFits(in: .vertical) {
@@ -61,6 +63,11 @@ struct WelcomeView: View {
 
     // MARK: Actions
 
+    private func openInstagram() {
+        analytics.track(.instagramCTAClicked(surface: signIn.failure == .invalidLink ? .invalidLink : .signedOut))
+        openURL(Instagram.directMessage)
+    }
+
     @ViewBuilder private var actions: some View {
         if signIn.isSigningIn {
             ProgressView()
@@ -71,12 +78,13 @@ struct WelcomeView: View {
                 .accessibilityLabel(Text(.authSigningIn))
         } else {
             VStack(spacing: Spacing.xl) {
-                Link(destination: Instagram.directMessage) {
+                Button(action: openInstagram) {
                     Text(.libraryMessageUs)
                         .textStyle(.label)
                         .foregroundStyle(AppColor.accent)
                         .frame(maxWidth: .infinity)
                 }
+                .accessibilityAddTraits(.isLink)
                 .buttonStyle(.glassProminent)
                 .tint(AppColor.white)
                 .controlSize(.extraLarge)

@@ -9,6 +9,7 @@ import SwiftUI
 struct PlacesPage<Header: View>: View {
     let places: [Place]
     let surface: String
+    let entry: AnalyticsEvent.PlaceEntry
     var known: PlaceMeta.Known?
     /// What the page says when it has no places at all.
     var emptyMessage: LocalizedStringResource = .filterNoMatch
@@ -37,7 +38,7 @@ struct PlacesPage<Header: View>: View {
                         .padding(.horizontal, Spacing.gutter)
                         .padding(.vertical, Spacing.section)
                 } else {
-                    PlaceGrid(places: shown, surface: surface, known: known)
+                    PlaceGrid(places: shown, surface: surface, entry: entry, known: known)
                         .padding(.horizontal, Spacing.gutter)
                 }
             }
@@ -50,7 +51,7 @@ struct PlacesPage<Header: View>: View {
 }
 
 extension PlacesPage where Header == EmptyView {
-    init(places: [Place], surface: String, known: PlaceMeta.Known? = nil) {
-        self.init(places: places, surface: surface, known: known) { EmptyView() }
+    init(places: [Place], surface: String, entry: AnalyticsEvent.PlaceEntry, known: PlaceMeta.Known? = nil) {
+        self.init(places: places, surface: surface, entry: entry, known: known) { EmptyView() }
     }
 }

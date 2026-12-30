@@ -34,6 +34,8 @@ struct SignInLinkTests {
 @MainActor
 @Suite("Signing in with a link")
 struct SignInModelTests {
+    private let analytics = RecordingAnalytics()
+
     private final class Repository: SignInRepositoryProtocol, @unchecked Sendable {
         var error: APIError?
         private(set) var codes: [String] = []
@@ -53,27 +55,29 @@ struct SignInModelTests {
     @Test("A pasted message becomes a session")
     func signsIn() async {
         let repository = Repository(), sessions = Sessions()
-        let model = SignInModel(repository: repository) { await sessions.start($0) }
+        let model = SignInModel(repository: repository, analytics: analytics) { await sessions.start($0); return "me" }
         await model.paste("Your map: https://stashh.me/app/a/\(code)")
         #expect(repository.codes == [code])
         #expect(await sessions.hashes == ["hash"])
         #expect(model.failure == nil)
         #expect(!model.isSigningIn)
+        #expect(analytics.calls == [.identify("me"), .track(.mapLinkOpened)])
     }
 
     @Test("Text without a link asks nobody")
     func notALink() async {
         let repository = Repository()
-        let model = SignInModel(repository: repository) { _ in }
+        let model = SignInModel(repository: repository, analytics: analytics) { _ in "me" }
         await model.paste("hello")
         #expect(model.failure == .notALink)
         #expect(repository.codes.isEmpty)
+        #expect(analytics.calls.isEmpty)
     }
 
     @Test("Each failure is told apart, and the next try clears it")
     func failures() async {
         let repository = Repository()
-        let model = SignInModel(repository: repository) { _ in }
+        let model = SignInModel(repository: repository, analytics: analytics) { _ in "me" }
         let link = "https://stashh.me/app/a/\(code)"
         for (error, failure) in [
             (APIError.signInLinkInvalid, SignInModel.Failure.invalidLink),
@@ -91,8 +95,9 @@ struct SignInModelTests {
 
     @Test("A session that cannot start is a failure too")
     func sessionFails() async {
-        let model = SignInModel(repository: Repository()) { _ in throw URLError(.timedOut) }
+        let model = SignInModel(repository: Repository(), analytics: analytics) { _ in throw URLError(.timedOut) }
         await model.paste("https://stashh.me/app/a/\(code)")
         #expect(model.failure == .offline)
+        #expect(analytics.calls == [.track(.mapLinkFailed)])
     }
 }

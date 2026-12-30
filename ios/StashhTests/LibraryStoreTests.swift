@@ -12,9 +12,10 @@ import Testing
 struct LibraryStoreTests {
     private let backend = FakeBackend()
     private let snapshots = MemorySnapshots()
+    private let analytics = RecordingAnalytics()
 
     private func openStore() async -> LibraryStore {
-        let store = LibraryStore(placesRepository: backend, listsRepository: backend, snapshots: snapshots)
+        let store = LibraryStore(placesRepository: backend, listsRepository: backend, snapshots: snapshots, analytics: analytics)
         await store.open(userId: "me")
         return store
     }
@@ -78,6 +79,9 @@ struct LibraryStoreTests {
         #expect(store.place("b")?.listIds == ["m"])
         #expect(store.list("m")?.placeCount == 1)
         #expect(await backend.calls == ["visited a true", "note a new", "add b m"])
+        #expect(analytics.calls == [
+            .track(.placeVisited(isVisited: true)), .track(.placeNoteSaved(hasNote: true)), .track(.placeAddedToList),
+        ])
     }
 
     @Test("An empty note clears it")
@@ -102,6 +106,7 @@ struct LibraryStoreTests {
         #expect(store.list("m")?.placeCount == 0)
         #expect(store.list("l")?.placeCount == 1)
         #expect(store.failure != nil)
+        #expect(analytics.calls.isEmpty)
     }
 
     @Test("Taking one edit back leaves the others")
@@ -139,6 +144,7 @@ struct LibraryStoreTests {
         let list = try await store.createList(title: "Brunch", description: nil, placeId: "b")
         #expect(store.lists.first?.id == list.id)
         #expect(store.place("b")?.listIds == [list.id])
+        #expect(analytics.calls == [.track(.listCreated(entry: .place))])
 
         await backend.fail(with: .serverError(statusCode: 500, message: "", code: "X"))
         await #expect(throws: APIError.self) { _ = try await store.createList(title: "No", description: nil, placeId: nil) }

@@ -44,6 +44,7 @@ final class LibraryStore {
     private let placesRepository: any PlacesRepositoryProtocol
     private let listsRepository: any ListsRepositoryProtocol
     private let snapshots: any LibrarySnapshotStoring
+    private let analytics: any Analytics
 
     private var userId: String?
     private var refreshTask: Task<APIError?, Never>?
@@ -54,11 +55,13 @@ final class LibraryStore {
     init(
         placesRepository: any PlacesRepositoryProtocol,
         listsRepository: any ListsRepositoryProtocol,
-        snapshots: any LibrarySnapshotStoring
+        snapshots: any LibrarySnapshotStoring,
+        analytics: any Analytics
     ) {
         self.placesRepository = placesRepository
         self.listsRepository = listsRepository
         self.snapshots = snapshots
+        self.analytics = analytics
     }
 
     // MARK: - Session
@@ -137,9 +140,11 @@ final class LibraryStore {
     /// Marks a place as been to, or not.
     @discardableResult
     func setVisited(_ placeId: String, _ visited: Bool) async -> Bool {
-        await edit(placeId) { $0.visitedAt = visited ? .now : nil } undo: { $0.visitedAt = $1.visitedAt } send: { [placesRepository] in
+        let saved = await edit(placeId) { $0.visitedAt = visited ? .now : nil } undo: { $0.visitedAt = $1.visitedAt } send: { [placesRepository] in
             try await placesRepository.setVisited(id: placeId, visited: visited)
         }
+        if saved { analytics.track(.placeVisited(isVisited: visited)) }
+        return saved
     }
 
     /// Saves the person's own note; an empty one clears it.
@@ -147,9 +152,11 @@ final class LibraryStore {
     func setNote(_ placeId: String, _ text: String) async -> Bool {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         let note = trimmed.isEmpty ? nil : trimmed
-        return await edit(placeId) { $0.notes = note } undo: { $0.notes = $1.notes } send: { [placesRepository] in
+        let saved = await edit(placeId) { $0.notes = note } undo: { $0.notes = $1.notes } send: { [placesRepository] in
             _ = try await placesRepository.update(id: placeId, notes: note)
         }
+        if saved { analytics.track(.placeNoteSaved(hasNote: note != nil)) }
+        return saved
     }
 
     /// Files a place into a list.
@@ -166,7 +173,7 @@ final class LibraryStore {
                 // Someone else (the DM, another device) filed it first: what was asked is true.
             }
         }
-        if !added { changeCount(of: listId, by: -1) }
+        if added { analytics.track(.placeAddedToList) } else { changeCount(of: listId, by: -1) }
         return added
     }
 
@@ -179,6 +186,7 @@ final class LibraryStore {
         for listId in removed.listIds { changeCount(of: listId, by: -1) }
         do {
             try await placesRepository.delete(id: placeId)
+            analytics.track(.placeRemoved)
             await endEdit()
             return true
         } catch APIError.placeNotFound {
@@ -200,6 +208,7 @@ final class LibraryStore {
             let list = try await listsRepository.create(
                 body: CreateListRequest(title: title, description: description, placeIds: placeId.map { [$0] })
             )
+            analytics.track(.listCreated(entry: placeId == nil ? .empty : .place))
             lists.insert(list, at: 0)
             if let placeId { change(placeId) { $0.listIds.append(list.id) } }
             await endEdit()

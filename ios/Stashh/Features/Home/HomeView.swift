@@ -62,7 +62,7 @@ private struct HomeSections: View {
                 if !analyses.isEmpty { AnalysisCards() }
 
                 PageSection(title: .homeSavedSpots, meta: .commonPlaces(index.newest.count), onMore: { router.push(.recent) }) {
-                    PlaceGrid(places: Array(index.newest.prefix(Self.savedLimit)), surface: "home.saved")
+                    PlaceGrid(places: Array(index.newest.prefix(Self.savedLimit)), surface: "home.saved", entry: .home)
                     if index.newest.count > Self.savedLimit {
                         WideButton(title: .homeSeeAll) { router.push(.recent) }
                     }
@@ -73,12 +73,12 @@ private struct HomeSections: View {
                 ListsSection()
 
                 PageSection(title: .homeTypes, isEdgeToEdge: true) {
-                    CategoryRail(categories: index.categories) { router.push(.category($0)) }
+                    CategoryRail(categories: index.categories) { router.open($0, entry: .home) }
                 }
 
                 if !index.neighbourhoods.isEmpty {
                     PageSection(title: .homeNeighbourhoods, onMore: { router.push(.areas) }, isEdgeToEdge: true) {
-                        AreaRail(areas: Array(index.neighbourhoods.prefix(Self.areaLimit))) { router.push(.area($0.name)) }
+                        AreaRail(areas: Array(index.neighbourhoods.prefix(Self.areaLimit))) { router.open($0, entry: .home) }
                     }
                 }
             }
@@ -94,6 +94,7 @@ private struct HomeSections: View {
 private struct NearYouSection: View {
     private static let limit = 8
 
+    @Environment(\.analytics) private var analytics
     @Environment(LibraryStore.self) private var library
     @Environment(LocationStore.self) private var location
     @Environment(Router.self) private var router
@@ -102,7 +103,7 @@ private struct NearYouSection: View {
         if let origin = location.coordinate {
             let nearest = Array(library.places.nearestFirst(to: origin).prefix(Self.limit))
             PageSection(title: .homeNearYou, onMore: showOnMap, isEdgeToEdge: true) {
-                PlaceRail(places: nearest, surface: "home.near")
+                PlaceRail(places: nearest, surface: "home.near", entry: .home)
                 WideButton(title: .homeShowOnMap, action: showOnMap).padding(.horizontal, Spacing.gutter)
             }
         } else {
@@ -111,6 +112,7 @@ private struct NearYouSection: View {
     }
 
     private func showOnMap() {
+        analytics.track(.nearbyMapOpened(placeCount: library.places.count { $0.location != nil }, hasLocation: location.coordinate != nil))
         router.showOnMap(MapRequest(frame: .nearby))
     }
 }
@@ -128,7 +130,7 @@ private struct ListsSection: View {
             VStack(spacing: Spacing.xl) {
                 ForEach(lists.prefix(Self.limit)) { list in
                     ListStackRow(list: list, places: library.index.places(inList: list.id)) {
-                        router.push(.list(list.id))
+                        router.open(list, entry: .home)
                     }
                 }
                 if lists.count > Self.limit {
@@ -164,7 +166,7 @@ struct LocationPrompt: View {
                 symbol: "location.fill",
                 isBusy: location.status == .locating
             ) {
-                Task { _ = await location.request() }
+                Task { _ = await location.request(from: .homePrompt) }
             }
         }
     }

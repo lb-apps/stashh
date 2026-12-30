@@ -18,7 +18,7 @@ struct SearchScreen: View {
         ScrollView {
             if query.trimmingCharacters(in: .whitespaces).isEmpty {
                 PageSection(title: .homeTypes) {
-                    CategoryGrid(categories: library.index.categories) { router.push(.category($0)) }
+                    CategoryGrid(categories: library.index.categories) { router.open($0, entry: .search) }
                 }
                 .padding(.vertical, Spacing.xl)
             } else {
@@ -47,7 +47,7 @@ struct SearchScreen: View {
             LazyVStack(alignment: .leading, spacing: Spacing.huge) {
                 if !results.places.isEmpty {
                     PageSection(title: .searchGroupPlaces, meta: .commonPlaces(results.places.count), isEdgeToEdge: true) {
-                        PlaceRail(places: results.places, surface: "search")
+                        PlaceRail(places: results.places, surface: "search", entry: .search)
                     }
                 }
                 if !results.lists.isEmpty {
@@ -55,7 +55,7 @@ struct SearchScreen: View {
                         VStack(spacing: Spacing.xl) {
                             ForEach(results.lists) { list in
                                 ListStackRow(list: list, places: library.index.places(inList: list.id)) {
-                                    router.push(.list(list.id))
+                                    router.open(list, entry: .search)
                                 }
                             }
                         }
@@ -63,12 +63,12 @@ struct SearchScreen: View {
                 }
                 if !results.categories.isEmpty {
                     PageSection(title: .homeTypes, isEdgeToEdge: true) {
-                        CategoryRail(categories: results.categories) { router.push(.category($0)) }
+                        CategoryRail(categories: results.categories) { router.open($0, entry: .search) }
                     }
                 }
                 if !results.neighbourhoods.isEmpty {
                     PageSection(title: .homeNeighbourhoods, isEdgeToEdge: true) {
-                        AreaRail(areas: results.neighbourhoods) { router.push(.area($0.name)) }
+                        AreaRail(areas: results.neighbourhoods) { router.open($0, entry: .search) }
                     }
                 }
                 if !results.cities.isEmpty {

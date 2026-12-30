@@ -71,8 +71,30 @@ final class Router {
         if case .place(let id, _) = sheet { id } else { nil }
     }
 
-    func open(_ place: Place, from zoomId: String?) {
+    private let analytics: any Analytics
+
+    init(analytics: any Analytics) {
+        self.analytics = analytics
+    }
+
+    func open(_ place: Place, entry: AnalyticsEvent.PlaceEntry, from zoomId: String?) {
+        analytics.track(.placeViewed(entry: entry))
         sheet = .place(id: place.id, zoomId: zoomId)
+    }
+
+    func open(_ list: PlaceList, entry: AnalyticsEvent.ListEntry) {
+        analytics.track(.listViewed(entry: entry, placeCount: list.placeCount))
+        push(.list(list.id))
+    }
+
+    func open(_ category: CategoryCount, entry: AnalyticsEvent.CategoryEntry) {
+        analytics.track(.categoryViewed(entry: entry, category: category.category, placeCount: category.count))
+        push(.category(category.category))
+    }
+
+    func open(_ area: Area, entry: AnalyticsEvent.AreaEntry) {
+        analytics.track(.areaViewed(entry: entry, placeCount: area.count))
+        push(.area(area.name))
     }
 
     /// Pushes onto the stack in front. The map has none: its pages open in Places.

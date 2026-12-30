@@ -113,6 +113,8 @@ struct PlaceActions: View {
     let place: Place
     let onSave: () -> Void
 
+    @Environment(\.analytics) private var analytics
+
     var body: some View {
         GlassEffectContainer(spacing: Spacing.md) {
             // Side by side, or stacked where the words need the width.
@@ -148,6 +150,7 @@ struct PlaceActions: View {
 
     /// Straight into Apple Maps' directions; a place without a location is looked up by its address.
     private func openDirections() {
+        analytics.track(.directionsOpened)
         if let location = place.location {
             let item = MKMapItem(
                 location: CLLocation(latitude: location.latitude, longitude: location.longitude), address: nil

@@ -20,19 +20,19 @@ struct LibraryScreen: View {
                 PageSection(title: .homeYourLists) {
                     VStack(spacing: Spacing.xl) {
                         ForEach(library.lists) { list in
-                            ListStackRow(list: list, places: index.places(inList: list.id)) { router.push(.list(list.id)) }
+                            ListStackRow(list: list, places: index.places(inList: list.id)) { router.open(list, entry: .library) }
                         }
                         DashedTile(title: .homeCreateList, symbol: "plus") { router.sheet = .newList }
                     }
                 }
 
                 PageSection(title: .libraryByCategory) {
-                    CategoryGrid(categories: index.categories) { router.push(.category($0)) }
+                    CategoryGrid(categories: index.categories) { router.open($0, entry: .library) }
                 }
 
                 if !index.neighbourhoods.isEmpty {
                     PageSection(title: .libraryByNeighbourhood, onMore: { router.push(.areas) }, isEdgeToEdge: true) {
-                        AreaRail(areas: index.neighbourhoods) { router.push(.area($0.name)) }
+                        AreaRail(areas: index.neighbourhoods) { router.open($0, entry: .library) }
                     }
                 }
             }
@@ -89,12 +89,12 @@ private struct Scoreboard: View {
 /// Categories as white tiles, two to a row: the orb, the count and the name.
 struct CategoryGrid: View {
     let categories: [CategoryCount]
-    let onPick: (PlaceCategory) -> Void
+    let onPick: (CategoryCount) -> Void
 
     var body: some View {
         LazyVGrid(columns: [GridItem(spacing: Spacing.rowGap), GridItem()], spacing: Spacing.rowGap) {
             ForEach(categories) { item in
-                Button { onPick(item.category) } label: {
+                Button { onPick(item) } label: {
                     HStack(spacing: Spacing.lg) {
                         CategoryOrb(category: item.category)
                         VStack(alignment: .leading, spacing: 0) {

@@ -5,7 +5,9 @@ conventions follow the My Dora website's setup (typed catalog, snake_case past
 tense, EU residency, one copy of each event, Lexicon kept current).
 
 **The code is the source of truth.** Each interface has one catalog:
-[`web/lib/analytics/events.ts`](../web/lib/analytics/events.ts) for the web and
+[`web/lib/analytics/events.ts`](../web/lib/analytics/events.ts) for the web,
+[`AnalyticsEvent.swift`](../ios/Stashh/Core/Analytics/AnalyticsEvent.swift) for the iOS app (the web's
+names and properties) and
 [`instagram/src/analytics/events.ts`](../instagram/src/analytics/events.ts) for the DM
 conversation. Where this file disagrees with them, this file is wrong.
 
@@ -16,8 +18,7 @@ conversation. Where this file disagrees with them, this file is wrong.
   - The Instagram DM conversation, where people share posts to analyse (owner's call,
     2026-11-12: the analyses matter, and the conversation is an interface people use). The
     DM service sends what the person lives there: sign-up, a share taken in, its answer.
-  - iOS is paused; when it resumes it sends the web's catalog, the same names and the same
-    user id.
+  - The iOS app: the web's events under the web's names, with the same user id.
   - A subscription's life after the purchase (renewals, cancellations, expiry, failed
     charges), from RevenueCat's Mixpanel integration (owner's call, 2026-12-09). No
     interface sees those: they happen at Paddle or the App Store. See "Subscriptions, from
@@ -62,6 +63,24 @@ user id in both projects.
 - **Writes are tracked when the server confirms them**, in the mutation's `onSuccess` in
   [`web/lib/stashh/mutations.ts`](../web/lib/stashh/mutations.ts). That gives one place
   per action, whichever screen started it, and a failed request sends nothing.
+
+## The iOS app
+
+- [`Analytics.swift`](../ios/Stashh/Core/Analytics/Analytics.swift) is the only file that touches
+  the SDK (`mixpanel-swift`): `track`, `identify`, `setProfile`, `reset`. Everything else depends on
+  the `Analytics` protocol; tests record the calls.
+- **Token:** `MixpanelToken` in `ios/Config/<Env>.plist`. Empty: every call is a no-op. `app_env` is
+  `production` in a Production build and `development` in the others.
+- **SDK settings:** `api-eu.mixpanel.com`, no automatic events, no session replay, as code.
+- **Fired** by `Router` when a place, list, area or category opens, by `LibraryStore` once the backend
+  confirms a write, by `LocationStore` when the person first answers the system's question.
+- **Tell the two apart** by `mp_lib` (`swift` for the app, `web` for the web) or `$os`.
+- **Values only the app sends:** `place_viewed.entry` = `widget`; `list_viewed.entry` = `search`;
+  `category_viewed.entry` = `library`; `location_permission_answered.surface` = `map`.
+- **Not sent:** page views (the SDK has none without automatic events), and anything to Meta.
+- **Gap:** an analysis started from the share sheet sends no `recognition_*` event yet.
+- **Before the first public release:** the privacy policy names the site, the map and the DM as what
+  Mixpanel measures; add the app.
 
 ## The Instagram DM conversation
 
@@ -268,7 +287,8 @@ second analytics tool. Today that is one event: `map_link_opened`, sent as
 ## Adding an event
 
 1. Add it to the catalog of the interface where the person acts (`EventCatalog` in the
-   web's `events.ts`, `DmEventCatalog` in the DM service's), following the rules above.
+   web's `events.ts`, `DmEventCatalog` in the DM service's), following the rules above. An action the
+   iOS app has too goes into `AnalyticsEvent.swift` under the same name.
 2. Fire it where the person acts. For a web write, fire it in the mutation's `onSuccess`;
    in the DM, once the message has settled.
 3. Add it to the catalog table here.

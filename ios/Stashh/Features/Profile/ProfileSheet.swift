@@ -52,7 +52,7 @@ struct ProfileSheet: View {
 
     private func signOut() {
         dismiss()
-        Task { await appState.authManager.signOut() }
+        Task { await appState.signOut() }
     }
 }
 
@@ -233,7 +233,7 @@ private struct SettingsSection: View {
             LabeledContent {
                 switch location.status {
                 case .granted, .locating: EmptyView()
-                case .unknown: Button(.profileTurnOn) { Task { _ = await location.request() } }
+                case .unknown: Button(.profileTurnOn) { Task { _ = await location.request(from: .profile) } }
                 case .denied: Button(.commonSettings, action: openSettings)
                 }
             } label: {

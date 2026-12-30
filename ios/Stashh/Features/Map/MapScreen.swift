@@ -67,7 +67,7 @@ struct MapScreen: View {
                 model.liftAboveSheet(pin.coordinate)
             }
         }
-        if !pin.isCluster { router.open(pin.places[0], from: nil) }
+        if !pin.isCluster { router.open(pin.places[0], entry: .mapPin, from: nil) }
     }
 
     // MARK: Controls
@@ -102,7 +102,7 @@ struct MapScreen: View {
     private func showPerson() {
         Task {
             if location.coordinate == nil {
-                guard await location.request() else { return }
+                guard await location.request(from: .map) else { return }
             }
             guard let coordinate = location.coordinate else {
                 // The first fix is on its way; the map goes there when it comes.
