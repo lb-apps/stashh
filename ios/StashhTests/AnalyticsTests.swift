@@ -4,6 +4,7 @@
 //
 
 import Foundation
+import SwiftUI
 import Testing
 @testable import Stashh
 
@@ -69,5 +70,17 @@ struct RouterTests {
         #expect(router.searchPath == [.list("l")])
         #expect(router.openPlaceId == "a")
         #expect(analytics.calls == [.track(.listViewed(entry: .search, placeCount: 3)), .track(.placeViewed(entry: .list))])
+    }
+
+    @Test("Another pin changes the place in the sheet that is up")
+    func samePlaceSheet() {
+        let router = Router(analytics: RecordingAnalytics())
+        router.tab = .map
+        router.open(Place.fixture(id: "a"), entry: .mapPin, from: nil)
+        let first = router.sheet?.id
+        router.open(Place.fixture(id: "b"), entry: .mapPin, from: nil)
+        #expect(router.sheet?.id == first)
+        #expect(router.openPlaceId == "b")
+        #expect(router.placeDetent == .medium)
     }
 }

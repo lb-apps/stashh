@@ -6,24 +6,21 @@
 import SwiftUI
 
 /// A place's photos one at a time, full screen: swipe to the next, pinch or double-tap to look
-/// closer, drag down to go back to the strip.
+/// closer, drag down to take it back to the strip.
 struct PhotoGallery: View {
-    let place: Place
     let model: PlaceViewModel
-    /// The photo in front. The strip follows it, so closing lands where the person is.
-    @Binding var current: String?
+    let presenter: GalleryPresenter
 
-    @Environment(\.dismiss) private var dismiss
     @State private var scroll = ScrollPosition(idType: String.self)
 
-    private var position: Int { current.flatMap(model.photos.firstIndex(of:)) ?? 0 }
+    private var position: Int { presenter.front.flatMap(model.photos.firstIndex(of:)) ?? 0 }
 
     var body: some View {
         NavigationStack {
             ScrollView(.horizontal) {
                 LazyHStack(spacing: 0) {
                     ForEach(Array(model.photos.enumerated()), id: \.element) { index, url in
-                        GalleryPage(url: url, isInFront: url == current)
+                        GalleryPage(url: url, isInFront: url == presenter.front, presenter: presenter)
                             .containerRelativeFrame([.horizontal, .vertical])
                             .accessibilityElement()
                             .accessibilityAddTraits(.isImage)
@@ -39,13 +36,16 @@ struct PhotoGallery: View {
             .scrollEdgeEffectHidden(true, for: .all)
             // The cover opens before its pages have a width: the first photo is gone to once they do.
             .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width in
-                if width > 0, let current { scroll.scrollTo(id: current) }
+                if width > 0, let front = presenter.front { scroll.scrollTo(id: front) }
             }
             .onScrollPhaseChange { _, phase in
-                if phase == .idle, let front = scroll.viewID(type: String.self) { current = front }
+                if phase == .idle, let front = scroll.viewID(type: String.self) { presenter.turn(to: front) }
             }
             .ignoresSafeArea()
-            .background { AppColor.photoBackdrop.ignoresSafeArea() }
+            .background { AppColor.photoBackdrop.opacity(presenter.backdropOpacity).ignoresSafeArea() }
+            .containerBackground(.clear, for: .navigation)
+            .toolbarVisibility(presenter.isDragging ? .hidden : .visible, for: .navigationBar)
+            .animation(Motion.fade, value: presenter.isDragging)
             .toolbar {
                 ToolbarItem(placement: .principal) {
                     if model.photoCount > 1 {
@@ -60,7 +60,7 @@ struct PhotoGallery: View {
                     }
                 }
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button(role: .close) { dismiss() }.tint(AppColor.white)
+                    Button(role: .close) { presenter.close() }.tint(AppColor.white)
                 }
             }
             .toolbarTitleDisplayMode(.inline)
@@ -72,6 +72,7 @@ struct PhotoGallery: View {
             // The next ones are asked for only once the last one here is reached.
             if position == model.photos.count - 1 { Task { await model.loadMorePhotos() } }
         }
+        .accessibilityAction(.escape) { presenter.close() }
         .sensoryFeedback(.selection, trigger: position)
     }
 }
@@ -82,15 +83,17 @@ struct PhotoGallery: View {
 private struct GalleryPage: View {
     let url: String
     let isInFront: Bool
+    let presenter: GalleryPresenter
 
     @State private var image: UIImage?
 
     /// A portrait photo as wide as Stashh keeps it is up to this tall.
     private static let maxPixels = 2400
 
-    init(url: String, isInFront: Bool) {
+    init(url: String, isInFront: Bool, presenter: GalleryPresenter) {
         self.url = url
         self.isInFront = isInFront
+        self.presenter = presenter
         _image = State(initialValue: URL(string: url).flatMap {
             ImagePipeline.cached($0, maxPixels: PlacePhoto.maxPixels(drawnSize: PhotoStrip.leadWidth))
         })
@@ -99,7 +102,9 @@ private struct GalleryPage: View {
     var body: some View {
         Group {
             if let image {
-                ZoomableImage(image: image, isInFront: isInFront)
+                ZoomableImage(image: image, isInFront: isInFront, presenter: presenter)
+                    .scaleEffect(isInFront ? presenter.scale : 1)
+                    .offset(isInFront ? presenter.offset : .zero)
             } else {
                 ProgressView()
             }
@@ -118,13 +123,14 @@ private struct GalleryPage: View {
 private struct ZoomableImage: UIViewRepresentable {
     let image: UIImage
     let isInFront: Bool
+    let presenter: GalleryPresenter
 
-    func makeUIView(context: Context) -> ZoomingScrollView { ZoomingScrollView() }
+    func makeUIView(context: Context) -> ZoomingScrollView { ZoomingScrollView(presenter: presenter) }
 
     func updateUIView(_ view: ZoomingScrollView, context: Context) {
         view.image = image
         // Swiped away while close up: it is whole again on return.
-        if !isInFront { view.zoomScale = view.minimumZoomScale }
+        if isInFront { presenter.frontPhoto = view.imageView } else { view.zoomScale = view.minimumZoomScale }
     }
 }
 
@@ -132,7 +138,10 @@ private final class ZoomingScrollView: UIScrollView, UIScrollViewDelegate {
     private static let closest: CGFloat = 4
     private static let doubleTapped: CGFloat = 2.5
 
-    private let imageView = UIImageView()
+    let imageView = UIImageView()
+    private let presenter: GalleryPresenter
+    /// Where the drag that holds the photo came down, in the window: this view moves with it.
+    private var dragStart: CGPoint = .zero
     /// What the image is laid out for now; a zoomed image is left alone until that changes.
     private var laidOut: (bounds: CGSize, image: CGSize) = (.zero, .zero)
 
@@ -145,7 +154,8 @@ private final class ZoomingScrollView: UIScrollView, UIScrollViewDelegate {
         }
     }
 
-    init() {
+    init(presenter: GalleryPresenter) {
+        self.presenter = presenter
         super.init(frame: .zero)
         delegate = self
         maximumZoomScale = Self.closest
@@ -157,6 +167,9 @@ private final class ZoomingScrollView: UIScrollView, UIScrollViewDelegate {
         let doubleTap = UITapGestureRecognizer(target: self, action: #selector(toggleZoom))
         doubleTap.numberOfTapsRequired = 2
         addGestureRecognizer(doubleTap)
+        let dragDown = DragDownRecognizer()
+        dragDown.addTarget(self, action: #selector(hold))
+        addGestureRecognizer(dragDown)
     }
 
     @available(*, unavailable)
@@ -195,11 +208,52 @@ private final class ZoomingScrollView: UIScrollView, UIScrollViewDelegate {
         if contentInset != inset { contentInset = inset }
     }
 
+    @objc private func hold(_ drag: UIPanGestureRecognizer) {
+        guard let window else { return }
+        switch drag.state {
+        case .began:
+            let point = drag.location(in: window)
+            let moved = drag.translation(in: window)
+            dragStart = CGPoint(x: point.x - moved.x, y: point.y - moved.y)
+        case .changed:
+            presenter.dragChanged(drag.translation(in: window), from: dragStart, in: window.bounds.size)
+        case .ended:
+            presenter.dragEnded(velocity: drag.velocity(in: window))
+        case .cancelled, .failed:
+            presenter.dragCancelled()
+        default:
+            break
+        }
+    }
+
     /// Closer at the finger, or back to the whole photo.
     @objc private func toggleZoom(_ tap: UITapGestureRecognizer) {
         guard zoomScale == minimumZoomScale else { return setZoomScale(minimumZoomScale, animated: true) }
         let point = tap.location(in: imageView)
         let size = CGSize(width: bounds.width / Self.doubleTapped, height: bounds.height / Self.doubleTapped)
         zoom(to: CGRect(x: point.x - size.width / 2, y: point.y - size.height / 2, width: size.width, height: size.height), animated: true)
+    }
+}
+
+// MARK: - DragDownRecognizer
+
+/// A drag on a whole photo that goes more down than sideways: it holds the photo, and letting go
+/// closes the gallery. The pager waits until this one has ruled itself out.
+private final class DragDownRecognizer: UIPanGestureRecognizer, UIGestureRecognizerDelegate {
+    init() {
+        super.init(target: nil, action: nil)
+        maximumNumberOfTouches = 1
+        delegate = self
+    }
+
+    func gestureRecognizerShouldBegin(_ gesture: UIGestureRecognizer) -> Bool {
+        // Close up, a drag moves the photo.
+        guard let photo = view as? UIScrollView, photo.zoomScale == photo.minimumZoomScale else { return false }
+        let velocity = velocity(in: photo.window)
+        return velocity.y > abs(velocity.x)
+    }
+
+    func gestureRecognizer(_ gesture: UIGestureRecognizer, shouldBeRequiredToFailBy other: UIGestureRecognizer) -> Bool {
+        other is UIPanGestureRecognizer && other.view is UIScrollView && other.view !== view
     }
 }

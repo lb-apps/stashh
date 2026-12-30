@@ -63,6 +63,7 @@ struct ProfileSheet: View {
 private struct IdCard: View {
     let me: Me
     @Environment(LibraryStore.self) private var library
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     /// Saves in one neighbourhood before the card calls you a regular there.
     private static let regularMinimum = 3
@@ -73,6 +74,8 @@ private struct IdCard: View {
     var body: some View {
         let index = library.index
         VStack(alignment: .leading, spacing: Spacing.section) {
+            // On the card's edge the largest text sizes would cover what is under it.
+            if typeSize.isAccessibilitySize { sticker }
             HStack(spacing: Spacing.xl) {
                 Group {
                     if let initial = name?.trimmingPrefix("@").first {
@@ -110,14 +113,18 @@ private struct IdCard: View {
                 .strokeBorder(AppColor.fillStrong, style: StrokeStyle(lineWidth: 2, dash: [7, 6]))
         }
         .overlay(alignment: .topTrailing) {
-            if let home = index.neighbourhoods.first, home.count >= Self.regularMinimum {
-                RegularSticker(district: home.name).offset(x: -Spacing.md, y: -Spacing.xl)
-            }
+            if !typeSize.isAccessibilitySize { sticker.offset(x: -Spacing.md, y: -Spacing.xl) }
         }
         .rotationEffect(.degrees(-1.2))
         .padding(.horizontal, Spacing.sm)
         // The tilted corners stay inside the row, which clips.
         .padding(.vertical, Spacing.lg)
+    }
+
+    @ViewBuilder private var sticker: some View {
+        if let home = library.index.neighbourhoods.first, home.count >= Self.regularMinimum {
+            RegularSticker(district: home.name)
+        }
     }
 
     private func whereAndSince(city: String?) -> String {

@@ -15,10 +15,7 @@ struct PhotoStrip: View {
     let model: PlaceViewModel
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var isGalleryOpen = false
-    /// The gallery's photo, and the strip's leading one.
-    @State private var galleryPhoto: String?
-    @State private var leadingPhoto: String?
+    @State private var gallery = GalleryPresenter()
 
     static let leadWidth: CGFloat = 280
     private static let height: CGFloat = 200
@@ -29,18 +26,21 @@ struct PhotoStrip: View {
             ScrollView(.horizontal) {
                 LazyHStack(spacing: Spacing.md) {
                     ForEach(Array(model.photos.enumerated()), id: \.element) { position, url in
-                        Button { openGallery(at: url) } label: {
-                            PlacePhoto(url: url, category: place.categoryGroup, drawnSize: Self.leadWidth)
-                                .frame(width: position == 0 ? Self.leadWidth : Self.width, height: Self.height)
-                                .clipShape(.rounded(Radius.cta))
-                                .zoomSource(zoomId(url), radius: Radius.cta)
+                        Button { gallery.present(model, at: url) } label: {
+                            GallerySource(url: url, radius: Radius.cta, presenter: gallery) {
+                                // One picture: the zoom fades it, and the gradient under it would show through.
+                                PlacePhoto(url: url, category: place.categoryGroup, drawnSize: Self.leadWidth)
+                                    .drawingGroup()
+                            }
+                            .frame(width: position == 0 ? Self.leadWidth : Self.width, height: Self.height)
+                            .contentShape(.rect)
                         }
                         .buttonStyle(.pressable)
                         // The photo itself is hidden as decoration, and a button hides with its label.
                         .accessibilityElement()
                         .accessibilityAddTraits([.isButton, .isImage])
                         .accessibilityLabel(Text(.placePhotoNumber(position + 1, model.photoCount)))
-                        .accessibilityAction { openGallery(at: url) }
+                        .accessibilityAction { gallery.present(model, at: url) }
                         .scrollTransition(.interactive, axis: .horizontal) { [reduceMotion] content, phase in
                             content.scaleEffect(phase.isIdentity || reduceMotion ? 1 : 0.95)
                         }
@@ -58,26 +58,12 @@ struct PhotoStrip: View {
                 .scrollTargetLayout()
             }
             .scrollTargetBehavior(.viewAligned)
-            .scrollPosition(id: $leadingPhoto, anchor: .leading)
+            .scrollPosition(id: $gallery.leading, anchor: .leading)
             .contentMargins(.horizontal, Spacing.gutter, for: .scrollContent)
             .scrollIndicators(.hidden)
             .frame(height: Self.height)
             .animation(Motion.fade, value: model.photos)
-            .fullScreenCover(isPresented: $isGalleryOpen) {
-                PhotoGallery(place: place, model: model, current: $galleryPhoto)
-                    .zooms(from: galleryPhoto.map(zoomId))
-            }
-            .onChange(of: galleryPhoto) { _, photo in
-                if isGalleryOpen { leadingPhoto = photo }
-            }
         }
-    }
-
-    private func zoomId(_ url: String) -> String { "photo.\(place.id).\(url)" }
-
-    private func openGallery(at url: String) {
-        galleryPhoto = url
-        isGalleryOpen = true
     }
 }
 
@@ -93,30 +79,30 @@ struct HoursSection: View {
     var body: some View {
         if place.closure != .permanently, let hours = OpeningHours(place) {
             let today = hours.today(at: .now)
-            DisclosureGroup(isExpanded: $isExpanded.animation(Motion.soft)) {
-                VStack(spacing: Spacing.sm) {
-                    ForEach(OpeningHours.weekdays(startingOn: calendar.firstWeekday), id: \.self) { day in
-                        row(Text(TimePoint.weekdayName(day, locale: locale)), hours.hours(on: day), isToday: day == today)
-                    }
-                }
-                .padding(.top, Spacing.lg)
-            } label: {
-                VStack(alignment: .leading, spacing: Spacing.xxs) {
-                    Text(.placeHours).textStyle(.headline).foregroundStyle(AppColor.textPrimary)
-                    if !isExpanded {
-                        HStack(spacing: Spacing.xs) {
-                            Text(.placeToday)
-                            Text(text(hours.hours(on: today)))
+            GroupBox {
+                DisclosureGroup(isExpanded: $isExpanded.animation(Motion.soft)) {
+                    VStack(spacing: Spacing.sm) {
+                        ForEach(OpeningHours.weekdays(startingOn: calendar.firstWeekday), id: \.self) { day in
+                            row(Text(TimePoint.weekdayName(day, locale: locale)), hours.hours(on: day), isToday: day == today)
                         }
-                        .textStyle(.body)
-                        .foregroundStyle(AppColor.textSecondary)
-                        .transition(.opacity)
+                    }
+                    .padding(.top, Spacing.lg)
+                } label: {
+                    VStack(alignment: .leading, spacing: Spacing.xxs) {
+                        Text(.placeHours).textStyle(.headline).foregroundStyle(AppColor.textPrimary)
+                        if !isExpanded {
+                            HStack(spacing: Spacing.xs) {
+                                Text(.placeToday)
+                                Text(text(hours.hours(on: today)))
+                            }
+                            .textStyle(.body)
+                            .foregroundStyle(AppColor.textSecondary)
+                            .transition(.opacity)
+                        }
                     }
                 }
+                .tint(AppColor.textSecondary)
             }
-            .tint(AppColor.textSecondary)
-            .padding(Spacing.xl)
-            .background(AppColor.surfaceSunken, in: .rounded(Radius.card))
             .padding(.horizontal, Spacing.gutter)
         }
     }
@@ -150,11 +136,7 @@ struct TipsSection: View {
 
     var body: some View {
         if !tips.isEmpty {
-            VStack(alignment: .leading, spacing: Spacing.lg) {
-                Text(.placeFromTheVideo)
-                    .textStyle(.headline)
-                    .foregroundStyle(AppColor.textPrimary)
-                    .accessibilityAddTraits(.isHeader)
+            GroupBox {
                 VStack(alignment: .leading, spacing: Spacing.xl) {
                     ForEach(tips, id: \.self) { tip in
                         HStack(alignment: .top, spacing: Spacing.lg) {
@@ -172,9 +154,14 @@ struct TipsSection: View {
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(Spacing.xl)
-                .background(AppColor.cobalt50, in: .rounded(Radius.card))
+                .padding(.top, Spacing.sm)
+            } label: {
+                Text(.placeFromTheVideo)
+                    .textStyle(.headline)
+                    .foregroundStyle(AppColor.textPrimary)
+                    .accessibilityAddTraits(.isHeader)
             }
+            .backgroundStyle(AppColor.cobalt50)
             .padding(.horizontal, Spacing.gutter)
         }
     }
@@ -226,24 +213,24 @@ struct SourceCard: View {
 
     var body: some View {
         Button(action: open) {
-            HStack(spacing: Spacing.lg) {
-                PlacePhoto(url: source.thumbnailUrl, category: category, drawnSize: 72, glyphSize: 22)
-                    .frame(width: 54, height: 72)
-                    .clipShape(.rounded(Radius.sm))
-                VStack(alignment: .leading, spacing: Spacing.xxs) {
-                    Text(.placeSavedFrom).textStyle(.micro).foregroundStyle(AppColor.textSecondary)
-                    Text(title).textStyle(.label).foregroundStyle(AppColor.textPrimary).lineLimit(2)
-                }
-                Spacer(minLength: 0)
-                if url != nil {
-                    Image(systemName: "arrow.up.right")
-                        .font(.body.weight(.semibold))
-                        .foregroundStyle(AppColor.textSecondary)
-                        .accessibilityHidden(true)
+            GroupBox {
+                HStack(spacing: Spacing.lg) {
+                    PlacePhoto(url: source.thumbnailUrl, category: category, drawnSize: 72, glyphSize: 22)
+                        .frame(width: 54, height: 72)
+                        .clipShape(.rounded(Radius.sm))
+                    VStack(alignment: .leading, spacing: Spacing.xxs) {
+                        Text(.placeSavedFrom).textStyle(.micro).foregroundStyle(AppColor.textSecondary)
+                        Text(title).textStyle(.label).foregroundStyle(AppColor.textPrimary).lineLimit(2)
+                    }
+                    Spacer(minLength: 0)
+                    if url != nil {
+                        Image(systemName: "arrow.up.right")
+                            .font(.body.weight(.semibold))
+                            .foregroundStyle(AppColor.textSecondary)
+                            .accessibilityHidden(true)
+                    }
                 }
             }
-            .padding(Spacing.lg)
-            .background(AppColor.surfaceSunken, in: .rounded(Radius.card))
         }
         .buttonStyle(.pressable)
         .disabled(url == nil)

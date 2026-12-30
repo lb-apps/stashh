@@ -13,17 +13,21 @@ struct PlaceSheet: View {
 
     @Environment(AppState.self) private var appState
     @Environment(LibraryStore.self) private var library
+    @Environment(Router.self) private var router
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
+        @Bindable var router = router
         Group {
             if let place = library.place(placeId) {
                 PlaceDetail(place: place, repository: appState.placesRepository)
+                    // The next place starts afresh, or it would show this one's photos and take its note.
+                    .id(placeId)
             } else {
                 Color.clear.onAppear { dismiss() }
             }
         }
-        .presentationDetents(startsHalfway ? [.medium, .large] : [.large])
+        .presentationDetents(startsHalfway ? [.medium, .large] : [.large], selection: $router.placeDetent)
         .presentationDragIndicator(startsHalfway ? .visible : .hidden)
         .presentationBackgroundInteraction(startsHalfway ? .enabled(upThrough: .medium) : .disabled)
         .presentationContentInteraction(.scrolls)
@@ -62,6 +66,7 @@ private struct PlaceDetail: View {
                     RemoveButton(place: place)
                 }
                 .padding(.bottom, Spacing.sectionLarge)
+                .groupBoxStyle(.rounded)
             }
             .onScrollGeometryChange(for: Bool.self) { $0.contentOffset.y + $0.contentInsets.top < 90 } action: { _, hidden in
                 withAnimation(Motion.fade) { isTitleHidden = hidden }

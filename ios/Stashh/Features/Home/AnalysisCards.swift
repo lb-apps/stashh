@@ -87,19 +87,15 @@ private struct FailureCard: View {
                 .foregroundStyle(AppColor.textPrimary)
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity, alignment: .leading)
-            Button(action: onClose) {
-                Image(systemName: "xmark")
-                    .font(.footnote.weight(.bold))
-                    .foregroundStyle(AppColor.textSecondary)
-                    .frame(width: Spacing.hitMin, height: Spacing.hitMin)
-                    .contentShape(.rect)
-            }
-            .buttonStyle(.pressable)
-            .accessibilityLabel(Text(.commonClose))
+            Button(.commonClose, systemImage: "xmark", action: onClose)
+                .labelStyle(.iconOnly)
+                .buttonStyle(.glass)
+                .buttonBorderShape(.circle)
+                .controlSize(.large)
         }
         .padding(.leading, Spacing.xl)
         .padding(.vertical, Spacing.lg)
-        .padding(.trailing, Spacing.xs)
+        .padding(.trailing, Spacing.lg)
         .background { RoundedRectangle(cornerRadius: Radius.card, style: .continuous).fill(AppColor.surfaceCard).elevation(.card) }
     }
 

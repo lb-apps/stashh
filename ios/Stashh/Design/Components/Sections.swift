@@ -27,8 +27,8 @@ struct PageSection<Content: View>: View {
 
     @ViewBuilder private var header: some View {
         if let onMore {
-            Button(action: onMore) { headline(showsChevron: true) }
-                .buttonStyle(.pressable)
+            Button(action: onMore) { headline(showsChevron: true).contentShape(.rect) }
+                .buttonStyle(.plain)
                 .accessibilityAddTraits(.isHeader)
         } else {
             headline(showsChevron: false).accessibilityAddTraits(.isHeader)
@@ -61,60 +61,56 @@ struct PageSection<Content: View>: View {
 
 // MARK: - WideButton
 
-/// The wide button that ends a section: "See all", "Show on map".
+/// The wide button that ends a section and leads on: "See all", "Show on map".
 struct WideButton: View {
     let title: LocalizedStringResource
     let action: () -> Void
 
     var body: some View {
-        Button(action: action) {
-            Text(title).textStyle(.label).frame(maxWidth: .infinity)
-        }
-        .buttonStyle(.borderedProminent)
-        .buttonBorderShape(.capsule)
-        .controlSize(.large)
+        Button(action: action) { Text(title).textStyle(.label) }
+            .buttonStyle(.glassProminent)
+            .buttonSizing(.flexible)
+            .controlSize(.large)
     }
 }
 
-// MARK: - DashedTile
+// MARK: - StarterButton
 
-/// Starts something the section is still waiting for: a first list, the person's position.
-struct DashedTile: View {
+/// Starts something the section is still waiting for: a new list, the person's position.
+struct StarterButton: View {
     let title: LocalizedStringResource
     let symbol: String
     var isBusy = false
     let action: () -> Void
 
-    @ScaledMetric(relativeTo: .body) private var disc: CGFloat = 34
-
     var body: some View {
         Button(action: action) {
-            HStack(spacing: Spacing.md) {
-                Group {
-                    if isBusy {
-                        ProgressView()
-                    } else {
-                        Image(systemName: symbol).font(.body.weight(.bold))
-                    }
+            Label { Text(title).textStyle(.label).foregroundStyle(AppColor.textPrimary) } icon: {
+                if isBusy {
+                    ProgressView()
+                } else {
+                    Image(systemName: symbol).font(.body.weight(.bold)).foregroundStyle(AppColor.accent)
                 }
-                .foregroundStyle(AppColor.accent)
-                .frame(width: disc, height: disc)
-                .background(AppColor.surfaceCard, in: .circle)
-                Text(title)
-                    .textStyle(.label)
-                    .foregroundStyle(AppColor.textPrimary)
-                Spacer(minLength: 0)
-            }
-            .padding(Spacing.lg)
-            .frame(minHeight: Spacing.hitMin)
-            .overlay {
-                RoundedRectangle(cornerRadius: Radius.field)
-                    .strokeBorder(AppColor.fillStrong, style: StrokeStyle(lineWidth: 2, dash: [6, 5]))
             }
         }
-        .buttonStyle(.pressable)
+        .buttonStyle(.glass)
+        .buttonSizing(.flexible)
+        .controlSize(.large)
         .disabled(isBusy)
     }
+}
+
+// MARK: - RoundedGroupBoxStyle
+
+/// The system's group box with Stashh's corners.
+struct RoundedGroupBoxStyle: GroupBoxStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        GroupBox(configuration).clipShape(.rounded(Radius.card))
+    }
+}
+
+extension GroupBoxStyle where Self == RoundedGroupBoxStyle {
+    static var rounded: RoundedGroupBoxStyle { RoundedGroupBoxStyle() }
 }
 
 // MARK: - Page

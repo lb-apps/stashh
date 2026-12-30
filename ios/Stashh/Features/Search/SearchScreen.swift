@@ -37,16 +37,12 @@ struct SearchScreen: View {
     @ViewBuilder private var results: some View {
         let results = SearchResults(query: query, library: library, origin: location.coordinate)
         if results.isEmpty {
-            ContentUnavailableView {
-                Label { Text(.searchNoResults) } icon: { Image(systemName: "magnifyingglass") }
-            } description: {
-                Text(.searchNoResultsHint)
-            }
-            .padding(.top, Spacing.giant)
+            ContentUnavailableView.search(text: query)
+                .padding(.top, Spacing.giant)
         } else {
             LazyVStack(alignment: .leading, spacing: Spacing.huge) {
                 if !results.places.isEmpty {
-                    PageSection(title: .searchGroupPlaces, meta: .commonPlaces(results.places.count), isEdgeToEdge: true) {
+                    PageSection(title: .searchGroupPlaces, isEdgeToEdge: true) {
                         PlaceRail(places: results.places, surface: "search", entry: .search)
                     }
                 }

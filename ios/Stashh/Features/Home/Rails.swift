@@ -19,11 +19,13 @@ struct CategoryRail: View {
 
     var body: some View {
         ScrollView(.horizontal) {
-            VStack(alignment: .leading, spacing: Spacing.md) {
-                ForEach(rows, id: \.first?.category) { row in
-                    HStack(spacing: Spacing.md) {
-                        ForEach(row) { item in
-                            CategoryPill(item: item) { onPick(item) }
+            GlassEffectContainer(spacing: 0) {
+                VStack(alignment: .leading, spacing: Spacing.md) {
+                    ForEach(rows, id: \.first?.category) { row in
+                        HStack(spacing: Spacing.md) {
+                            ForEach(row) { item in
+                                CategoryPill(item: item) { onPick(item) }
+                            }
                         }
                     }
                 }
@@ -52,12 +54,9 @@ private struct CategoryPill: View {
                     .foregroundStyle(AppColor.textSecondary)
                     .contentTransition(.numericText())
             }
-            .padding(.leading, Spacing.sm)
-            .padding(.trailing, Spacing.xl)
-            .padding(.vertical, Spacing.sm)
-            .background { Capsule().fill(AppColor.surfaceCard).elevation(.thumb) }
         }
-        .buttonStyle(.pressableTight)
+        .buttonStyle(.glass)
+        .buttonBorderShape(.capsule)
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isButton)
     }
@@ -100,33 +99,20 @@ struct AreaTile: View {
 
     var body: some View {
         Button(action: action) {
-            AreaSnapshotView(area: area)
-                .overlay {
-                    // Legible over any street pattern, without hiding it.
-                    RadialGradient(
-                        colors: [AppColor.surfaceCard.opacity(0.95), AppColor.surfaceCard.opacity(0.35)],
-                        center: .center, startRadius: 0, endRadius: 110
-                    )
-                }
-                .overlay {
-                    VStack(spacing: Spacing.hairline) {
-                        Text(area.name)
-                            .textStyle(.title3)
-                            .foregroundStyle(AppColor.textPrimary)
-                            .minimumScaleFactor(0.7)
-                        Text(.commonPlaces(area.count))
-                            .textStyle(.caption.weight(.medium))
-                            .foregroundStyle(AppColor.textSecondary)
+            VStack(alignment: .leading, spacing: Spacing.md) {
+                AreaSnapshotView(area: area)
+                    .frame(height: Self.height)
+                    .clipShape(.rounded(Radius.cta))
+                    .background {
+                        RoundedRectangle(cornerRadius: Radius.cta).fill(AppColor.fill).elevation(.thumb)
                     }
-                    .lineLimit(1)
-                    .padding(.horizontal, Spacing.lg)
+                    .zoomSource(Self.zoomId(area.name), radius: Radius.cta)
+                VStack(alignment: .leading, spacing: Spacing.hairline) {
+                    Text(area.name).textStyle(.callout).foregroundStyle(AppColor.textPrimary)
+                    Text(.commonPlaces(area.count)).textStyle(.caption).foregroundStyle(AppColor.textSecondary)
                 }
-                .frame(height: Self.height)
-                .clipShape(.rounded(Radius.field))
-                .background {
-                    RoundedRectangle(cornerRadius: Radius.field).fill(AppColor.fill).elevation(.thumb)
-                }
-                .zoomSource(Self.zoomId(area.name), radius: Radius.field)
+                .lineLimit(1)
+            }
         }
         .buttonStyle(.pressable)
         .accessibilityElement(children: .combine)
@@ -138,26 +124,35 @@ struct AreaTile: View {
 
 private struct AreaSnapshotView: View {
     let area: Area
-    @State private var image: UIImage?
-
-    init(area: Area) {
-        self.area = area
-        _image = State(initialValue: MapSnapshots.cached(area.points))
-    }
 
     var body: some View {
         AppColor.fill
-            // Apple's mark sits in this corner and has to stay readable, so the crop is on the right.
-            .overlay(alignment: .bottomLeading) {
-                if let image {
-                    Image(uiImage: image).resizable().scaledToFill().transition(.opacity)
-                }
+            .overlay {
+                GeometryReader { geometry in AreaSnapshot(spots: area.spots, size: geometry.size) }
             }
             .clipped()
             .accessibilityHidden(true)
-            .task(id: area.points) {
-                guard let loaded = await MapSnapshots.shared.snapshot(of: area.points) else { return }
-                withAnimation(Motion.fade) { image = loaded }
-            }
+    }
+}
+
+private struct AreaSnapshot: View {
+    let spots: [AreaSpot]
+    let size: CGSize
+    @State private var image: UIImage?
+
+    init(spots: [AreaSpot], size: CGSize) {
+        self.spots = spots
+        self.size = size
+        _image = State(initialValue: MapSnapshots.cached(spots, size: size))
+    }
+
+    var body: some View {
+        ZStack {
+            if let image { Image(uiImage: image).transition(.opacity) }
+        }
+        .task(id: spots) {
+            guard let loaded = await MapSnapshots.shared.snapshot(of: spots, size: size) else { return }
+            withAnimation(Motion.fade) { image = loaded }
+        }
     }
 }

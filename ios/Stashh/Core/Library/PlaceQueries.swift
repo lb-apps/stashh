@@ -76,8 +76,14 @@ struct Area: Identifiable, Hashable, Sendable {
     let name: String
     let count: Int
     /// At least one.
-    let points: [Coordinate]
+    let spots: [AreaSpot]
     var id: String { name }
+}
+
+/// Where one of an area's places is, and of which kind: what the area's small map shows.
+struct AreaSpot: Hashable, Sendable {
+    let location: Coordinate
+    let category: PlaceCategory
 }
 
 extension Sequence where Element == Place {
@@ -100,10 +106,12 @@ extension Sequence where Element == Place {
 
     /// Areas that can be drawn on a map: at least one of their places has a location.
     func areas(by area: (Place) -> String?) -> [Area] {
-        let points = Dictionary(grouping: self, by: area).mapValues { $0.compactMap(\.location) }
+        let spots = Dictionary(grouping: self, by: area).mapValues { places in
+            places.compactMap { place in place.location.map { AreaSpot(location: $0, category: place.categoryGroup) } }
+        }
         return counted(by: area).compactMap { name, count in
-            guard let points = points[name], !points.isEmpty else { return nil }
-            return Area(name: name, count: count, points: points)
+            guard let spots = spots[name], !spots.isEmpty else { return nil }
+            return Area(name: name, count: count, spots: spots)
         }
     }
 }
