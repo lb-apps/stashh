@@ -30,7 +30,9 @@ struct ProfileSheet: View {
                             Image(systemName: "arrow.up.right").accessibilityHidden(true)
                         }
                     }
-                    Button(.profileSignOut, role: .destructive) { isSigningOut = true }
+                    Button(role: .destructive) { isSigningOut = true } label: {
+                        Text(.profileSignOut).foregroundStyle(AppColor.textDanger)
+                    }
                         .confirmationDialog(Text(.profileSignOutTitle), isPresented: $isSigningOut, titleVisibility: .visible) {
                             Button(.profileSignOut, role: .destructive, action: signOut)
                         } message: {

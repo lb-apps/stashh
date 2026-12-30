@@ -29,7 +29,9 @@ struct NoteField: View {
     var body: some View {
         VStack(alignment: .leading, spacing: Spacing.lg) {
             Text(.placeYourNote).textStyle(.headline).foregroundStyle(AppColor.textPrimary)
-            TextField(text: $draft, axis: .vertical) { Text(.placeNotePlaceholder) }
+            TextField(
+                text: $draft, prompt: Text(.placeNotePlaceholder).foregroundStyle(AppColor.textSecondary), axis: .vertical
+            ) { Text(.placeYourNote) }
                 .textStyle(.body)
                 .lineLimit(3...)
                 .focused($isFocused)
@@ -99,11 +101,11 @@ struct RemoveButton: View {
 
     var body: some View {
         Button(role: .destructive) { isConfirming = true } label: {
-            Text(.placeRemove).textStyle(.label).frame(maxWidth: .infinity)
+            // On the label itself: the destructive role would paint over a tint.
+            Text(.placeRemove).textStyle(.label).foregroundStyle(AppColor.textDanger).frame(maxWidth: .infinity)
         }
         .buttonStyle(.borderless)
         .controlSize(.large)
-        .tint(AppColor.textDanger)
         .padding(.horizontal, Spacing.gutter)
         .confirmationDialog(Text(.placeRemoveTitle(place.name)), isPresented: $isConfirming, titleVisibility: .visible) {
             Button(.placeRemoveConfirm, role: .destructive) {

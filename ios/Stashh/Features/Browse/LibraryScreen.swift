@@ -38,7 +38,7 @@ struct LibraryScreen: View {
             }
             .padding(.vertical, Spacing.lg)
         }
-        .refreshable { await library.refresh() }
+        .refreshable { await library.refresh(isAsked: true) }
         .navigationTitle(Text(.libraryTitle))
         .toolbarTitleDisplayMode(.large)
         .pageBackground()
@@ -70,7 +70,8 @@ private struct Scoreboard: View {
     }
 
     private func figure(_ value: Int, _ label: LocalizedStringResource, style: TextStyle) -> some View {
-        VStack(alignment: .leading, spacing: Spacing.xxs) {
+        // The hero's line is shorter than its digits, so its label needs the room the digits take.
+        VStack(alignment: .leading, spacing: style == .numeralHero ? Spacing.lg : Spacing.xxs) {
             Text(hasCounted || reduceMotion ? value : 0, format: .number)
                 .textStyle(style)
                 .foregroundStyle(AppColor.textPrimary)

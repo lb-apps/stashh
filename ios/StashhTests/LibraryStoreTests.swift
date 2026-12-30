@@ -34,14 +34,16 @@ struct LibraryStoreTests {
         #expect(await snapshots.load(userId: "me")?.places.count == 2)
     }
 
-    @Test("Offline it shows the last library and says so")
+    @Test("Offline it shows the last library, and says so only when asked to refresh")
     func offline() async {
         await snapshots.save(LibrarySnapshot(userId: "me", places: [.fixture(id: "kept")], lists: [], savedAt: .now))
         await backend.fail(with: .networkError(underlying: URLError(.notConnectedToInternet)))
         let store = await openStore()
         #expect(store.phase == .ready)
         #expect(store.places.map(\.id) == ["kept"])
-        #expect(store.isOffline)
+        #expect(store.failure == nil)
+        await store.refresh(isAsked: true)
+        #expect(store.failure?.isOffline == true)
     }
 
     @Test("Offline with nothing kept is a failure to show")

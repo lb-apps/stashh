@@ -30,9 +30,7 @@ final class LibraryStore {
     private(set) var phase: Phase = .loading
     private(set) var index = LibraryIndex(places: [])
     private(set) var lists: [PlaceList] = []
-    /// The last refresh could not reach the backend: what is shown is the snapshot.
-    private(set) var isOffline = false
-    /// The last edit that was taken back, until it is shown.
+    /// The last thing the person asked for that did not work, until it is shown.
     var failure: APIError?
 
     var places: [Place] { index.newest }
@@ -48,7 +46,7 @@ final class LibraryStore {
     private let snapshots: any LibrarySnapshotStoring
 
     private var userId: String?
-    private var refreshTask: Task<Void, Never>?
+    private var refreshTask: Task<APIError?, Never>?
     /// Counts edits, so a refresh that started before one does not undo it.
     private var edits = 0
     private var editsInFlight = 0
@@ -83,31 +81,30 @@ final class LibraryStore {
         phase = .loading
         index = LibraryIndex(places: [])
         lists = []
-        isOffline = false
         failure = nil
         await snapshots.clear()
     }
 
     // MARK: - Loading
 
-    /// Loads the library again. Calls made while one is running wait for that one.
-    func refresh() async {
-        if let refreshTask { return await refreshTask.value }
-        let task = Task { await load() }
+    /// Loads the library again. Calls made while one is running wait for that one. When the person
+    /// asked for it (pulled down), a failure is said; otherwise what is on screen simply stays.
+    func refresh(isAsked: Bool = false) async {
+        let task = refreshTask ?? Task { await load() }
         refreshTask = task
-        await task.value
+        let error = await task.value
         if refreshTask == task { refreshTask = nil }
+        if isAsked, phase == .ready, let error { failure = error }
     }
 
-    private func load() async {
-        guard let userId else { return }
+    private func load() async -> APIError? {
+        guard let userId else { return nil }
         let editsAtStart = edits
         do {
             async let places = placesRepository.all()
             async let lists = listsRepository.list()
             let loaded = try await (places, lists)
-            guard !Task.isCancelled, self.userId == userId else { return }
-            isOffline = false
+            guard !Task.isCancelled, self.userId == userId else { return nil }
             if edits == editsAtStart, editsInFlight == 0 {
                 show(places: loaded.0, lists: loaded.1)
                 await saveSnapshot()
@@ -115,10 +112,12 @@ final class LibraryStore {
                 // An edit landed meanwhile; its own refresh brings the rest.
                 phase = .ready
             }
+            return nil
         } catch {
-            guard !Task.isCancelled, self.userId == userId else { return }
-            isOffline = (error as? APIError)?.isOffline ?? false
-            if phase != .ready { phase = .failed(isOffline: isOffline) }
+            guard !Task.isCancelled, self.userId == userId else { return nil }
+            let error = error as? APIError ?? .networkError(underlying: error)
+            if phase != .ready { phase = .failed(isOffline: error.isOffline) }
+            return error
         }
     }
 

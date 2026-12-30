@@ -15,13 +15,16 @@ struct ListPickerSheet: View {
     var body: some View {
         NavigationStack {
             List {
-                NavigationLink {
-                    ListFormView(mode: .create(placeId: placeId), onDone: { dismiss() })
-                } label: {
-                    Label { Text(.listNew) } icon: { Image(systemName: "plus").foregroundStyle(AppColor.accent) }
-                        .textStyle(.label)
+                Group {
+                    NavigationLink {
+                        ListFormView(mode: .create(placeId: placeId), onDone: { dismiss() })
+                    } label: {
+                        Label { Text(.listNew) } icon: { Image(systemName: "plus").foregroundStyle(AppColor.accent) }
+                            .textStyle(.label)
+                    }
+                    ForEach(library.lists) { list in row(list) }
                 }
-                ForEach(library.lists) { list in row(list) }
+                .listRowBackground(AppColor.surfaceCard)
             }
             .formBackground()
             .navigationTitle(Text(.listPickerTitle))

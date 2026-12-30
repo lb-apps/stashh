@@ -129,11 +129,12 @@ struct FilterBar: View {
 }
 
 private extension View {
-    @ViewBuilder func chipStyle(isOn: Bool) -> some View {
-        if isOn {
-            buttonStyle(.borderedProminent).buttonBorderShape(.capsule)
-        } else {
-            buttonStyle(.bordered).buttonBorderShape(.capsule).tint(AppColor.textPrimary)
-        }
+    /// White on the bone page, cobalt once set. One style for both, so a menu stays open while its
+    /// filter turns on.
+    func chipStyle(isOn: Bool) -> some View {
+        buttonStyle(.borderedProminent)
+            .buttonBorderShape(.capsule)
+            .tint(isOn ? AppColor.accent : AppColor.surfaceCard)
+            .foregroundStyle(isOn ? AppColor.textOnAccent : AppColor.textPrimary)
     }
 }

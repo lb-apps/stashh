@@ -120,9 +120,10 @@ struct DashedTile: View {
 // MARK: - Page
 
 extension View {
-    /// The bone page every scrolling screen sits on.
+    /// The bone page every scrolling screen sits on. It runs under the keyboard too, whose rounded
+    /// corners would otherwise show the window.
     func pageBackground() -> some View {
-        background(AppColor.surfacePage, ignoresSafeAreaEdges: .all)
+        background { AppColor.surfacePage.ignoresSafeArea() }
     }
 
     /// Native forms and lists on bone, in place of the system's cool grey.

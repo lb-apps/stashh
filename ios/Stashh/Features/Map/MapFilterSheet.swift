@@ -19,36 +19,39 @@ struct MapFilterSheet: View {
     var body: some View {
         NavigationStack {
             Form {
-                if !library.lists.isEmpty {
-                    Picker(selection: $filters.listId) {
-                        Text(.filterAllLists).tag(String?.none)
-                        ForEach(library.lists) { Text($0.title).tag(String?.some($0.id)) }
-                    } label: { Text(.filterList) }
-                }
-                Picker(selection: $filters.category) {
-                    Text(.filterEverything).tag(PlaceCategory?.none)
-                    ForEach(library.index.categories) { Text($0.category.label).tag(PlaceCategory?.some($0.category)) }
-                } label: { Text(.filterCategory) }
+                Group {
+                    if !library.lists.isEmpty {
+                        Picker(selection: $filters.listId) {
+                            Text(.filterAllLists).tag(String?.none)
+                            ForEach(library.lists) { Text($0.title).tag(String?.some($0.id)) }
+                        } label: { Text(.filterList) }
+                    }
+                    Picker(selection: $filters.category) {
+                        Text(.filterEverything).tag(PlaceCategory?.none)
+                        ForEach(library.index.categories) { Text($0.category.label).tag(PlaceCategory?.some($0.category)) }
+                    } label: { Text(.filterCategory) }
 
-                Section {
-                    Picker(selection: $filters.visit) {
-                        ForEach(VisitFilter.allCases) { Text($0.label).tag($0) }
-                    } label: { Text(.filterVisit) }
-                    .pickerStyle(.segmented)
-                } header: { Text(.filterVisit) }
+                    Section {
+                        Picker(selection: $filters.visit) {
+                            ForEach(VisitFilter.allCases) { Text($0.label).tag($0) }
+                        } label: { Text(.filterVisit) }
+                        .pickerStyle(.segmented)
+                    } header: { Text(.filterVisit) }
 
-                Section {
-                    Picker(selection: $filters.distance) {
-                        Text(.filterAnyDistance).tag(Double?.none)
-                        ForEach(PlaceFilters.distances, id: \.self) { meters in
-                            Text(verbatim: "< \(PlaceMeta.format(meters: meters, locale: locale))").tag(Double?.some(meters))
-                        }
-                    } label: { Text(.filterDistance) }
-                    .pickerStyle(.segmented)
-                    .disabled(location.coordinate == nil)
-                } header: { Text(.filterDistance) } footer: {
-                    if location.coordinate == nil { Text(.filterLocationOff) }
+                    Section {
+                        Picker(selection: $filters.distance) {
+                            Text(.filterAnyDistance).tag(Double?.none)
+                            ForEach(PlaceFilters.distances, id: \.self) { meters in
+                                Text(verbatim: "< \(PlaceMeta.format(meters: meters, locale: locale))").tag(Double?.some(meters))
+                            }
+                        } label: { Text(.filterDistance) }
+                        .pickerStyle(.segmented)
+                        .disabled(location.coordinate == nil)
+                    } header: { Text(.filterDistance) } footer: {
+                        if location.coordinate == nil { Text(.filterLocationOff) }
+                    }
                 }
+                .listRowBackground(AppColor.surfaceCard)
             }
             .formBackground()
             .navigationTitle(Text(.filterTitle))
@@ -71,7 +74,7 @@ struct MapFilterSheet: View {
                 .animation(Motion.pop, value: matches)
             }
         }
-        .presentationDetents([.medium, .large])
+        .presentationDetents([.fraction(0.64), .large])
         .sensoryFeedback(.selection, trigger: filters)
     }
 }

@@ -74,7 +74,7 @@ private struct HomeSections: View {
             }
             .padding(.vertical, Spacing.xl)
         }
-        .refreshable { await library.refresh() }
+        .refreshable { await library.refresh(isAsked: true) }
         .animation(Motion.soft, value: index.newest.map(\.id))
     }
 }

@@ -29,20 +29,25 @@ struct ListFormView: View {
 
     var body: some View {
         Form {
-            Section {
-                TextField(text: $title, prompt: Text(.listNamePlaceholder)) { Text(.listName) }
-                    .focused($isTitleFocused)
-                    .submitLabel(.done)
-                    .onSubmit(save)
-            } header: { Text(.listName) }
-            Section {
-                TextField(text: $description, prompt: Text(.listOptional), axis: .vertical) { Text(.listDescription) }
-                    .lineLimit(3...6)
-            } header: { Text(.listDescription) } footer: {
-                if let failure {
-                    Text(failure.userMessage).foregroundStyle(AppColor.textDanger)
+            Group {
+                Section {
+                    TextField(text: $title, prompt: Text(.listNamePlaceholder).foregroundStyle(AppColor.textSecondary)) { Text(.listName) }
+                        .focused($isTitleFocused)
+                        .submitLabel(.done)
+                        .onSubmit(save)
+                        .accessibilityLabel(Text(.listName))
+                } header: { Text(.listName) }
+                Section {
+                    TextField(text: $description, prompt: Text(.listOptional).foregroundStyle(AppColor.textSecondary), axis: .vertical) { Text(.listDescription) }
+                        .lineLimit(3...6)
+                        .accessibilityLabel(Text(.listDescription))
+                } header: { Text(.listDescription) } footer: {
+                    if let failure {
+                        Text(failure.userMessage).foregroundStyle(AppColor.textDanger)
+                    }
                 }
             }
+            .listRowBackground(AppColor.surfaceCard)
         }
         .formBackground()
         .navigationTitle(Text(isEditing ? .listEdit : .listNew))
@@ -50,7 +55,7 @@ struct ListFormView: View {
         .toolbar {
             if onDone == nil {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button(role: .cancel) { dismiss() }
+                    Button(role: .cancel) { dismiss() }.tint(AppColor.textPrimary)
                 }
             }
             ToolbarItem(placement: .confirmationAction) {

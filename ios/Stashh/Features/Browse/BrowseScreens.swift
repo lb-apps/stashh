@@ -15,7 +15,7 @@ struct RecentScreen: View {
 
     var body: some View {
         PlacesPage(places: library.places, surface: "recent")
-            .refreshable { await library.refresh() }
+            .refreshable { await library.refresh(isAsked: true) }
             .navigationTitle(Text(.homeSavedSpots))
             .toolbarTitleDisplayMode(.large)
     }
@@ -107,6 +107,9 @@ private struct AreaMap: View {
     let places: [Place]
     @Environment(Router.self) private var router
 
+    /// The status bar and the glass buttons over the map: pins are framed below them.
+    private static let barHeight: CGFloat = 96
+
     var body: some View {
         if let region = MapViewModel.region(around: places.compactMap(\.location)) {
             Map(initialPosition: .region(region), interactionModes: []) {
@@ -130,6 +133,7 @@ private struct AreaMap: View {
                 }
             }
             .mapStyle(.standard(elevation: .flat, emphasis: .muted, pointsOfInterest: .excludingAll))
+            .safeAreaPadding(.top, Self.barHeight)
         }
     }
 }
