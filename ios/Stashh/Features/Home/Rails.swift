@@ -104,7 +104,7 @@ struct AreaTile: View {
                 .overlay {
                     // Legible over any street pattern, without hiding it.
                     RadialGradient(
-                        colors: [AppColor.bone50.opacity(0.95), AppColor.bone50.opacity(0.35)],
+                        colors: [AppColor.surfaceCard.opacity(0.95), AppColor.surfaceCard.opacity(0.35)],
                         center: .center, startRadius: 0, endRadius: 110
                     )
                 }
@@ -124,7 +124,7 @@ struct AreaTile: View {
                 .frame(height: Self.height)
                 .clipShape(.rounded(Radius.field))
                 .background {
-                    RoundedRectangle(cornerRadius: Radius.field).fill(AppColor.bone200).elevation(.thumb)
+                    RoundedRectangle(cornerRadius: Radius.field).fill(AppColor.fill).elevation(.thumb)
                 }
                 .zoomSource(Self.zoomId(area.name), radius: Radius.field)
         }
@@ -146,7 +146,7 @@ private struct AreaSnapshotView: View {
     }
 
     var body: some View {
-        AppColor.bone200
+        AppColor.fill
             // Apple's mark sits in this corner and has to stay readable, so the crop is on the right.
             .overlay(alignment: .bottomLeading) {
                 if let image {

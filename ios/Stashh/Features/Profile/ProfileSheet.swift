@@ -104,10 +104,9 @@ private struct IdCard: View {
             }
         }
         .padding(Spacing.xxl)
-        .background(AppColor.bone50, in: .rounded(Radius.cardLarge))
         .overlay {
             RoundedRectangle(cornerRadius: Radius.cardLarge)
-                .strokeBorder(AppColor.bone400, style: StrokeStyle(lineWidth: 2, dash: [7, 6]))
+                .strokeBorder(AppColor.fillStrong, style: StrokeStyle(lineWidth: 2, dash: [7, 6]))
         }
         .overlay(alignment: .topTrailing) {
             if let home = index.neighbourhoods.first, home.count >= Self.regularMinimum {

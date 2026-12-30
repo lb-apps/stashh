@@ -109,7 +109,7 @@ struct DashedTile: View {
             .frame(minHeight: Spacing.hitMin)
             .overlay {
                 RoundedRectangle(cornerRadius: Radius.field)
-                    .strokeBorder(AppColor.bone400, style: StrokeStyle(lineWidth: 2, dash: [6, 5]))
+                    .strokeBorder(AppColor.fillStrong, style: StrokeStyle(lineWidth: 2, dash: [6, 5]))
             }
         }
         .buttonStyle(.pressable)
@@ -120,13 +120,13 @@ struct DashedTile: View {
 // MARK: - Page
 
 extension View {
-    /// The bone page every scrolling screen sits on. It runs under the keyboard too, whose rounded
+    /// The page every scrolling screen sits on. It runs under the keyboard too, whose rounded
     /// corners would otherwise show the window.
     func pageBackground() -> some View {
         background { AppColor.surfacePage.ignoresSafeArea() }
     }
 
-    /// Native forms and lists on bone, in place of the system's cool grey.
+    /// Native forms and lists on the app's page, starting where its other screens do.
     func formBackground() -> some View {
         scrollContentBackground(.hidden)
             .contentMargins(.top, Spacing.lg, for: .scrollContent)

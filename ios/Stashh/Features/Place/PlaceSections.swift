@@ -35,7 +35,7 @@ struct PhotoStrip: View {
                         // Coming into view is what asks for the next ones.
                         ForEach(0..<model.pendingPhotos, id: \.self) { _ in
                             RoundedRectangle(cornerRadius: Radius.cta)
-                                .fill(AppColor.grey200)
+                                .fill(AppColor.fill)
                                 .frame(width: Self.width, height: Self.height)
                         }
                         .onAppear { Task { await model.loadMorePhotos() } }

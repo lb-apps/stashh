@@ -197,10 +197,10 @@ private struct HomeSkeleton: View {
                 ForEach(0..<6, id: \.self) { _ in
                     VStack(alignment: .leading, spacing: Spacing.md) {
                         RoundedRectangle(cornerRadius: Radius.cta)
-                            .fill(AppColor.bone300)
+                            .fill(AppColor.fill)
                             .aspectRatio(1, contentMode: .fit)
-                        Capsule().fill(AppColor.bone300).frame(width: 110, height: 14)
-                        Capsule().fill(AppColor.bone200).frame(width: 80, height: 12)
+                        Capsule().fill(AppColor.fill).frame(width: 110, height: 14)
+                        Capsule().fill(AppColor.fill).frame(width: 80, height: 12)
                     }
                 }
             }

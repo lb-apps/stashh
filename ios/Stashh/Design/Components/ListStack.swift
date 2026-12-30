@@ -58,7 +58,7 @@ struct MoreListsRow: View {
                     .textStyle(.numeralCaption.weight(.black))
                     .foregroundStyle(AppColor.textPrimary)
                     .frame(width: 42, height: 42)
-                    .background(AppColor.bone300, in: .rounded(Radius.sm))
+                    .background(AppColor.fill, in: .rounded(Radius.sm))
             }
         } text: {
             Text(.homeMoreLists(count))
@@ -104,8 +104,8 @@ private struct FannedCards<Front: View>: View {
 
     var body: some View {
         ZStack {
-            card(AppColor.bone200).rotationEffect(-Self.tilt).offset(x: -fan)
-            card(AppColor.bone300).rotationEffect(Self.tilt).offset(x: fan)
+            card(AppColor.fill).rotationEffect(-Self.tilt).offset(x: -fan)
+            card(AppColor.fillStrong).rotationEffect(Self.tilt).offset(x: fan)
             front
                 .padding(Self.edge)
                 .background {
