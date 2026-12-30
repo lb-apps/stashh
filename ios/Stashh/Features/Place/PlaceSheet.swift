@@ -8,8 +8,8 @@ import SwiftUI
 /// A saved place. It closes by itself when the place leaves the library.
 struct PlaceSheet: View {
     let placeId: String
-    /// Over the map the sheet opens halfway, so the pin stays in sight.
-    let startsHalfway: Bool
+    /// Over the map the pins stay in reach while the sheet is halfway.
+    let isOverMap: Bool
 
     @Environment(AppState.self) private var appState
     @Environment(LibraryStore.self) private var library
@@ -27,9 +27,9 @@ struct PlaceSheet: View {
                 Color.clear.onAppear { dismiss() }
             }
         }
-        .presentationDetents(startsHalfway ? [.medium, .large] : [.large], selection: $router.placeDetent)
-        .presentationDragIndicator(startsHalfway ? .visible : .hidden)
-        .presentationBackgroundInteraction(startsHalfway ? .enabled(upThrough: .medium) : .disabled)
+        .presentationDetents([.medium, .large], selection: $router.placeDetent)
+        .presentationDragIndicator(.visible)
+        .presentationBackgroundInteraction(isOverMap ? .enabled(upThrough: .medium) : .disabled)
         .presentationContentInteraction(.scrolls)
     }
 }

@@ -142,6 +142,16 @@ enum AppGradient {
         ])
     }
 
+    /// Behind white words: the category's colour, deep enough at the bottom to read them on.
+    static func banner(_ category: PlaceCategory) -> LinearGradient {
+        let color = AppColor.pin(category)
+        return diagonal([
+            .init(color: color.mix(with: AppColor.white, by: 0.12), location: 0),
+            .init(color: color, location: 0.4),
+            .init(color: color.mix(with: .black, by: 0.28), location: 1),
+        ])
+    }
+
     /// CSS `152deg`: top left to bottom right, a little steeper than the diagonal.
     private static func diagonal(_ stops: [Gradient.Stop]) -> LinearGradient {
         LinearGradient(
@@ -157,7 +167,8 @@ enum AppGradient {
 /// Discovery's type scale in San Francisco, the system's font. Sizes are the design's at the default text size and grow with Dynamic Type.
 struct TextStyle: Sendable, Hashable {
     let size: CGFloat
-    let lineHeight: CGFloat
+    /// `nil` is the font's own, the only one that keeps a single line's letters in the middle of a control.
+    let lineHeight: CGFloat?
     let weight: Font.Weight
     /// In em, as the tokens give it.
     var tracking: CGFloat = 0
@@ -172,16 +183,12 @@ struct TextStyle: Sendable, Hashable {
     static let headline = TextStyle(size: 20, lineHeight: 25, weight: .bold, tracking: -0.012, scalesWith: .headline)
     static let bodyLarge = TextStyle(size: 19, lineHeight: 26, weight: .regular, scalesWith: .body)
     static let body = TextStyle(size: 17, lineHeight: 23, weight: .regular, scalesWith: .body)
-    static let label = TextStyle(size: 17, lineHeight: 20, weight: .semibold, tracking: -0.012, scalesWith: .body)
+    static let label = TextStyle(size: 17, lineHeight: nil, weight: .semibold, tracking: -0.012, scalesWith: .body)
     static let callout = TextStyle(size: 16, lineHeight: 20, weight: .semibold, tracking: -0.012, scalesWith: .callout)
     static let caption = TextStyle(size: 15, lineHeight: 20, weight: .regular, scalesWith: .subheadline)
     static let micro = TextStyle(size: 13, lineHeight: 15, weight: .bold, tracking: 0.08, isUppercase: true, scalesWith: .footnote)
     static let nano = TextStyle(size: 11, lineHeight: 12, weight: .heavy, tracking: 0.04, scalesWith: .caption2)
 
-    /// The scoreboard's big figure.
-    static let numeralHero = TextStyle(size: 88, lineHeight: 78, weight: .bold, tracking: -0.032, scalesWith: .largeTitle)
-    static let numeralTitle = TextStyle(size: 30, lineHeight: 35, weight: .bold, tracking: -0.022, scalesWith: .title)
-    static let numeral = TextStyle(size: 22, lineHeight: 26, weight: .bold, scalesWith: .title3)
     /// Ratings, distances, counts beside text.
     static let numeralCaption = TextStyle(size: 15, lineHeight: 20, weight: .semibold, scalesWith: .subheadline)
 
@@ -206,7 +213,7 @@ private struct TextStyleModifier: ViewModifier {
         content
             .font(.system(size: size, weight: style.weight))
             .tracking(size * style.tracking)
-            .lineHeight(.multiple(factor: style.lineHeight / style.size))
+            .lineHeight(style.lineHeight.map { .multiple(factor: $0 / style.size) })
             .textCase(style.isUppercase ? .uppercase : nil)
     }
 }

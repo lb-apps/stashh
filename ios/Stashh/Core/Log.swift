@@ -11,4 +11,5 @@ enum Log {
 
     static let auth = Logger(subsystem: subsystem, category: "auth")
     static let library = Logger(subsystem: subsystem, category: "library")
+    static let weather = Logger(subsystem: subsystem, category: "weather")
 }

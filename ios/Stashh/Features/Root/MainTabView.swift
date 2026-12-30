@@ -16,8 +16,8 @@ struct MainTabView: View {
         @Bindable var library = library
 
         TabView(selection: $router.tab) {
-            Tab(.tabPlaces, systemImage: "square.stack.fill", value: .places) {
-                BrowseStack(path: $router.placesPath) { HomeView() }
+            Tab(.tabDiscover, systemImage: "binoculars.fill", value: .discover) {
+                BrowseStack(path: $router.discoverPath) { HomeView() }
             }
             Tab(.tabMap, systemImage: "map.fill", value: .map) {
                 MapScreen()
@@ -44,7 +44,7 @@ struct MainTabView: View {
     @ViewBuilder private func sheetContent(_ sheet: SheetRoute) -> some View {
         switch sheet {
         case .place(let id, let zoomId):
-            PlaceSheet(placeId: id, startsHalfway: router.tab == .map)
+            PlaceSheet(placeId: id, isOverMap: router.tab == .map)
                 .zooms(from: zoomId)
         case .newList:
             NavigationStack { ListFormView(mode: .create(placeId: nil)) }

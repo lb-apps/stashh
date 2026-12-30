@@ -8,8 +8,12 @@ import SwiftUI
 
 /// Every place on one map: a tap opens the place, a filter narrows them.
 struct MapScreen: View {
+    /// Dots, as maps draw a way on foot.
+    private static let footsteps = StrokeStyle(lineWidth: 2.5, lineCap: .round, dash: [0.1, 8])
+
     @Environment(LibraryStore.self) private var library
     @Environment(LocationStore.self) private var location
+    @Environment(WeatherStore.self) private var weather
     @Environment(Router.self) private var router
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -35,6 +39,18 @@ struct MapScreen: View {
     var body: some View {
         let input = PinInput(places: visible, selected: router.openPlaceId)
         Map(position: $model.camera) {
+            if let here = location.coordinate {
+                ForEach(model.rings, id: \.self) { minutes in
+                    let radius = WalkingRings.radius(minutes: minutes)
+                    MapCircle(center: here.clLocation, radius: radius)
+                        // The washes add up, so the near ground glows more than the far.
+                        .foregroundStyle(AppColor.accent.opacity(0.04))
+                        .stroke(AppColor.accent.opacity(0.35), style: Self.footsteps)
+                    Annotation("", coordinate: here.north(by: radius).clLocation, anchor: .center) {
+                        RingLabel(minutes: minutes)
+                    }
+                }
+            }
             UserAnnotation()
             ForEach(model.pins) { pin in
                 Annotation(pin.places[0].name, coordinate: pin.coordinate.clLocation, anchor: .center) {
@@ -46,7 +62,6 @@ struct MapScreen: View {
         .mapStyle(.standard(elevation: .flat, emphasis: .muted, pointsOfInterest: .excludingAll))
         .mapControls {
             MapCompass()
-            MapScaleView()
         }
         .mapCameraKeyframeAnimator(trigger: model.flight) { camera in
             (model.flight ?? MapFlight(to: .level, altitude: camera.distance)).keyframes(from: camera)
@@ -57,12 +72,22 @@ struct MapScreen: View {
         .onMapCameraChange(frequency: .onEnd) { context in
             model.cameraMoved(to: context, width: width)
             withAnimation(Motion.pop) { model.layOut(input.places, selected: input.selected) }
+            withAnimation(Motion.fade) { model.layOutRings() }
         }
+        .task(id: location.coordinate) { await weather.refresh(at: location.coordinate) }
         .onChange(of: input) { _, input in
             withAnimation(Motion.pop) { model.layOut(input.places, selected: input.selected) }
         }
         .onChange(of: router.mapRequest, initial: true) { take($1) }
         .onChange(of: library.phase, initial: true) { frameOnce() }
+        .overlay(alignment: .topLeading) {
+            if let current = weather.current {
+                WeatherButton(weather: current)
+                    .padding(Spacing.gutter)
+                    .transition(.scale(scale: Motion.enterScale).combined(with: .opacity))
+            }
+        }
+        .animation(Motion.respecting(reduceMotion: reduceMotion, Motion.pop), value: weather.current)
         .overlay(alignment: .bottomTrailing) { controls }
         .sheet(isPresented: $isFiltering) { MapFilterSheet(filters: $model.filters) }
         .sensoryFeedback(.selection, trigger: router.openPlaceId) { _, id in id != nil }
@@ -85,6 +110,7 @@ struct MapScreen: View {
         guard !Task.isCancelled else { return }
         model.arrive()
         withAnimation(Motion.pop) { model.layOut(visible, selected: router.openPlaceId) }
+        withAnimation(Motion.fade) { model.layOutRings() }
     }
 
     private func visitOpenPlace() {
@@ -206,6 +232,30 @@ private struct PinButton: View {
         .buttonStyle(.pressableTight)
         .modifier(PinDrop())
         .accessibilityLabel(pin.isCluster ? Text(.mapCluster(pin.places.count)) : Text(place.name))
+    }
+}
+
+// MARK: - RingLabel
+
+/// How long the walk to a circle around the person is, written on its northern edge.
+private struct RingLabel: View {
+    let minutes: Int
+
+    var body: some View {
+        HStack(spacing: Spacing.xxs) {
+            Image(systemName: "figure.walk").imageScale(.small)
+            Text(.mapWalkMinutes(minutes))
+        }
+        .textStyle(.numeralCaption)
+        .foregroundStyle(AppColor.accent)
+        .padding(.horizontal, Spacing.sm)
+        .padding(.vertical, Spacing.xxs)
+        .background(AppColor.surfaceCard, in: .capsule)
+        .elevation(.thumb)
+        // The circles do not grow with the text, so larger labels would touch.
+        .dynamicTypeSize(...DynamicTypeSize.xxLarge)
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
     }
 }
 

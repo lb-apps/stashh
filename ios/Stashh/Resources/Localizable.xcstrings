@@ -739,23 +739,6 @@
         }
       }
     },
-    "filter.allLists": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "All lists"
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tüm listeler"
-          }
-        }
-      }
-    },
     "filter.anyDistance": {
       "extractionState": "manual",
       "localizations": {
@@ -854,23 +837,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Semt"
-          }
-        }
-      }
-    },
-    "filter.everything": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Everything"
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Hepsi"
           }
         }
       }
@@ -998,39 +964,15 @@
       "extractionState": "manual",
       "localizations": {
         "en": {
-          "variations": {
-            "plural": {
-              "one": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "Show 1 place"
-                }
-              },
-              "other": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "Show %lld places"
-                }
-              }
-            }
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show places"
           }
         },
         "tr": {
-          "variations": {
-            "plural": {
-              "one": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld mekanı göster"
-                }
-              },
-              "other": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld mekanı göster"
-                }
-              }
-            }
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mekanları göster"
           }
         }
       }
@@ -1171,23 +1113,6 @@
         }
       }
     },
-    "home.listSub": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%1$@ and %2$lld more"
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%1$@ ve %2$lld mekan daha"
-          }
-        }
-      }
-    },
     "home.locating": {
       "extractionState": "manual",
       "localizations": {
@@ -1218,47 +1143,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Konum kapalı. Uzaklığa göre sıralamak için Ayarlar’dan aç."
-          }
-        }
-      }
-    },
-    "home.moreLists": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "variations": {
-            "plural": {
-              "one": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "1 more list"
-                }
-              },
-              "other": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld more lists"
-                }
-              }
-            }
-          }
-        },
-        "tr": {
-          "variations": {
-            "plural": {
-              "one": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld liste daha"
-                }
-              },
-              "other": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld liste daha"
-                }
-              }
-            }
           }
         }
       }
@@ -1467,23 +1351,6 @@
         }
       }
     },
-    "library.lists": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Lists"
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Liste"
-          }
-        }
-      }
-    },
     "library.messageUs": {
       "extractionState": "manual",
       "localizations": {
@@ -1497,40 +1364,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "@stashh.me’ye yaz"
-          }
-        }
-      }
-    },
-    "library.neighbourhoods": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Neighbourhoods"
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Semt"
-          }
-        }
-      }
-    },
-    "library.placesSaved": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Places saved"
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kayıtlı mekan"
           }
         }
       }
@@ -1776,6 +1609,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Konumumu göster"
+          }
+        }
+      }
+    },
+    "map.walkMinutes": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld min"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld dk"
           }
         }
       }
@@ -2888,23 +2738,6 @@
         }
       }
     },
-    "profile.cities": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Cities"
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Şehir"
-          }
-        }
-      }
-    },
     "profile.credits": {
       "extractionState": "manual",
       "localizations": {
@@ -3007,23 +2840,6 @@
         }
       }
     },
-    "profile.lists": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Lists"
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Liste"
-          }
-        }
-      }
-    },
     "profile.location": {
       "extractionState": "manual",
       "localizations": {
@@ -3122,23 +2938,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sıradaki analiz hakkın %@ açılıyor"
-          }
-        }
-      }
-    },
-    "profile.places": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Places"
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Mekan"
           }
         }
       }
@@ -3694,19 +3493,19 @@
         }
       }
     },
-    "tab.places": {
+    "tab.discover": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Places"
+            "value": "Discover"
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mekanlar"
+            "value": "Keşfet"
           }
         }
       }
@@ -3724,6 +3523,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ara"
+          }
+        }
+      }
+    },
+    "weather.feelsLike": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Feels like %@"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hissedilen %@"
+          }
+        }
+      }
+    },
+    "weather.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Weather here"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Buradaki hava"
           }
         }
       }

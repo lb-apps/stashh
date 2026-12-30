@@ -16,6 +16,8 @@ final class MapViewModel {
     var filters = PlaceFilters()
     private(set) var pins: [MapPin] = []
     private(set) var pinScale = 0.65
+    /// The circles around the person, in minutes on foot.
+    private(set) var rings: [Int] = []
 
     private var region: MKCoordinateRegion?
     private var altitude = MapFlight.distance
@@ -83,5 +85,15 @@ final class MapViewModel {
         let scale = PinLayout.scale(longitudeSpan: region.span.longitudeDelta)
         // Small steps would redraw every pin for a change nobody sees.
         if abs(scale - pinScale) > 0.02 { pinScale = scale }
+    }
+
+    // MARK: Rings
+
+    func layOutRings() {
+        guard let region else { return }
+        let west = CLLocation(latitude: region.center.latitude, longitude: region.center.longitude - region.span.longitudeDelta / 2)
+        let east = CLLocation(latitude: region.center.latitude, longitude: region.center.longitude + region.span.longitudeDelta / 2)
+        let next = WalkingRings.minutes(width: east.distance(from: west))
+        if next != rings { rings = next }
     }
 }
