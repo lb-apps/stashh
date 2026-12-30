@@ -12,8 +12,6 @@ import SwiftUI
 /// Two to a row: a square photo with the category sticker and the open sign, and the caption under it.
 struct PlaceTile: View {
     let place: Place
-    /// Names this spot for the zoom into the place.
-    let zoomId: String
     var known: PlaceMeta.Known?
     let action: () -> Void
 
@@ -36,7 +34,6 @@ struct PlaceTile: View {
                     .overlay(alignment: .topLeading) {
                         OpenChip(place: place).padding(Spacing.md)
                     }
-                    .zoomSource(zoomId, radius: Radius.cta)
                 PlaceCaption(
                     name: place.name,
                     meta: PlaceMeta(place, origin: location.coordinate, locale: locale, known: known)
@@ -54,7 +51,6 @@ struct PlaceTile: View {
 /// On a rail: one and a half to a screen, a 4:3 photo with the sticker straddling its bottom edge.
 struct PlaceCard: View {
     let place: Place
-    let zoomId: String
     let action: () -> Void
 
     static let width: CGFloat = 214
@@ -89,7 +85,6 @@ struct PlaceCard: View {
             .background {
                 RoundedRectangle(cornerRadius: Radius.card).fill(AppColor.surfaceCard).elevation(.card)
             }
-            .zoomSource(zoomId, radius: Radius.card)
         }
         .buttonStyle(.pressable)
         .accessibilityElement(children: .combine)
@@ -102,8 +97,6 @@ struct PlaceCard: View {
 /// Places two to a row (one at accessibility text sizes), each opening its place.
 struct PlaceGrid: View {
     let places: [Place]
-    /// Where this grid is, so the same place on another rail keeps its own zoom.
-    let surface: String
     let entry: AnalyticsEvent.PlaceEntry
     var known: PlaceMeta.Known?
 
@@ -120,10 +113,7 @@ struct PlaceGrid: View {
     var body: some View {
         LazyVGrid(columns: columns, spacing: Spacing.section) {
             ForEach(places) { place in
-                let zoomId = "\(surface).\(place.id)"
-                PlaceTile(place: place, zoomId: zoomId, known: known) {
-                    router.open(place, entry: entry, from: zoomId)
-                }
+                PlaceTile(place: place, known: known) { router.open(place, entry: entry) }
             }
         }
     }
@@ -134,7 +124,6 @@ struct PlaceGrid: View {
 /// Cards that snap to the edge and ease back as they leave it.
 struct PlaceRail: View {
     let places: [Place]
-    let surface: String
     let entry: AnalyticsEvent.PlaceEntry
 
     @Environment(Router.self) private var router
@@ -144,8 +133,7 @@ struct PlaceRail: View {
         ScrollView(.horizontal) {
             LazyHStack(alignment: .top, spacing: Spacing.rowGap) {
                 ForEach(places) { place in
-                    let zoomId = "\(surface).\(place.id)"
-                    PlaceCard(place: place, zoomId: zoomId) { router.open(place, entry: entry, from: zoomId) }
+                    PlaceCard(place: place) { router.open(place, entry: entry) }
                         .scrollTransition(.interactive, axis: .horizontal) { [reduceMotion] content, phase in
                             content.scaleEffect(phase.isIdentity || reduceMotion ? 1 : 0.94)
                         }

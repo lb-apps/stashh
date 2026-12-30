@@ -43,9 +43,8 @@ struct MainTabView: View {
 
     @ViewBuilder private func sheetContent(_ sheet: SheetRoute) -> some View {
         switch sheet {
-        case .place(let id, let zoomId):
+        case .place(let id):
             PlaceSheet(placeId: id, isOverMap: router.tab == .map)
-                .zooms(from: zoomId)
         case .newList:
             NavigationStack { ListFormView(mode: .create(placeId: nil)) }
         case .editList(let id):

@@ -5,19 +5,28 @@
 
 import SwiftUI
 
-/// The sky and the temperature where the person is; a tap opens the next hours.
+/// Which part of the map this is, its sky and its temperature; a tap opens the next hours.
 struct WeatherButton: View {
     let weather: LocalWeather
+    let areaName: String?
     @State private var isOpen = false
 
     var body: some View {
         Button { isOpen = true } label: {
             HStack(spacing: Spacing.xs) {
                 WeatherSymbol(name: weather.symbol).font(.title3)
+                if let areaName {
+                    Text(areaName)
+                        .textStyle(.label)
+                        .foregroundStyle(AppColor.textPrimary)
+                        .lineLimit(1)
+                        .contentTransition(.opacity)
+                }
                 Text(weather.temperature.asWeather)
                     .textStyle(.label)
-                    .foregroundStyle(AppColor.textPrimary)
+                    .foregroundStyle(areaName == nil ? AppColor.textPrimary : AppColor.textSecondary)
                     .contentTransition(.numericText())
+                    .fixedSize()
             }
             .frame(minHeight: Spacing.section)
         }
@@ -26,7 +35,7 @@ struct WeatherButton: View {
         .controlSize(.large)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(.weatherTitle))
-        .accessibilityValue(Text(verbatim: "\(weather.condition), \(weather.temperature.asWeather)"))
+        .accessibilityValue(Text([areaName, weather.condition, weather.temperature.asWeather].compactMap(\.self), format: .list(type: .and, width: .narrow)))
         .accessibilityAddTraits(.isButton)
         .popover(isPresented: $isOpen, arrowEdge: .top) {
             WeatherDetail(weather: weather).presentationCompactAdaptation(.popover)

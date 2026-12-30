@@ -19,12 +19,20 @@ final class MapViewModel {
     /// The circles around the person, in minutes on foot.
     private(set) var rings: [Int] = []
 
+    /// The middle of the part of the map in view, unless that is too much of the world to be one place.
+    var lookedAt: Coordinate? {
+        guard let region, metersAcross(region) < Self.onePlaceMeters else { return nil }
+        return Coordinate(latitude: region.center.latitude, longitude: region.center.longitude)
+    }
+
     private var region: MKCoordinateRegion?
     private var altitude = MapFlight.distance
     private var width = 0.0
 
     /// Around one place, a neighbourhood wide.
     private static let nearbyMeters = 2_500.0
+    /// A big city from edge to edge.
+    private static let onePlaceMeters = 120_000.0
 
     // MARK: Camera
 
@@ -91,9 +99,13 @@ final class MapViewModel {
 
     func layOutRings() {
         guard let region else { return }
+        let next = WalkingRings.minutes(width: metersAcross(region))
+        if next != rings { rings = next }
+    }
+
+    private func metersAcross(_ region: MKCoordinateRegion) -> Double {
         let west = CLLocation(latitude: region.center.latitude, longitude: region.center.longitude - region.span.longitudeDelta / 2)
         let east = CLLocation(latitude: region.center.latitude, longitude: region.center.longitude + region.span.longitudeDelta / 2)
-        let next = WalkingRings.minutes(width: east.distance(from: west))
-        if next != rings { rings = next }
+        return east.distance(from: west)
     }
 }

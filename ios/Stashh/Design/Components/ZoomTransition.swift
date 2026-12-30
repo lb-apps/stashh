@@ -2,8 +2,8 @@
 //  ZoomTransition.swift
 //  Stashh
 //
-//  A tile or pin grows into the screen it opens. The namespace lives at the root, so a source in
-//  any tab can open a sheet presented above them all.
+//  A neighbourhood's card grows into its page. Places do not: they open as the system's own sheet,
+//  from the bottom (the owner, 2026-12-30).
 //
 
 import SwiftUI
