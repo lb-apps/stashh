@@ -3,7 +3,7 @@
 Which backend endpoints power each screen / user-flow, and the Swift `APIEndpoint` builder to call. A `—` builder means the route has no Swift builder yet (the web app uses it first).
 
 **Source of truth (always check the live spec, this doc can drift):**
-- Running Scalar UI: `/docs` · raw spec: `/openapi.json` (run backend: `cd backend && PORT=3001 npx tsx src/index.ts`)
+- Running Scalar UI: `/docs` · raw spec: `/openapi.json` (run backend: `cd backend && npm run dev`)
 - Per-domain definitions: `backend/src/modules/<domain>/openapi.ts` + `routes.ts`
 - Swift builders: [APIEndpoint.swift](../ios/Stashh/Core/Networking/APIEndpoint.swift) — call these via a `…Repository`, never `APIClient` directly.
 
@@ -23,30 +23,24 @@ With these the web app loads the library once (`GET /places?limit=100`, followin
 
 The Google fields are served as stored and refreshed behind the response when they are old: `GET /places`, `GET /places/nearby` and `GET /lists/:id/places` refresh the basics of the page they return (name, status, category, address, location; after 7 days); `GET /places/:id` also refreshes rating, hours, phone and website (after 90 days). Each kind stays inside a monthly limit of Google calls (`GOOGLE_MONTHLY_LIMIT_*`); the next read shows the fresh values, and no read waits for Google. Visiting and editing do not refresh.
 
-## Explore (map)
+## Places, Map and Search (iOS tabs, web home)
 
 | Need | Swift builder | Route |
 |---|---|---|
-| Places near the user, by distance | `APIEndpoint.nearbyPlaces(latitude:longitude:radiusM:limit:cursor:category:)` | `GET /places/nearby` |
+| The whole library, page by page | `APIEndpoint.places(limit:cursor:…)` | `GET /places` |
+| The lists | `APIEndpoint.lists()` | `GET /lists` |
 
-Uses `LocationManager` for device coordinates. Already wired in [ExploreViewModel.swift](../ios/Stashh/Features/Explore/ExploreViewModel.swift) (debounced on map-region change). Markers render via `ExplorePlacePinView`.
+Both apps load the library once and derive every screen from it: recently saved, near you, categories, neighbourhoods, search, filters, the map and each list's places. On iOS that is [LibraryStore.swift](../ios/Stashh/Core/Library/LibraryStore.swift), which also keeps the last library on the device, so the app opens full and works offline. Edits show at once and are taken back if the backend refuses them.
 
-## Library (dashboard)
-
-| Need | Swift builder | Route |
-|---|---|---|
-| Aggregated summary (district + category counts, list summaries) | `APIEndpoint.library()` | `GET /library` |
-| Recent saved places | `APIEndpoint.places(limit:cursor:sort:district:category:)` | `GET /places` |
-
-`GET /library` aggregation runs in Postgres via RPCs (`get_library_district_counts()`, `get_library_category_counts()`). `LibraryView` is currently a stub.
+`GET /places/nearby` (`APIEndpoint.nearbyPlaces`) and `GET /library` (`APIEndpoint.library()`, whose counts run in Postgres) remain for callers that do not hold the library; no screen needs them.
 
 ## Place detail
 
 | Need | Swift builder | Route |
 |---|---|---|
 | Single saved place | `APIEndpoint.place(id:)` | `GET /places/:id` |
-| Place photo URLs (saved places only; `Cache-Control: private, max-age=86400`). `limit` photos from `offset`, plus `total`, how many the place shows: up to 8, the venue's own first. A photo's first showing is a billed Google call and is kept in Stashh's storage; after that it comes from storage. The web asks for 2, then the next 2 when the strip scrolls to them, up to 8 | `APIEndpoint.placePhotos(id:limit:maxWidth:)` | `GET /places/photos/:placeId` |
-| "Been there" on / off | — | `PUT` / `DELETE /places/:id/visit` |
+| Place photo URLs (saved places only; `Cache-Control: private, max-age=86400`). `limit` photos from `offset`, plus `total`, how many the place shows: up to 8, the venue's own first. A photo's first showing is a billed Google call and is kept in Stashh's storage; after that it comes from storage. The web asks for 2, then the next 2 when the strip scrolls to them, up to 8 | `APIEndpoint.placePhotos(id:offset:limit:maxWidth:)` | `GET /places/photos/:placeId` |
+| "Been there" on / off | `APIEndpoint.setVisited(id:visited:)` | `PUT` / `DELETE /places/:id/visit` |
 
 ## Save / edit / remove a place
 
@@ -89,7 +83,7 @@ sources, since an @handle on TikTok is a TikTok handle.
 | 3. Fetch result by result id | `APIEndpoint.recognitionResult(resultId:)` | `GET /recognitions/result?id=` |
 | 4. Save the chosen places | `APIEndpoint.addPlaces(body:)` | `POST /places` with `source: "recognition"` |
 | 5. Mark the result handled (optional) | `APIEndpoint.commitRecognition(id:)` | `POST /recognitions/:id/commit` |
-| Latest recognitions ("From your reels", "Last pulled in") | — | `GET /recognitions?limit=` |
+| Latest recognitions ("From your reels", "Last pulled in") | `APIEndpoint.recognitions(limit:)` | `GET /recognitions?limit=` |
 
 **Committing saves nothing.** Places reach the library only through `POST /places` (step 4), which also records the recognition as each place's `source`. Recognitions sent over Instagram DM skip steps 3–5: the worker saves everything they find to the sender's library before the task completes (`options.auto_save`).
 
@@ -101,7 +95,7 @@ Task status lifecycle: `queued → processing → completed → committed` (also
 
 | Need | Caller | Route |
 |---|---|---|
-| Plan, free analyses left today, next free one, credits, tasks; each plan's allowance | web (profile, Premium sheet) | `GET /billing` |
+| Plan, free analyses left today, next free one, credits, tasks; each plan's allowance | web and iOS (profile, Premium sheet); `APIEndpoint.billing()` | `GET /billing` |
 | Premium without payment, while the owner allows it | web (Premium sheet) | `POST /billing/mock-purchase` |
 | The plan right after a Paddle purchase (re-read from RevenueCat) | web (Premium sheet) | `POST /billing/sync` |
 | A subscription bought, renewed, cancelled or expired | RevenueCat (its webhook `Authorization`) | `POST /webhooks/revenuecat` (outside `/api`) |
@@ -116,7 +110,7 @@ A bought Premium has one writer: `BillingService.syncFromRevenueCat`, which read
 
 | Need | Swift builder | Route |
 |---|---|---|
-| Name, Instagram username, joined date, saved count | — | `GET /me` |
+| Name, Instagram username, joined date, saved count | `APIEndpoint.me()` | `GET /me` |
 
 ## Web sign-in (DM link)
 

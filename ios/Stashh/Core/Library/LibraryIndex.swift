@@ -1,0 +1,37 @@
+//
+//  LibraryIndex.swift
+//  Stashh
+//
+
+import Foundation
+
+/// Everything the screens derive from the saved places, worked out once per change of the library
+/// instead of on every render.
+struct LibraryIndex: Sendable {
+    let newest: [Place]
+    let byId: [String: Place]
+    let categories: [CategoryCount]
+    let neighbourhoods: [Area]
+    let cities: [Area]
+    private let byList: [String: [Place]]
+    private let byCategory: [PlaceCategory: [Place]]
+    private let byDistrict: [String: [Place]]
+
+    init(places: [Place]) {
+        newest = places.newestFirst()
+        byId = Dictionary(newest.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        categories = newest.categories()
+        neighbourhoods = newest.areas(by: \.district)
+        cities = newest.areas(by: \.city)
+        byList = newest.reduce(into: [:]) { result, place in
+            for id in place.listIds { result[id, default: []].append(place) }
+        }
+        byCategory = Dictionary(grouping: newest, by: \.categoryGroup)
+        byDistrict = Dictionary(grouping: newest.filter { $0.district != nil }, by: { $0.district ?? "" })
+    }
+
+    /// Newest saved first.
+    func places(inList id: String) -> [Place] { byList[id] ?? [] }
+    func places(in category: PlaceCategory) -> [Place] { byCategory[category] ?? [] }
+    func places(inDistrict name: String) -> [Place] { byDistrict[name] ?? [] }
+}

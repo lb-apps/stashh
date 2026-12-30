@@ -5,16 +5,14 @@
 
 import Foundation
 
-// MARK: - PlaceList
-
-/// A user-created list summary.
-/// Maps to the `ListSummary` backend DTO.
+/// A person's list. Maps to the `ListSummary` backend DTO.
 struct PlaceList: Codable, Identifiable, Sendable, Hashable {
     let id: String
-    let title: String
-    let description: String?
+    var title: String
+    var description: String?
     let emoji: String?
-    let placeCount: Int
-    let createdAt: String
-    let updatedAt: String
+    let coverCategory: PlaceCategory?
+    var placeCount: Int
+    let createdAt: Date
+    let updatedAt: Date
 }

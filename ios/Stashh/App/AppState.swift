@@ -4,30 +4,32 @@
 //
 
 import Foundation
+import Observation
 
 // MARK: - AppState
 
-/// Root @Observable that holds all shared dependencies and is injected into the SwiftUI environment.
-///
-/// Usage in views:
-/// ```swift
-/// @Environment(AppState.self) private var appState
-/// ```
+/// The app's dependencies, made once and put into the SwiftUI environment by `RootView`.
 @Observable
 @MainActor
 final class AppState {
 
-    // MARK: Core Dependencies
+    // MARK: Session
 
     let authManager: AuthManager
-    let apiClient: APIClient
 
     // MARK: Repositories
 
-    let placesRepository: PlacesRepository
-    let listsRepository: ListsRepository
-    let libraryRepository: LibraryRepository
-    let recognitionsRepository: RecognitionsRepository
+    let placesRepository: any PlacesRepositoryProtocol
+    let listsRepository: any ListsRepositoryProtocol
+    let recognitionsRepository: any RecognitionsRepositoryProtocol
+    let accountRepository: any AccountRepositoryProtocol
+
+    // MARK: Shared state
+
+    let library: LibraryStore
+    let account: AccountStore
+    let location = LocationStore()
+    let router = Router()
 
     // MARK: Init
 
@@ -37,24 +39,46 @@ final class AppState {
             supabaseAnonKey: AppConfig.supabaseAnonKey
         )
         let client = APIClient(baseURL: AppConfig.apiBaseURL, authManager: auth)
+        let places = PlacesRepository(client: client)
+        let lists = ListsRepository(client: client)
+        let account = AccountRepository(client: client)
 
-        self.authManager = auth
-        self.apiClient = client
-        self.placesRepository = PlacesRepository(client: client)
-        self.listsRepository = ListsRepository(client: client)
-        self.libraryRepository = LibraryRepository(client: client)
-        self.recognitionsRepository = RecognitionsRepository(client: client)
+        authManager = auth
+        placesRepository = places
+        listsRepository = lists
+        recognitionsRepository = RecognitionsRepository(client: client)
+        accountRepository = account
+        library = LibraryStore(placesRepository: places, listsRepository: lists)
+        self.account = AccountStore(repository: account)
+    }
 
-        // Start listening to Supabase auth state immediately
-        auth.startObservingAuthState()
+    // MARK: - Session
 
-        // Restore an existing session, then auto-login in DEBUG if not already authenticated
-        Task { [weak auth] in
-            await auth?.restoreSession()
-
-            #if DEBUG
-            await auth?.debugAutoSignInIfNeeded()
-            #endif
+    /// Follows the session for the life of the app: a person's library opens when they sign in and
+    /// is wiped when they leave.
+    func run() async {
+        #if DEBUG
+        await authManager.debugAutoSignInIfNeeded()
+        #endif
+        for await userId in authManager.sessionChanges() {
+            if let userId {
+                async let library: Void = library.open(userId: userId)
+                async let account: Void = account.refresh()
+                _ = await (library, account)
+            } else {
+                router.reset()
+                account.clear()
+                await library.close()
+            }
         }
+    }
+
+    /// Back in front: what changed elsewhere (a Reel sent in the DM) shows without a pull.
+    func becameActive() async {
+        location.resume()
+        guard case .signedIn = authManager.state else { return }
+        async let library: Void = library.refresh()
+        async let account: Void = account.refresh()
+        _ = await (library, account)
     }
 }

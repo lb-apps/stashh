@@ -35,6 +35,8 @@ View (Features/)  →  ViewModel (@MainActor @Observable)  →  Repository (prot
 - **Adding an endpoint:** add a static builder in [APIEndpoint.swift](ios/Stashh/Core/Networking/APIEndpoint.swift) (mirror the backend route + a doc comment), add a method to the relevant `…Repository`, surface a typed `APIError`. Don't bypass this chain.
 - **Dependency injection** via `AppState` ([AppState.swift](ios/Stashh/App/AppState.swift)), injected into the SwiftUI environment. Config via `AppConfig` ([AppConfig.swift](ios/Stashh/App/AppConfig.swift)) reading `ios/Config/*.plist`.
 - **Models** are `Codable, Sendable` (`Hashable`/`Identifiable` where useful). Backend snake_case ↔ Swift camelCase is handled by the client's key strategy — don't hand-write `CodingKeys` for that.
+- **One library in memory:** `LibraryStore` ([LibraryStore.swift](ios/Stashh/Core/Library/LibraryStore.swift)) holds every saved place and list, keeps a copy on the device, and applies edits at once with a rollback. Screens derive from it (`LibraryIndex`, `PlaceQueries`); a screen never fetches places of its own.
+- **Copy** is the String Catalog (`Resources/Localizable.xcstrings`, EN and TR), through its generated symbols: `Text(.homeSavedSpots)`, never a literal. Words match the web's `copy.ts`.
 - **Concurrency:** async/await, `@MainActor` view models, `Sendable` everywhere. No completion handlers, no `DispatchQueue` hops.
 
 ## Native-first engineering
@@ -55,10 +57,8 @@ reconcile anything back to it.
 - **iOS:** [DesignSystem.swift](ios/Stashh/Design/DesignSystem.swift) — `TextStyle`,
   `AppColor`, `Gradient`, `Spacing`, `Radius`, `Elevation`, `Motion`. Tokens only:
   no raw hex, no magic point values in views. Type goes on with `.textStyle(_:)`,
-  which carries tracking and line spacing; shadow with `.elevation(_:)`.
-  **Port pending:** iOS is paused, and the Discovery version of
-  `DesignSystem.swift` has not landed yet — the file in the repo is still the
-  old palette. Port it before the next iOS UI change.
+  which carries tracking and line spacing; shadow with `.elevation(_:)`. The
+  values are web's `web/lib/discovery/tokens/*.css`: change both together.
 - **Web:** `web/lib/discovery/` — the same tokens as CSS custom properties, plus
   the React components built on them.
 - **One accent.** Cobalt `#0138FF` carries every interactive element. Acid,
@@ -371,6 +371,7 @@ transcript and caption; the DM assistant: DMs and post tips). The boundary is co
 - **Hooks relay:** `cd workers/hooks && npm run hooks:typecheck && npm run hooks:test`; `npm run hooks:dev` runs it locally on `:8787`. The Worker `stashh-hooks` deploys itself from `develop` (Cloudflare Workers Builds; docs/webhook-relay.md).
 - **Ports are fixed, in every session:** backend `3000`, web `3001`, instagram `3002`, ops `3003` (127.0.0.1 only), hooks relay `8787` (local only). Never start a service on another port and never add an alternate-port entry to `.claude/launch.json`: the dev chain is wired to these numbers (`ig-dev.stashh.me` → `127.0.0.1:3002` → backend at `localhost:3000`), and a backend on 3010 is invisible to it. If the port is taken by the same service, reuse it; if by something else, stop and ask.
 - **`/env dev` (Meta → hooks relay → this Mac):** the `stashh-dev` tunnel runs as a LaunchAgent (`npm run tunnel:install` / `tunnel:status` in `instagram/`), independent of any session. Routing an account here works whenever `instagram` runs on `:3002` (`npm run dev`, `HOOKS_RELAY_SECRET` in `instagram/.env`) and, for recognitions, `backend` on `:3000`. Started from an agent session it dies with the session — start them in your own terminal. Guide: [docs/webhook-relay.md](docs/webhook-relay.md).
+- **iOS unit tests:** `ios/StashhTests/` (Swift Testing, scheme Staging): opening hours, filters and search, the library store, pins. No network.
 - **Integration tests:** `ios/StashhAPITests/` (Swift Testing, `.serialized`). They hit the **real backend** — never mock the API in these. Run a local backend first.
 
 ## Conventions

@@ -18,17 +18,5 @@
 	<string>1.0</string>
 	<key>CFBundleVersion</key>
 	<string>1</string>
-	<!-- API Configuration (injected from xcconfig via build settings) -->
-	<key>APIBaseURL</key>
-	<string>$(API_BASE_URL)</string>
-	<key>SupabaseURL</key>
-	<string>$(SUPABASE_URL)</string>
-	<key>SupabaseAnonKey</key>
-	<string>$(SUPABASE_ANON_KEY)</string>
-	<!-- Test credentials (injected from Testing.xcconfig) -->
-	<key>TestEmail</key>
-	<string>$(TEST_EMAIL)</string>
-	<key>TestPassword</key>
-	<string>$(TEST_PASSWORD)</string>
 </dict>
 </plist>

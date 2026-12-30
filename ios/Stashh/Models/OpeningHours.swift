@@ -7,137 +7,161 @@ import Foundation
 
 // MARK: - OpeningHours
 
-/// Derives presentation-ready opening-hours information from a place's raw
-/// Google `periods`. The backend deliberately strips Google's `openNow`, so
-/// "open now" is computed here against the device clock.
+/// A venue's week from Google's periods, read in the venue's own local time.
 ///
-/// Google encodes weekdays as 0=Sunday … 6=Saturday, and a 24-hour venue as a
-/// single period with no `close`. Periods may close on a *later* weekday than
-/// they open (a bar open 18:00 → 02:00), which the week-of-minutes arithmetic
-/// below handles by letting the close index roll past the open index.
-enum OpeningHours {
+/// Weekdays are Google's: 0 = Sunday … 6 = Saturday. A period with no close is open around the
+/// clock, and a period may close on a later day than it opens, past Saturday night included.
+struct OpeningHours: Sendable, Hashable {
 
-    private static let minutesPerDay = 24 * 60
-    private static let minutesPerWeek = 7 * 24 * 60
+    static let minutesPerDay = 24 * 60
+    static let minutesPerWeek = 7 * minutesPerDay
 
-    // MARK: Open now
+    private let periods: [OpeningPeriod]
+    private let utcOffsetMinutes: Int?
 
-    /// `true`/`false` if hours are known, `nil` when `periods` is empty/absent.
-    static func isOpen(_ periods: [OpeningPeriod]?, at date: Date = .now, calendar: Calendar = .current) -> Bool? {
+    /// `nil` when Google has no hours for the place.
+    init?(periods: [OpeningPeriod]?, utcOffsetMinutes: Int?) {
         guard let periods, !periods.isEmpty else { return nil }
-        if isAlwaysOpen(periods) { return true }
+        self.periods = periods
+        self.utcOffsetMinutes = utcOffsetMinutes
+    }
 
-        let now = minuteOfWeek(for: date, calendar: calendar)
-        for period in periods {
-            guard let close = period.close else { continue }
-            let start = minuteOfWeek(period.open)
-            var end = minuteOfWeek(close)
-            // A close that lands at or before the open rolls into the next week.
-            if end <= start { end += minutesPerWeek }
-            // Check both `now` and `now + 1 week` so a span that wrapped past
-            // Saturday→Sunday still matches an early-week instant.
-            if (now >= start && now < end) || (now + minutesPerWeek >= start && now + minutesPerWeek < end) {
-                return true
+    init?(_ place: Place) {
+        self.init(periods: place.openingHours, utcOffsetMinutes: place.utcOffsetMinutes)
+    }
+
+    // MARK: Now
+
+    func isOpen(at date: Date) -> Bool {
+        let now = weekMinute(at: date)
+        return periods.contains { $0.covers(now) }
+    }
+
+    /// The next change of state.
+    enum Change: Sendable, Hashable {
+        /// Open, until `nil` when it never closes.
+        case open(until: TimePoint?)
+        /// Closed, and whether it opens again later today.
+        case closed(opens: TimePoint, sameDay: Bool)
+    }
+
+    func nextChange(at date: Date) -> Change {
+        if isAlwaysOpen { return .open(until: nil) }
+        let now = weekMinute(at: date)
+
+        if let current = periods.first(where: { $0.covers(now) }), var until = current.close {
+            // Back-to-back periods (closes at midnight, reopens at midnight) are one opening.
+            for _ in periods {
+                guard
+                    let next = periods.first(where: { $0.open.weekMinute == until.weekMinute % Self.minutesPerWeek }),
+                    let close = next.close
+                else { break }
+                if next == current { return .open(until: nil) }
+                until = close
             }
-        }
-        return false
-    }
-
-    // MARK: Weekly schedule
-
-    /// One row per weekday, ordered from the locale's first weekday. `ranges`
-    /// is empty for a closed day.
-    struct DaySchedule: Identifiable, Sendable, Hashable {
-        /// 0=Sunday … 6=Saturday (Google's indexing).
-        let weekday: Int
-        /// Localised time ranges, e.g. `["09:00 – 17:00"]`, or `["Open 24 hours"]`.
-        let ranges: [String]
-        var id: Int { weekday }
-        var isClosed: Bool { ranges.isEmpty }
-    }
-
-    static func weeklySchedule(_ periods: [OpeningPeriod]?, calendar: Calendar = .current) -> [DaySchedule] {
-        guard let periods, !periods.isEmpty else { return [] }
-
-        let allDay = isAlwaysOpen(periods)
-        var byDay: [Int: [String]] = [:]
-        if !allDay {
-            for period in periods {
-                let day = period.open.day
-                guard let close = period.close else {
-                    byDay[day, default: []].append(twentyFourHours)
-                    continue
-                }
-                let range = "\(format(period.open)) – \(format(close))"
-                byDay[day, default: []].append(range)
-            }
+            return .open(until: until)
         }
 
-        // Reorder Sun…Sat into the locale's week (firstWeekday is 1-based,
-        // 1=Sunday), so tr_TR leads with Monday and en_US with Sunday.
-        let start = calendar.firstWeekday - 1
-        return (0..<7).map { offset in
-            let day = (start + offset) % 7
-            return DaySchedule(weekday: day, ranges: allDay ? [twentyFourHours] : (byDay[day] ?? []))
+        func delta(_ period: OpeningPeriod) -> Int {
+            (period.open.weekMinute - now + Self.minutesPerWeek) % Self.minutesPerWeek
         }
+        let upcoming = periods.min { delta($0) < delta($1) } ?? periods[0]
+        let sameDay = upcoming.open.day == now / Self.minutesPerDay && delta(upcoming) < Self.minutesPerDay
+        return .closed(opens: upcoming.open, sameDay: sameDay)
     }
 
-    /// Today's formatted hours — the joined ranges, or `nil` when closed today
-    /// / hours unknown. Drives the collapsed hours row.
-    static func todayHours(_ periods: [OpeningPeriod]?, at date: Date = .now, calendar: Calendar = .current) -> String? {
-        guard let periods, !periods.isEmpty else { return nil }
-        let today = calendar.component(.weekday, from: date) - 1
-        let row = weeklySchedule(periods, calendar: calendar).first { $0.weekday == today }
-        guard let row, !row.isClosed else { return nil }
-        return row.ranges.joined(separator: ", ")
+    // MARK: Week
+
+    enum Day: Sendable, Hashable {
+        case closed
+        case allDay
+        case ranges([Range])
     }
 
-    /// Localised full weekday name (e.g. "Monday" / "Pazartesi") for a row.
-    static func weekdaySymbol(_ weekday: Int, calendar: Calendar = .current) -> String {
-        let symbols = calendar.weekdaySymbols // index 0 = Sunday
-        guard symbols.indices.contains(weekday) else { return "" }
-        return symbols[weekday]
+    struct Range: Sendable, Hashable {
+        let open: TimePoint
+        let close: TimePoint
     }
 
-    /// True when today's row is the one the user is looking at.
-    static func isToday(_ weekday: Int, at date: Date = .now, calendar: Calendar = .current) -> Bool {
-        calendar.component(.weekday, from: date) - 1 == weekday
+    /// 0 = Sunday, in the venue's local time.
+    func today(at date: Date) -> Int {
+        weekMinute(at: date) / Self.minutesPerDay
     }
 
-    // MARK: Primitives
-
-    private static let twentyFourHours = "Open 24 hours"
-
-    /// A lone period with no close is Google's 24/7 marker.
-    private static func isAlwaysOpen(_ periods: [OpeningPeriod]) -> Bool {
-        periods.count == 1 && periods[0].close == nil
+    func hours(on day: Int) -> Day {
+        if isAlwaysOpen { return .allDay }
+        let ranges = periods
+            .filter { $0.open.day == day }
+            .sorted { $0.open.weekMinute < $1.open.weekMinute }
+            .compactMap { period in period.close.map { Range(open: period.open, close: $0) } }
+        guard let first = ranges.first else { return .closed }
+        // Midnight to midnight is a whole day.
+        let span = (first.close.weekMinute - first.open.weekMinute + Self.minutesPerWeek) % Self.minutesPerWeek
+        if ranges.count == 1, first.open.hour == 0, first.open.minute == 0, span == Self.minutesPerDay { return .allDay }
+        return .ranges(ranges)
     }
 
-    private static func minuteOfWeek(_ point: TimePoint) -> Int {
-        point.day * minutesPerDay + point.hour * 60 + point.minute
+    /// The seven days in the order the calendar's week starts.
+    static func weekdays(startingOn firstWeekday: Int) -> [Int] {
+        (0..<7).map { (firstWeekday - 1 + $0) % 7 }
     }
 
-    private static func minuteOfWeek(for date: Date, calendar: Calendar) -> Int {
-        let comps = calendar.dateComponents([.weekday, .hour, .minute], from: date)
-        let day = (comps.weekday ?? 1) - 1
-        return day * minutesPerDay + (comps.hour ?? 0) * 60 + (comps.minute ?? 0)
+    // MARK: Private
+
+    private var isAlwaysOpen: Bool { periods.contains { $0.close == nil } }
+
+    /// Minutes since Sunday 00:00 at the venue. Places saved before the backend stored the offset
+    /// fall back to the device's, which is nearly always the same city.
+    private func weekMinute(at date: Date) -> Int {
+        let offset = utcOffsetMinutes.map { $0 * 60 } ?? TimeZone.current.secondsFromGMT(for: date)
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(secondsFromGMT: offset) ?? .gmt
+        let parts = calendar.dateComponents([.weekday, .hour, .minute], from: date)
+        return ((parts.weekday ?? 1) - 1) * Self.minutesPerDay + (parts.hour ?? 0) * 60 + (parts.minute ?? 0)
+    }
+}
+
+// MARK: - Week minutes
+
+extension TimePoint {
+    /// Minutes since Sunday 00:00.
+    var weekMinute: Int { day * OpeningHours.minutesPerDay + hour * 60 + minute }
+
+    /// "8:00" / "8:00 AM", in the reader's locale.
+    func formatted(locale: Locale) -> String {
+        var style = Date.FormatStyle(date: .omitted, time: .shortened, locale: locale)
+        style.timeZone = .gmt
+        return Self.sunday.addingTimeInterval(TimeInterval((hour * 60 + minute) * 60)).formatted(style)
     }
 
-    private static func format(_ point: TimePoint) -> String {
-        var comps = DateComponents()
-        comps.hour = point.hour
-        comps.minute = point.minute
-        let date = Calendar.current.date(from: comps) ?? .now
-        return timeFormatter.string(from: date)
+    /// "Tuesday" / "Salı"
+    static func weekdayName(_ day: Int, width: Date.FormatStyle.Symbol.Weekday = .wide, locale: Locale) -> String {
+        var style = Date.FormatStyle(locale: locale).weekday(width)
+        style.timeZone = .gmt
+        return sunday.addingTimeInterval(TimeInterval(day * 86_400)).formatted(style)
     }
 
-    // `nonisolated(unsafe)`: configured once, then only read via `string(from:)`
-    // — safe to share across isolation domains despite `DateFormatter` being
-    // non-`Sendable`. Mirrors `PlaceFormatting`'s formatter handling.
-    nonisolated(unsafe) private static let timeFormatter: DateFormatter = {
-        let formatter = DateFormatter()
-        formatter.timeStyle = .short
-        formatter.dateStyle = .none
-        return formatter
-    }()
+    /// 7 January 2024, a Sunday, 00:00 UTC: adding a Google day lands on that weekday.
+    private static let sunday = Date(timeIntervalSince1970: 1_704_585_600)
+}
+
+private extension OpeningPeriod {
+    func covers(_ minute: Int) -> Bool {
+        guard let close else { return true }
+        let start = open.weekMinute
+        var end = close.weekMinute
+        if end <= start { end += OpeningHours.minutesPerWeek }
+        return (minute >= start && minute < end)
+            || (minute + OpeningHours.minutesPerWeek >= start && minute + OpeningHours.minutesPerWeek < end)
+    }
+}
+
+// MARK: - Place
+
+extension Place {
+    /// Open right now? Never while Google reports it closed; `nil` when the hours are unknown.
+    func isOpen(at date: Date = .now) -> Bool? {
+        if closure != nil { return false }
+        return OpeningHours(self)?.isOpen(at: date)
+    }
 }

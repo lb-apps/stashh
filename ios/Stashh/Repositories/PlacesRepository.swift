@@ -13,7 +13,9 @@ protocol PlacesRepositoryProtocol: Sendable {
     func add(_ request: AddPlacesRequest) async throws(APIError) -> [AddPlaceResultEntry]
     func update(id: String, notes: String?) async throws(APIError) -> Place
     func delete(id: String) async throws(APIError)
-    func photos(placeId: String, limit: Int, maxWidth: Int) async throws(APIError) -> [String]
+    func all() async throws(APIError) -> [Place]
+    func setVisited(id: String, visited: Bool) async throws(APIError)
+    func photos(placeId: String, offset: Int, limit: Int, maxWidth: Int) async throws(APIError) -> PlacePhotosData
     func fetchNearbyPlaces(latitude: Double, longitude: Double, radiusM: Int, limit: Int, cursor: String?, category: String?) async throws(APIError) -> PaginatedResponse<[Place]>
 }
 
@@ -59,9 +61,27 @@ struct PlacesRepository: PlacesRepositoryProtocol, Sendable {
         try await client.requestVoid(.deletePlace(id: id))
     }
 
-    func photos(placeId: String, limit: Int = 10, maxWidth: Int = 800) async throws(APIError) -> [String] {
-        let data = try await client.request(.placePhotos(id: placeId, limit: limit, maxWidth: maxWidth), as: PlacePhotosData.self)
-        return data.urls
+    /// Every saved place, newest first, a hundred to a page.
+    func all() async throws(APIError) -> [Place] {
+        var places: [Place] = []
+        var cursor: String?
+        repeat {
+            let page = try await list(limit: 100, cursor: cursor, sort: "recent")
+            places += page.data
+            cursor = page.pagination?.hasMore == true ? page.pagination?.nextCursor : nil
+        } while cursor != nil
+        return places
+    }
+
+    func setVisited(id: String, visited: Bool) async throws(APIError) {
+        try await client.requestVoid(.setVisited(id: id, visited: visited))
+    }
+
+    func photos(placeId: String, offset: Int, limit: Int, maxWidth: Int) async throws(APIError) -> PlacePhotosData {
+        try await client.request(
+            .placePhotos(id: placeId, offset: offset, limit: limit, maxWidth: maxWidth),
+            as: PlacePhotosData.self
+        )
     }
 
     func fetchNearbyPlaces(

@@ -29,7 +29,6 @@ struct RecognitionsAPITests {
         let repo = try await TestAuthHelper.shared.makeRecognitionsRepository()
         let enqueued = try await repo.enqueue(sourceURL: TestFixtures.recognitionSourceURL)
         #expect(!enqueued.recognitionId.isEmpty, "recognition_id must not be empty")
-        #expect(!enqueued.status.isEmpty, "status must not be empty")
         RecognitionsAPITests.taskID = enqueued.recognitionId
     }
 
@@ -45,9 +44,6 @@ struct RecognitionsAPITests {
         let status = try await repo.status(id: id)
 
         #expect(status.recognitionId == id, "recognitionId must match")
-        let validStatuses = ["pending", "processing", "completed", "failed", "queued"]
-        #expect(validStatuses.contains(status.status),
-                "status should be one of \(validStatuses), got: \(status.status)")
     }
 
     // MARK: - Poll for Result
@@ -61,13 +57,13 @@ struct RecognitionsAPITests {
         let repo = try await TestAuthHelper.shared.makeRecognitionsRepository()
 
         // Poll up to 20 times with 3-second intervals (60s max).
-        var finalStatus = ""
+        var finalStatus: RecognitionStatus?
         var finalResultId: String?
         for attempt in 1...20 {
             let taskStatus = try await repo.status(id: id)
             finalStatus = taskStatus.status
             finalResultId = taskStatus.resultId
-            if taskStatus.status == "completed" || taskStatus.status == "failed" {
+            if taskStatus.status == .completed || taskStatus.status == .failed {
                 break
             }
             try await Task.sleep(for: .seconds(3))
@@ -76,11 +72,10 @@ struct RecognitionsAPITests {
 
         // The test URL is fake so the recognition will likely fail — that is acceptable.
         // We just verify the status is a valid value (terminal or still processing).
-        let terminalStatuses = ["completed", "failed", "pending", "processing", "queued"]
-        #expect(terminalStatuses.contains(finalStatus), "Status should be a valid value, got: \(finalStatus)")
+        #expect(finalStatus != nil)
 
         // If it completed, verify result is fetchable.
-        if finalStatus == "completed", let resultId = finalResultId {
+        if finalStatus == .completed, let resultId = finalResultId {
             let result = try await repo.result(resultId: resultId)
             #expect(result.resultId == resultId, "result_id must match")
             RecognitionsAPITests.resultID = result.resultId
@@ -105,8 +100,6 @@ struct RecognitionsAPITests {
         let commitResult = try await repo.commit(id: id)
 
         #expect(commitResult.recognitionId == id, "recognitionId must match")
-        #expect(!commitResult.status.isEmpty, "status must not be empty")
-        #expect(!commitResult.updatedAt.isEmpty, "updatedAt must not be empty")
     }
 
     // MARK: - Error Handling

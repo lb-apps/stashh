@@ -2,8 +2,6 @@
 //  StashhApp.swift
 //  Stashh
 //
-//  Created by Emirhan Erdogan on 26/03/2026.
-//
 
 import SwiftUI
 
@@ -14,8 +12,13 @@ struct StashhApp: App {
 
     var body: some Scene {
         WindowGroup {
-            MainTabView()
+            RootView()
                 .environment(appState)
+                .environment(appState.library)
+                .environment(appState.account)
+                .environment(appState.location)
+                .environment(appState.router)
+                .tint(AppColor.accent)
         }
     }
 }

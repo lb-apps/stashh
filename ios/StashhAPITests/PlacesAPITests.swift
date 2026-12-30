@@ -107,15 +107,41 @@ struct PlacesAPITests {
         #expect(updated.notes == newNotes, "Notes should be updated to '\(newNotes)', got: \(updated.notes ?? "nil")")
     }
 
+    // MARK: - Visited
+
+    @Test("Marking a place as been to, and back, succeeds with an empty response")
+    func setVisited() async throws {
+        guard let id = PlacesAPITests.createdPlaceID else { return }
+        let repo = try await TestAuthHelper.shared.makePlacesRepository()
+        let before = try await repo.get(id: id).visitedAt != nil
+
+        try await repo.setVisited(id: id, visited: !before)
+        #expect((try await repo.get(id: id).visitedAt != nil) == !before)
+
+        try await repo.setVisited(id: id, visited: before)
+        #expect((try await repo.get(id: id).visitedAt != nil) == before)
+    }
+
+    // MARK: - Whole library
+
+    @Test("The whole library loads without repeats, however many pages it takes")
+    func wholeLibrary() async throws {
+        let repo = try await TestAuthHelper.shared.makePlacesRepository()
+        let all = try await repo.all()
+        #expect(Set(all.map(\.id)).count == all.count)
+    }
+
     // MARK: - Photos
 
     @Test("Get place photos returns an array of URL strings")
     func getPhotos() async throws {
         guard let id = PlacesAPITests.createdPlaceID else { return }
         let repo = try await TestAuthHelper.shared.makePlacesRepository()
-        let urls = try await repo.photos(placeId: id, limit: 3, maxWidth: 400)
+        let page = try await repo.photos(placeId: id, offset: 0, limit: 2, maxWidth: 800)
 
-        for urlString in urls {
+        #expect(page.urls.count <= 2)
+        #expect(page.total >= page.urls.count)
+        for urlString in page.urls {
             #expect(URL(string: urlString) != nil, "Photo URL must be parseable: \(urlString)")
         }
     }
