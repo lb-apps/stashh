@@ -1,0 +1,23 @@
+{
+  "sourceLanguage": "en",
+  "strings": {
+    "NSLocationWhenInUseUsageDescription": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stashh uses your location to show how far your places are and which ones are near you."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stashh konumunu, mekanlarının ne kadar uzakta olduğunu ve hangilerinin yakınında olduğunu göstermek için kullanır."
+          }
+        }
+      }
+    }
+  },
+  "version": "1.1"
+}

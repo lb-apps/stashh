@@ -2,77 +2,97 @@
 //  Recognition.swift
 //  Stashh
 //
-//  Maps to recognition DTOs from the Recognitions API.
+//  Maps to the recognition DTOs (`backend/src/modules/recognitions/presenter.ts`).
+//
 
 import Foundation
 
-// MARK: - RecognitionEnqueued
-
-/// Response from POST /recognitions (202 Accepted).
-/// { recognition_id, status, created_at }
-struct RecognitionEnqueued: Codable, Sendable {
-    let recognitionId: String
-    let status: String
-    let createdAt: String
-}
-
 // MARK: - RecognitionStatus
 
-/// Response from GET /recognitions/{id}.
-/// Full task status including result_id once completed.
-struct RecognitionStatus: Codable, Sendable {
-    let recognitionId: String
-    let status: String
-    let sourceUrl: String
-    let resultId: String?
-    let errorMessage: String?
-    let retryCount: Int
-    let startedAt: String?
-    let finishedAt: String?
-    let createdAt: String
-    let updatedAt: String
+enum RecognitionStatus: String, Codable, Sendable {
+    case pending, processing, completed, failed
+
+    var isSettled: Bool { self == .completed || self == .failed }
 }
 
-// MARK: - RecognitionStatusValue
+/// What a running analysis is doing, in order.
+enum RecognitionStage: String, Codable, Sendable, CaseIterable {
+    case fetching, analyzing, matching, saving
+}
 
-enum RecognitionStatusValue: String, Sendable {
-    case pending
-    case processing
-    case completed
-    case failed
+/// Why an analysis failed, in terms a person can act on.
+enum RecognitionErrorCode: String, Codable, Sendable {
+    case isPrivate = "private"
+    case temporarilyUnavailable = "temporarily_unavailable"
+    case unreadable
+}
+
+// MARK: - RecognitionEnqueued
+
+/// POST /recognitions (202)
+struct RecognitionEnqueued: Codable, Sendable {
+    let recognitionId: String
+    let status: RecognitionStatus
+    let createdAt: Date
+}
+
+// MARK: - Recognition
+
+/// GET /recognitions/{id}
+struct Recognition: Codable, Sendable, Identifiable {
+    let recognitionId: String
+    let status: RecognitionStatus
+    let stage: RecognitionStage?
+    let resultId: String?
+    let places: [RecognitionPlace]?
+    let errorCode: RecognitionErrorCode?
+    let createdAt: Date
+    let finishedAt: Date?
+
+    var id: String { recognitionId }
+}
+
+/// A place the analysis found.
+struct RecognitionPlace: Codable, Sendable, Hashable {
+    let name: String?
+    let googlePlaceId: String?
+}
+
+// MARK: - RecognitionSummary
+
+/// One analysis in GET /recognitions.
+struct RecognitionSummary: Codable, Sendable, Identifiable, Hashable {
+    let recognitionId: String
+    let status: RecognitionStatus
+    let stage: RecognitionStage?
+    let sourceThumbnailUrl: String?
+    let authorUsername: String?
+    let resultId: String?
+    let placeCount: Int
+    let createdAt: Date
+    let finishedAt: Date?
+
+    var id: String { recognitionId }
+}
+
+struct RecognitionListData: Decodable, Sendable {
+    let items: [RecognitionSummary]
 }
 
 // MARK: - RecognitionResult
 
-/// Response from GET /recognitions/result?id={result_id}.
-/// { result_id, source_url, video_url, caption, source_type, places, created_at, updated_at }
+/// GET /recognitions/result?id=
 struct RecognitionResult: Codable, Sendable {
     let resultId: String
-    let sourceUrl: String
-    let videoUrl: String?
+    let sourceUrl: String?
     let caption: String?
     let sourceType: String?
-    /// Raw JSON array of extracted places — decoded as generic JSON.
     let places: [RecognitionPlace]?
-    let createdAt: String
-    let updatedAt: String
 }
 
-// MARK: - RecognitionPlace
-
-/// A single place extracted by the recognition pipeline.
-struct RecognitionPlace: Codable, Sendable, Hashable {
-    let name: String?
-    let googlePlaceId: String?
-    let address: String?
-}
-
-// MARK: - RecognitionCommitResult
-
-/// Response from POST /recognitions/{id}/commit.
-/// { recognition_id, status, updated_at }
+/// POST /recognitions/{id}/commit
 struct RecognitionCommitResult: Codable, Sendable {
     let recognitionId: String
     let status: String
-    let updatedAt: String
+    let updatedAt: Date
 }

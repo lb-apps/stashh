@@ -31,8 +31,10 @@ enum APIError: Error, Sendable {
     // Validation
     case validationError(message: String, details: [String: String]?)
 
-    // Rate limiting
+    // Limits
     case rateLimited
+    /// Today's free analyses are used up and there are no credits left.
+    case recognitionQuota
 
     // Generic server error
     case serverError(statusCode: Int, message: String, code: String)
@@ -45,44 +47,21 @@ enum APIError: Error, Sendable {
 // MARK: - LocalizedError
 
 extension APIError: LocalizedError {
-    var errorDescription: String? {
+    /// The device could not reach the backend, so saved places are all there is to show.
+    var isOffline: Bool {
+        if case .networkError = self { true } else { false }
+    }
+
+    /// What the person reads. Backend messages are for developers and never shown.
+    var userMessage: LocalizedStringResource {
         switch self {
-        case .unauthorized:
-            return "Authentication required. Please sign in."
-        case .forbidden:
-            return "You don't have permission to perform this action."
-        case .placeNotFound:
-            return "Place not found."
-        case .listNotFound:
-            return "List not found."
-        case .listPlaceNotFound:
-            return "Place not found in list."
-        case .recognitionNotFound:
-            return "Recognition task not found."
-        case .recognitionResultNotFound:
-            return "Recognition result not found."
-        case .placeAlreadySaved:
-            return "This place is already in your library."
-        case .placeAlreadyInList:
-            return "This place is already in the list."
-        case .listLimitReached:
-            return "You've reached the maximum number of lists."
-        case .recognitionAlreadyCommitted:
-            return "This recognition has already been committed."
-        case .recognitionNotReady:
-            return "Recognition result is not ready yet."
-        case .validationError(let message, _):
-            return message
-        case .rateLimited:
-            return "Too many requests. Please try again later."
-        case .serverError(_, let message, _):
-            return message
-        case .networkError(let underlying):
-            return underlying.localizedDescription
-        case .decodingError:
-            return "Failed to parse server response."
+        case .networkError: .errorNetwork
+        case .placeNotFound, .listNotFound, .listPlaceNotFound: .errorNotFound
+        default: .errorGeneric
         }
     }
+
+    var errorDescription: String? { String(localized: userMessage) }
 }
 
 // MARK: - Factory
@@ -117,8 +96,10 @@ extension APIError {
             return .recognitionNotReady
         case "VALIDATION_ERROR":
             return .validationError(message: message, details: details)
-        case "RATE_LIMIT_EXCEEDED":
+        case "RATE_LIMIT":
             return .rateLimited
+        case "RECOGNITION_QUOTA":
+            return .recognitionQuota
         default:
             return .serverError(statusCode: statusCode, message: message, code: code)
         }

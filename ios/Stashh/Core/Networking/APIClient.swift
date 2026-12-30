@@ -36,6 +36,14 @@ final class APIClient: Sendable {
     private static let decoder: JSONDecoder = {
         let d = JSONDecoder()
         d.keyDecodingStrategy = .convertFromSnakeCase
+        d.dateDecodingStrategy = .custom { decoder in
+            let container = try decoder.singleValueContainer()
+            let raw = try container.decode(String.self)
+            guard let date = BackendDate.parse(raw) else {
+                throw DecodingError.dataCorruptedError(in: container, debugDescription: "Not an ISO 8601 date: \(raw)")
+            }
+            return date
+        }
         return d
     }()
 
@@ -71,8 +79,10 @@ final class APIClient: Sendable {
     func requestVoid(_ endpoint: APIEndpoint) async throws(APIError) {
         let urlRequest = try await buildRequest(for: endpoint)
         let responseData = try await perform(urlRequest)
-        // Decode to verify ok: true; use a dummy Decodable for the data field
-        _ = try decode(APIResponse<EmptyDecodable>.self, from: responseData, endpoint: endpoint)
+        // 204 No Content: nothing to read, and nothing went wrong.
+        guard !responseData.isEmpty else { return }
+        let envelope = try decode(APIResponse<EmptyDecodable>.self, from: responseData, endpoint: endpoint)
+        if !envelope.ok { _ = try envelope.unwrapped() }
     }
 
     // MARK: - Private Helpers
@@ -95,6 +105,9 @@ final class APIClient: Sendable {
         do {
             let token = try await authManager.accessToken()
             request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+        } catch let error as URLError {
+            // The session is fine; it only could not be refreshed without a connection.
+            throw APIError.networkError(underlying: error)
         } catch {
             throw APIError.unauthorized
         }
@@ -119,8 +132,10 @@ final class APIClient: Sendable {
             guard let http = response as? HTTPURLResponse else {
                 throw APIError.networkError(underlying: URLError(.badServerResponse))
             }
-            // We always try to decode the envelope; HTTP status is a hint only
-            _ = http.statusCode
+            // Errors carry their code in the envelope; an empty one has only its status.
+            if data.isEmpty, !(200..<300).contains(http.statusCode) {
+                throw APIError.serverError(statusCode: http.statusCode, message: "Empty response", code: "EMPTY")
+            }
             return data
         } catch let apiError as APIError {
             throw apiError
@@ -154,6 +169,16 @@ private extension APIResponse {
             )
         }
         throw APIError.serverError(statusCode: 0, message: "Unknown server error", code: "UNKNOWN")
+    }
+}
+
+// MARK: - BackendDate
+
+/// Postgres and JavaScript timestamps: ISO 8601 with or without a fraction of any length.
+enum BackendDate {
+    static func parse(_ string: String) -> Date? {
+        (try? Date(string, strategy: .iso8601.year().month().day().time(includingFractionalSeconds: true).timeZone(separator: .colon)))
+            ?? (try? Date(string, strategy: .iso8601))
     }
 }
 

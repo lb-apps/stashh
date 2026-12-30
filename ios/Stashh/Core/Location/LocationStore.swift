@@ -1,0 +1,108 @@
+//
+//  LocationStore.swift
+//  Stashh
+//
+
+import CoreLocation
+import Observation
+
+/// Where the person is, for distances and "near you". Asks only when they ask for it, and follows
+/// them only while the app is open.
+@MainActor
+@Observable
+final class LocationStore {
+
+    enum Status: Equatable {
+        /// Not asked yet.
+        case unknown
+        case locating
+        case granted
+        case denied
+    }
+
+    private(set) var status: Status = .unknown
+    private(set) var coordinate: Coordinate?
+
+    /// Moves smaller than this change no distance worth redrawing.
+    private static let significantMove = 40.0
+
+    private var updates: Task<Void, Never>?
+
+    init() {
+        status = Self.status(for: CLLocationManager().authorizationStatus)
+    }
+
+    /// Follows the person when they have already said yes. Never prompts.
+    func resume() {
+        let current = Self.status(for: CLLocationManager().authorizationStatus)
+        guard current == .granted else {
+            pause()
+            status = current
+            coordinate = nil
+            return
+        }
+        follow()
+    }
+
+    func pause() {
+        updates?.cancel()
+        updates = nil
+    }
+
+    /// Asks for permission. Returns whether it was given.
+    func request() async -> Bool {
+        status = .locating
+        let session = CLServiceSession(authorization: .whenInUse)
+        defer { session.invalidate() }
+        do {
+            for try await diagnostic in session.diagnostics {
+                if diagnostic.authorizationRequestInProgress { continue }
+                let answer = Self.status(for: CLLocationManager().authorizationStatus)
+                if answer == .unknown { continue }
+                status = answer
+                break
+            }
+        } catch {
+            status = Self.status(for: CLLocationManager().authorizationStatus)
+        }
+        if status == .granted { follow() }
+        return status == .granted
+    }
+
+    private func follow() {
+        guard updates == nil else { return }
+        status = coordinate == nil ? .locating : .granted
+        updates = Task { [weak self] in
+            do {
+                for try await update in CLLocationUpdate.liveUpdates(.default) {
+                    guard let self, !Task.isCancelled else { return }
+                    receive(update)
+                }
+            } catch {
+                self?.updates = nil
+            }
+        }
+    }
+
+    private func receive(_ update: CLLocationUpdate) {
+        if update.authorizationDenied || update.authorizationDeniedGlobally {
+            status = .denied
+            coordinate = nil
+            return
+        }
+        guard let location = update.location else { return }
+        let next = Coordinate(latitude: location.coordinate.latitude, longitude: location.coordinate.longitude)
+        if status != .granted { status = .granted }
+        if let coordinate, coordinate.distance(to: next) < Self.significantMove { return }
+        coordinate = next
+    }
+
+    private static func status(for authorization: CLAuthorizationStatus) -> Status {
+        switch authorization {
+        case .authorizedAlways, .authorizedWhenInUse: .granted
+        case .denied, .restricted: .denied
+        case .notDetermined: .unknown
+        @unknown default: .unknown
+        }
+    }
+}

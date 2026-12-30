@@ -7,8 +7,7 @@ import Foundation
 
 // MARK: - Place
 
-/// A place saved to the user's library.
-/// Maps to the `SavedPlace` backend DTO.
+/// A place saved to the person's library. Maps to the `SavedPlace` backend DTO.
 struct Place: Codable, Identifiable, Sendable, Hashable {
     let id: String
     let googlePlaceId: String?
@@ -19,7 +18,9 @@ struct Place: Codable, Identifiable, Sendable, Hashable {
     let district: String?
     let country: String?
     let location: Coordinate?
+    /// Google's own primary type ("coffee_shop"); `categoryGroup` is what the app shows.
     let category: String?
+    let categoryGroup: PlaceCategory
     let rating: Double?
     let ratingCount: Int?
     let priceLevel: Int?
@@ -29,32 +30,55 @@ struct Place: Codable, Identifiable, Sendable, Hashable {
     let googleMapsUri: String?
     let businessStatus: String?
     let instagramUsername: String?
-    /// Google place-type strings (e.g. "coffee_shop", "cafe"). Surfaced as chips.
-    let types: [String]?
-    /// Weekly opening periods. A bare array of Google `periods` (the backend
-    /// flattens `{periods:[…]}` → `[…]` and strips `openNow` — open-now is
-    /// derived client-side via `OpeningHours`). `nil` when hours are unknown.
+    /// Weekly opening periods in the venue's local time; `nil` when Google has none.
     let openingHours: [OpeningPeriod]?
+    let utcOffsetMinutes: Int?
     let recommendations: [VenueRecommendation]
-  let notes: String?
-  let savedAt: String
-  /// Distance in metres from the queried coordinate. Only present in nearby-places responses.
-  let distanceM: Double?
+    var notes: String?
+    let savedAt: Date
+    var visitedAt: Date?
+    var listIds: [String]
+    let source: PlaceSource?
+    /// Distance in metres from the queried coordinate; only in nearby responses.
+    let distanceM: Double?
+}
+
+extension Place {
+    /// The neighbourhood, or the city when there is none.
+    var area: String? { district ?? city }
+
+    var closure: Closure? { businessStatus.flatMap(Closure.init) }
+
+    /// Google's word that a venue has closed, for now or for good.
+    enum Closure: String, Sendable {
+        case temporarily = "closed_temporarily"
+        case permanently = "closed_permanently"
+    }
+}
+
+// MARK: - PlaceSource
+
+/// The post a place was found in.
+struct PlaceSource: Codable, Sendable, Hashable {
+    let url: String?
+    let type: SourceType?
+    let thumbnailUrl: String?
+    let authorUsername: String?
+}
+
+enum SourceType: String, Codable, Sendable {
+    case reel, post, story, tiktok
 }
 
 // MARK: - OpeningPeriod
 
-/// One Google opening period. A `nil` `close` means the venue opens at `open`
-/// and stays open 24h (Google's convention for round-the-clock venues).
+/// One Google opening period. A `nil` `close` means open around the clock.
 struct OpeningPeriod: Codable, Sendable, Hashable {
     let open: TimePoint
     let close: TimePoint?
 }
 
-// MARK: - TimePoint
-
-/// A weekday + wall-clock time within an `OpeningPeriod`. `day` is 0=Sunday …
-/// 6=Saturday, matching Google's `periods[].open.day`.
+/// A weekday and wall-clock time. `day` is 0 = Sunday … 6 = Saturday, as Google counts.
 struct TimePoint: Codable, Sendable, Hashable {
     let day: Int
     let hour: Int
@@ -70,52 +94,45 @@ struct Coordinate: Codable, Sendable, Hashable {
 
 // MARK: - VenueRecommendation
 
+/// A tip the video gave about the place.
 struct VenueRecommendation: Codable, Sendable, Hashable {
     let summary: String
     let kind: RecommendationKind
 }
 
-// MARK: - RecommendationKind
-
 enum RecommendationKind: String, Codable, Sendable, CaseIterable {
-    case dish
-    case drink
-    case cocktail
-    case dessert
-    case activity
-    case ordering
-    case timing
-    case general
+    case dish, drink, cocktail, dessert, activity, ordering, timing, general
+
+    /// A kind this version does not know yet is a plain tip.
+    init(from decoder: any Decoder) throws {
+        let raw = try decoder.singleValueContainer().decode(String.self)
+        self = RecommendationKind(rawValue: raw) ?? .general
+    }
 }
 
-// MARK: - SavedPlaceListData
+// MARK: - Responses
 
-/// Wrapper returned by GET /places: { items, total_count }
+/// GET /places: `{ items, total_count }`
 struct SavedPlaceListData: Decodable, Sendable {
     let items: [Place]
     let totalCount: Int
 }
 
-// MARK: - AddPlacesResult
-
-/// Top-level data wrapper from POST /places: { results: [...] }
+/// POST /places: `{ results: [...] }`
 struct AddPlacesResult: Decodable, Sendable {
     let results: [AddPlaceResultEntry]
 }
 
-/// Single entry in the POST /places result array.
 struct AddPlaceResultEntry: Codable, Sendable {
-    /// The user's saved-place UUID — use this for all subsequent operations.
+    /// The saved place's id, used for everything after this.
     let placeId: String
-    /// The Google Place ID that was looked up.
     let googlePlaceId: String
-    /// true = newly saved; false = was already in the library.
+    /// `false` when the place was already in the library.
     let created: Bool
 }
 
-// MARK: - PlacePhotosData
-
-/// Response from GET /places/:id/photos
+/// GET /places/photos/:id: a page of photo URLs and how many the place has.
 struct PlacePhotosData: Codable, Sendable {
     let urls: [String]
+    let total: Int
 }

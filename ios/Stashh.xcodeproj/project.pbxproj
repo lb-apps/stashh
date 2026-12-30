@@ -215,6 +215,7 @@
 			knownRegions = (
 				en,
 				Base,
+				tr,
 			);
 			mainGroup = 6ECB9B0B2F75B84D008FD833;
 			minimizedProjectReferenceProxies = 1;
@@ -421,7 +422,6 @@
 			baseConfigurationReference = CF000005000000000000CCCC /* Testing.xcconfig */;
 			buildSettings = {
 				DEVELOPMENT_TEAM = MF6BPKJTF8;
-				PRODUCT_BUNDLE_IDENTIFIER = io.littlebigapps.stashh;
 			};
 			name = Testing;
 		};
@@ -430,7 +430,6 @@
 			baseConfigurationReference = CF000004000000000000CCCC /* Production.xcconfig */;
 			buildSettings = {
 				DEVELOPMENT_TEAM = MF6BPKJTF8;
-				PRODUCT_BUNDLE_IDENTIFIER = io.littlebigapps.stashh;
 			};
 			name = Production;
 		};
@@ -500,7 +499,6 @@
 			baseConfigurationReference = CF000003000000000000CCCC /* Staging.xcconfig */;
 			buildSettings = {
 				DEVELOPMENT_TEAM = MF6BPKJTF8;
-				PRODUCT_BUNDLE_IDENTIFIER = io.littlebigapps.stashh;
 			};
 			name = Staging;
 		};
@@ -518,7 +516,7 @@
 					"@executable_path/Frameworks",
 					"@loader_path/Frameworks",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = "$(PRODUCT_BUNDLE_IDENTIFIER).tests";
+				PRODUCT_BUNDLE_IDENTIFIER = "$(APP_BUNDLE_ID).apitests";
 				PRODUCT_NAME = StashhAPITests;
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
 				SWIFT_EMIT_LOC_STRINGS = NO;
@@ -541,7 +539,7 @@
 					"@executable_path/Frameworks",
 					"@loader_path/Frameworks",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = "$(PRODUCT_BUNDLE_IDENTIFIER).tests";
+				PRODUCT_BUNDLE_IDENTIFIER = "$(APP_BUNDLE_ID).apitests";
 				PRODUCT_NAME = StashhAPITests;
 				SWIFT_EMIT_LOC_STRINGS = NO;
 				SWIFT_VERSION = 6.0;
@@ -563,7 +561,7 @@
 					"@executable_path/Frameworks",
 					"@loader_path/Frameworks",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = "$(PRODUCT_BUNDLE_IDENTIFIER).tests";
+				PRODUCT_BUNDLE_IDENTIFIER = "$(APP_BUNDLE_ID).apitests";
 				PRODUCT_NAME = StashhAPITests;
 				SWIFT_EMIT_LOC_STRINGS = NO;
 				SWIFT_VERSION = 6.0;
