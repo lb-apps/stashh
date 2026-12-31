@@ -72,6 +72,16 @@ private struct StickerPile: View {
 struct LibraryUnavailableView: View {
     let isOffline: Bool
     @Environment(LibraryStore.self) private var library
+
+    var body: some View {
+        LoadFailedView(isOffline: isOffline) { await library.refresh() }
+    }
+}
+
+/// Something could not be loaded and there is nothing older to show.
+struct LoadFailedView: View {
+    let isOffline: Bool
+    let retry: () async -> Void
     @State private var isRetrying = false
 
     var body: some View {
@@ -83,7 +93,7 @@ struct LibraryUnavailableView: View {
             Button {
                 isRetrying = true
                 Task {
-                    await library.refresh()
+                    await retry()
                     isRetrying = false
                 }
             } label: {

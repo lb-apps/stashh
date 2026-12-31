@@ -200,7 +200,6 @@ private extension RecommendationKind {
 /// The post the place was found in; opens it.
 struct SourceCard: View {
     let source: PlaceSource
-    let category: PlaceCategory
     @Environment(\.openURL) private var openURL
     @Environment(\.analytics) private var analytics
 
@@ -215,9 +214,7 @@ struct SourceCard: View {
         Button(action: open) {
             GroupBox {
                 HStack(spacing: Spacing.lg) {
-                    PlacePhoto(url: source.thumbnailUrl, category: category, drawnSize: 72, glyphSize: 22)
-                        .frame(width: 54, height: 72)
-                        .clipShape(.rounded(Radius.sm))
+                    PostCover(url: source.thumbnailUrl)
                     VStack(alignment: .leading, spacing: Spacing.xxs) {
                         Text(.placeSavedFrom).textStyle(.micro).foregroundStyle(AppColor.textSecondary)
                         Text(title).textStyle(.label).foregroundStyle(AppColor.textPrimary).lineLimit(2)

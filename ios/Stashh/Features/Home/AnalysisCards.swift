@@ -34,22 +34,12 @@ private struct RunningCard: View {
                 .contentTransition(.symbolEffect(.replace))
                 .symbolEffect(.pulse)
         } content: {
-            Text(title).textStyle(.label).foregroundStyle(AppColor.textPrimary).contentTransition(.opacity)
+            Text(analysis.stageTitle).textStyle(.label).foregroundStyle(AppColor.textPrimary).contentTransition(.opacity)
             ProgressView(value: progress).tint(AppColor.accent).accessibilityHidden(true)
         }
         .animation(Motion.soft, value: analysis.stage)
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.updatesFrequently)
-    }
-
-    private var title: LocalizedStringResource {
-        switch analysis.stage {
-        case nil: .analysisQueued
-        case .fetching: .analysisFetching
-        case .analyzing: .analysisAnalyzing
-        case .matching: .analysisMatching
-        case .saving: .analysisSaving
-        }
     }
 
     private var symbol: String {
@@ -82,7 +72,7 @@ private struct FailureCard: View {
 
     var body: some View {
         HStack(spacing: Spacing.sm) {
-            Text(message)
+            Text(failure.reason.message)
                 .textStyle(.body)
                 .foregroundStyle(AppColor.textPrimary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -98,9 +88,26 @@ private struct FailureCard: View {
         .padding(.trailing, Spacing.lg)
         .background { RoundedRectangle(cornerRadius: Radius.card, style: .continuous).fill(AppColor.surfaceCard).elevation(.card) }
     }
+}
 
-    private var message: LocalizedStringResource {
-        switch failure.reason {
+// MARK: - Words
+
+extension RecognitionSummary {
+    /// What a running analysis is doing.
+    var stageTitle: LocalizedStringResource {
+        switch stage {
+        case nil: .analysisQueued
+        case .fetching: .analysisFetching
+        case .analyzing: .analysisAnalyzing
+        case .matching: .analysisMatching
+        case .saving: .analysisSaving
+        }
+    }
+}
+
+extension AnalysisStore.Failure.Reason {
+    var message: LocalizedStringResource {
+        switch self {
         case .nothingFound: .analysisNothingFound
         case .isPrivate: .analysisPrivate
         case .temporarilyUnavailable: .analysisUnavailable

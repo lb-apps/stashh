@@ -28,7 +28,7 @@ struct PlacePhoto: View {
     var body: some View {
         Group {
             if let source {
-                LoadedPhoto(url: source, maxPixels: maxPixels) { art }
+                RemotePhoto(url: source, maxPixels: maxPixels) { art }
                     // Another URL is another photo: it starts from its own cache entry.
                     .id(source)
             } else {
@@ -49,9 +49,10 @@ struct PlacePhoto: View {
     }
 }
 
-// MARK: - LoadedPhoto
+// MARK: - RemotePhoto
 
-private struct LoadedPhoto<Fallback: View>: View {
+/// A photo from its address, filling the frame it is given: grey until it is there.
+struct RemotePhoto<Fallback: View>: View {
     let url: URL
     let maxPixels: Int
     /// For a photo that does not come, as without a connection.

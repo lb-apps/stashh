@@ -85,9 +85,14 @@ final class Router {
     }
 
     func open(_ place: Place, entry: AnalyticsEvent.PlaceEntry) {
+        prepare(entry: entry)
+        sheet = .place(place.id)
+    }
+
+    /// For a place that opens over a sheet, which presents it itself.
+    func prepare(entry: AnalyticsEvent.PlaceEntry) {
         analytics.track(.placeViewed(entry: entry))
         placeDetent = .medium
-        sheet = .place(place.id)
     }
 
     func open(_ list: PlaceList, entry: AnalyticsEvent.ListEntry) {

@@ -9,6 +9,8 @@ import Foundation
 
 protocol AccountRepositoryProtocol: Sendable {
     func me() async throws(APIError) -> Me
+    func setPhoto(jpeg: Data) async throws(APIError) -> Me
+    func removePhoto() async throws(APIError) -> Me
     func billing() async throws(APIError) -> BillingStatus
     func syncBilling() async throws(APIError) -> BillingStatus
 }
@@ -24,6 +26,14 @@ struct AccountRepository: AccountRepositoryProtocol, Sendable {
 
     func me() async throws(APIError) -> Me {
         try await client.request(.me(), as: Me.self)
+    }
+
+    func setPhoto(jpeg: Data) async throws(APIError) -> Me {
+        try await client.request(.setPhoto(jpeg: jpeg), as: Me.self)
+    }
+
+    func removePhoto() async throws(APIError) -> Me {
+        try await client.request(.removePhoto(), as: Me.self)
     }
 
     func billing() async throws(APIError) -> BillingStatus {

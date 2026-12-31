@@ -8,6 +8,7 @@ import SwiftUI
 /// The Places tab: newest saves, near you, your lists, categories and neighbourhoods.
 struct HomeView: View {
     @Environment(LibraryStore.self) private var library
+    @Environment(AccountStore.self) private var account
     @Environment(AnalysisStore.self) private var analyses
     @Environment(Router.self) private var router
 
@@ -21,8 +22,11 @@ struct HomeView: View {
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button { router.sheet = .profile } label: { ProfileButtonLabel() }
+                        .buttonStyle(.plain)
                         .accessibilityLabel(Text(.profileTitle))
                 }
+                // A photo is the button; glass around it would be a frame.
+                .sharedBackgroundVisibility(account.me?.photoUrl == nil ? .automatic : .hidden)
             }
             .pageBackground()
     }
@@ -174,11 +178,14 @@ struct LocationPrompt: View {
 private struct ProfileButtonLabel: View {
     @Environment(AccountStore.self) private var account
 
+    /// As large as the bar's glass buttons.
+    private let size: CGFloat = 44
+
     var body: some View {
-        if let initial = (account.me?.displayName ?? account.me?.instagramUsername)?.first {
-            Text(verbatim: String(initial).uppercased()).font(.headline.weight(.heavy))
+        if account.me?.photoUrl != nil {
+            AccountAvatar(me: account.me).frame(width: size, height: size).clipShape(.circle)
         } else {
-            Image(systemName: "person.fill")
+            AccountInitial(me: account.me).font(.headline.weight(.heavy))
         }
     }
 }
