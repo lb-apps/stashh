@@ -34,14 +34,24 @@ final class RingAnnotation: NSObject, MKAnnotation {
 
 // MARK: - HostingAnnotationView
 
-/// An annotation drawn by SwiftUI. MapKit sees the size it is drawn at, which decides what it runs
-/// into; fingers get the whole of it, however small it is drawn.
+/// An annotation drawn by SwiftUI. MapKit goes by the view's bounds to tell what runs into it, and
+/// they are smaller than the drawing: pins may overlap a little before they merge, so a group comes
+/// apart from further out. Fingers get the whole of it.
 ///
 /// To VoiceOver the annotation itself is the element, as on every Apple map, so it carries the name
 /// and does what a tap does.
 class HostingAnnotationView: MKAnnotationView {
+    /// How much of the drawing's width counts when MapKit looks for what runs into it.
+    private static let footprint = 0.6
+
     var open: () -> Void = {}
     private var hosted: UIView?
+
+    /// How wide it is drawn.
+    var diameter: CGFloat {
+        get { bounds.width / Self.footprint }
+        set { bounds.size = CGSize(width: newValue * Self.footprint, height: newValue * Self.footprint) }
+    }
 
     func host(_ content: some View) {
         let hosted = UIHostingConfiguration { content }.margins(.all, 0).makeContentView()
@@ -67,6 +77,14 @@ class HostingAnnotationView: MKAnnotationView {
     override var isAccessibilityElement: Bool {
         // What a cluster stands for is not on screen.
         get { isUserInteractionEnabled && cluster == nil }
+        set {}
+    }
+
+    override var accessibilityFrame: CGRect {
+        get {
+            let edge = (bounds.width - diameter) / 2
+            return UIAccessibility.convertToScreenCoordinates(bounds.insetBy(dx: edge, dy: edge), in: self)
+        }
         set {}
     }
 
@@ -120,6 +138,12 @@ final class PlacePinView: HostingAnnotationView {
         }
     }
 
+    /// The side its name is written on, where there is room for it.
+    var nameSide: HorizontalEdge? {
+        get { pin.nameSide }
+        set { if pin.nameSide != newValue { pin.nameSide = newValue } }
+    }
+
     func show(_ place: Place, scale: Double, open: @escaping () -> Void) {
         if pin.place != place { pin.place = place }
         accessibilityLabel = place.name
@@ -131,7 +155,7 @@ final class PlacePinView: HostingAnnotationView {
         get { pin.scale }
         set {
             pin.scale = newValue
-            bounds.size = CGSize(width: MapPinView.diameter * newValue, height: MapPinView.diameter * newValue)
+            diameter = MapPinView.diameter * newValue
         }
     }
 
@@ -140,6 +164,7 @@ final class PlacePinView: HostingAnnotationView {
     fileprivate final class Pin {
         var place: Place?
         var isSelected = false
+        var nameSide: HorizontalEdge?
         var scale = 1.0
     }
 
@@ -153,9 +178,11 @@ final class PlacePinView: HostingAnnotationView {
                     category: pin.place?.categoryGroup ?? .other,
                     name: pin.place?.name,
                     isSelected: pin.isSelected,
+                    nameSide: pin.nameSide,
                     scale: pin.scale
                 )
                 .animation(Motion.pop, value: pin.isSelected)
+                .animation(Motion.fade, value: pin.nameSide)
                 .contentShape(.circle)
             }
             .buttonStyle(.pressableTight)
@@ -172,7 +199,7 @@ final class ClusterView: HostingAnnotationView {
     override init(annotation: (any MKAnnotation)?, reuseIdentifier: String?) {
         super.init(annotation: annotation, reuseIdentifier: reuseIdentifier)
         host(ClusterButton(group: group) { [weak self] in self?.open() })
-        bounds.size = CGSize(width: ClusterPinView.diameter, height: ClusterPinView.diameter)
+        diameter = ClusterPinView.diameter
     }
 
     @available(*, unavailable) required init?(coder: NSCoder) { fatalError("Made in code only") }
@@ -205,6 +232,9 @@ final class ClusterView: HostingAnnotationView {
 // MARK: - RingLabelView
 
 final class RingLabelView: HostingAnnotationView {
+    /// About what the capsule takes; the view itself is as wide as any label gets.
+    static let drawnSize = CGSize(width: 72, height: 24)
+
     private let label = Label()
 
     override init(annotation: (any MKAnnotation)?, reuseIdentifier: String?) {

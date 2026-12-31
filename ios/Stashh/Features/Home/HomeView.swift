@@ -101,7 +101,6 @@ private struct NearYouSection: View {
             let nearest = Array(library.places.nearestFirst(to: origin).prefix(Self.limit))
             PageSection(title: .homeNearYou, onMore: showOnMap, isEdgeToEdge: true) {
                 PlaceRail(places: nearest, entry: .home)
-                WideButton(title: .homeShowOnMap, action: showOnMap).padding(.horizontal, Spacing.gutter)
             }
         } else {
             PageSection(title: .homeNearYou) { LocationPrompt() }

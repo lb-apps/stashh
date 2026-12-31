@@ -17,12 +17,11 @@ actor AreaMaps {
 
     private nonisolated(unsafe) static let cache = NSCache<NSString, UIImage>()
 
-    /// Width by height, for every card, so an area is drawn once whatever screen shows it.
-    static let shape: CGFloat = 16 / 10
-    private static let drawn = CGSize(width: 1_200, height: 750)
-    private static let kept = CGSize(width: 720, height: 450)
+    /// Square, as every card is, so an area is drawn once whatever screen shows it.
+    private static let drawn = CGSize(width: 960, height: 960)
+    private static let kept = CGSize(width: 600, height: 600)
     /// How much of the neighbourhood is in it, from side to side, in metres.
-    private static let width = 2_000.0
+    private static let width = 1_600.0
     /// A point further from the middle than this many times the typical distance is a stray.
     private static let stray = 3.0
 
@@ -52,7 +51,7 @@ actor AreaMaps {
     private static func draw(_ center: Coordinate) async -> UIImage? {
         let options = MKMapSnapshotter.Options()
         options.region = MKCoordinateRegion(
-            center: center.clLocation, latitudinalMeters: width / shape, longitudinalMeters: width
+            center: center.clLocation, latitudinalMeters: width, longitudinalMeters: width
         )
         options.size = drawn
         let configuration = MKStandardMapConfiguration()

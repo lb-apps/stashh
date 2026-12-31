@@ -189,6 +189,9 @@ struct TextStyle: Sendable, Hashable {
     static let micro = TextStyle(size: 13, lineHeight: 15, weight: .bold, tracking: 0.08, isUppercase: true, scalesWith: .footnote)
     static let nano = TextStyle(size: 11, lineHeight: 12, weight: .heavy, tracking: 0.04, scalesWith: .caption2)
 
+    /// A place's name on the map, the size maps write names in.
+    static let mapName = TextStyle(size: 13, lineHeight: 15, weight: .semibold, scalesWith: .footnote)
+
     /// Ratings, distances, counts beside text.
     static let numeralCaption = TextStyle(size: 15, lineHeight: 20, weight: .semibold, scalesWith: .subheadline)
 
