@@ -34,6 +34,9 @@ Search), plus a share extension, widgets, Mixpanel and Premium. Branch `feat/ios
       scheme with a one-time token, where the app is known to be (`?in=app` from writing "uygulama", or a cookie).
       Checked in the simulator's Safari on the PR's preview: signed in, the next plain link offers the app by itself,
       "Web'de devam et" goes back to the web and forgets it. Left: the release, then the owner's phone from Instagram.
+- [ ] 15. TestFlight from `develop`: Xcode Cloud, not GitHub Actions (the owner, 2026-12-31), so no API key or certificate
+      is kept anywhere. GitHub Actions still tests every iOS change. Left: the workflow itself (made once in Xcode), its
+      two environment variables, the internal group, the first build on the phone.
 
 Stage 1 checked: 42 unit tests; `StashhAPITests` for auth, library, lists and places against the local backend
 (recognitions left out: they cost a real analysis); every screen in the simulator, TR and EN, iPhone 18 Pro and

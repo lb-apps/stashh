@@ -1,0 +1,41 @@
+name: iOS
+
+# Tests every iOS change. TestFlight builds are Xcode Cloud's (ios/ci_scripts).
+on:
+  push:
+    branches: [develop]
+    paths: ["ios/**", ".github/workflows/ios.yml"]
+  pull_request:
+    paths: ["ios/**", ".github/workflows/ios.yml"]
+
+permissions:
+  contents: read
+
+env:
+  DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
+
+jobs:
+  test:
+    runs-on: macos-26
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: ios
+    steps:
+      - uses: actions/checkout@v5
+      # The app only has to launch: the unit tests use no network.
+      - name: Write a placeholder config
+        run: |
+          cp Config/Staging.plist.example Config/Staging.plist
+          plutil -replace SupabaseURL -string "https://example.supabase.co" Config/Staging.plist
+          plutil -replace SupabaseAnonKey -string "placeholder" Config/Staging.plist
+      - name: Unit tests
+        run: |
+          xcodebuild test \
+            -project Stashh.xcodeproj -scheme Staging \
+            -destination "platform=iOS Simulator,name=iPhone 17 Pro" \
+            -resultBundlePath "$RUNNER_TEMP/tests.xcresult" \
+            -quiet
+      - name: Test summary
+        if: always()
+        run: xcrun xcresulttool get test-results summary --path "$RUNNER_TEMP/tests.xcresult" --compact
