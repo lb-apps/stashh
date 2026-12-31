@@ -18,6 +18,13 @@ struct MapScreen: View {
     @State private var model = MapViewModel()
     @State private var hasFramed = false
     @State private var isFiltering = false
+    @State private var mapHeight: CGFloat = 0
+    @State private var railTop: CGFloat?
+
+    /// Between a card reaching the middle and the map leaving for it: a fling is one move.
+    private static let turning = Duration.milliseconds(150)
+
+    private var nearby: [Place] { model.nearby.compactMap(library.place) }
 
     private var visible: [Place] { model.filters.apply(to: library.places, origin: location.coordinate) }
 
@@ -30,14 +37,21 @@ struct MapScreen: View {
     var body: some View {
         LibraryMap(
             places: visible,
-            selectedId: router.openPlaceId,
+            selectedId: router.openPlaceId ?? model.front,
             here: location.coordinate,
             move: model.move,
+            coveredBottom: railTop.map { max(0, mapHeight - $0) } ?? 0,
             open: { router.open($0, entry: .mapPin) },
             rested: { model.rested(at: $0, metersAcross: $1) }
         )
+        .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).maxY } action: { mapHeight = $0 }
         .ignoresSafeArea()
         .onChange(of: visited?.id) { visitOpenPlace() }
+        .task(id: model.front) {
+            guard let place = model.front.flatMap(library.place)?.location else { return }
+            try? await Task.sleep(for: Self.turning)
+            if !Task.isCancelled { model.lookAtFront(place, person: location.coordinate) }
+        }
         .task(id: model.lookedAt) {
             // Swipes in a row are one move.
             try? await Task.sleep(for: Self.settling)
@@ -57,7 +71,18 @@ struct MapScreen: View {
         }
         .animation(Motion.respecting(reduceMotion: reduceMotion, Motion.pop), value: weather.current)
         .animation(Motion.fade, value: weather.areaName)
-        .overlay(alignment: .bottomTrailing) { controls }
+        .overlay(alignment: .bottom) {
+            VStack(spacing: 0) {
+                HStack(alignment: .bottom) {
+                    if !nearby.isEmpty { closeNearby }
+                    Spacer()
+                    controls
+                }
+                .padding(Spacing.gutter)
+                if !nearby.isEmpty { rail }
+            }
+        }
+        .animation(Motion.respecting(reduceMotion: reduceMotion, Motion.soft), value: nearby.isEmpty)
         .sheet(isPresented: $isFiltering) { MapFilterSheet(filters: $model.filters) }
         .sensoryFeedback(.selection, trigger: router.openPlaceId) { _, id in id != nil }
     }
@@ -75,7 +100,11 @@ struct MapScreen: View {
     private var controls: some View {
         GlassEffectContainer(spacing: Spacing.lg) {
             VStack(spacing: Spacing.lg) {
-                Button { isFiltering = true } label: {
+                Button {
+                    // The filter is about the whole map again.
+                    model.browse([])
+                    isFiltering = true
+                } label: {
                     Image(systemName: "line.3.horizontal.decrease")
                         .symbolVariant(model.filters.isActive ? .circle.fill : .none)
                         .contentTransition(.symbolEffect(.replace))
@@ -96,7 +125,33 @@ struct MapScreen: View {
             .buttonBorderShape(.circle)
             .controlSize(.large)
         }
-        .padding(Spacing.gutter)
+    }
+
+    private var rail: some View {
+        NearbyRail(places: nearby, front: $model.front) { place in
+            model.front = place.id
+            router.open(place, entry: .nearby)
+        }
+        .padding(.bottom, Spacing.gutter)
+        // The place's sheet is glass: the cards would show through it.
+        .opacity(router.openPlaceId == nil ? 1 : 0)
+        .animation(Motion.fade, value: router.openPlaceId == nil)
+        .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).minY } action: { railTop = $0 }
+        .onDisappear { railTop = nil }
+        .transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
+    }
+
+    private var closeNearby: some View {
+        Button { model.browse([]) } label: {
+            Image(systemName: "xmark")
+                .foregroundStyle(AppColor.textPrimary)
+                .frame(width: Spacing.xxl, height: Spacing.section)
+        }
+        .buttonStyle(.glass)
+        .buttonBorderShape(.circle)
+        .controlSize(.large)
+        .accessibilityLabel(Text(.commonClose))
+        .transition(.scale(scale: Motion.enterScale).combined(with: .opacity))
     }
 
     private func showPerson() {
@@ -127,6 +182,7 @@ struct MapScreen: View {
         hasFramed = true
         router.mapRequest = nil
         model.filters = request.filters
+        model.browse(request.cards)
         switch request.frame {
         case .points(let points):
             model.frame(points)

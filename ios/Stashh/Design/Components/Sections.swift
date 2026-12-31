@@ -52,21 +52,6 @@ struct PageSection<Content: View>: View {
     }
 }
 
-// MARK: - WideButton
-
-/// The wide button that ends a section and leads on: "See all", "Show on map".
-struct WideButton: View {
-    let title: LocalizedStringResource
-    let action: () -> Void
-
-    var body: some View {
-        Button(action: action) { Text(title).textStyle(.label) }
-            .buttonStyle(.glassProminent)
-            .buttonSizing(.flexible)
-            .controlSize(.large)
-    }
-}
-
 // MARK: - StarterButton
 
 /// Starts something the section is still waiting for: a new list, the person's position.

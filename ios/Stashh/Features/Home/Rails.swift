@@ -75,7 +75,7 @@ private struct CategoryChip: View {
 
 /// Neighbourhoods as small maps, the one with the most saves first.
 struct AreaRail: View {
-    private static let tileWidth: CGFloat = 216
+    private static let tileWidth: CGFloat = 168
 
     let areas: [Area]
     let onPick: (Area) -> Void
@@ -99,7 +99,7 @@ struct AreaRail: View {
 
 // MARK: - AreaTile
 
-/// A neighbourhood or a city: its streets, wider than tall, with its name and how much is saved there
+/// A neighbourhood or a city: a square of its streets, with its name and how much is saved there
 /// written across them.
 struct AreaTile: View {
     let area: Area
@@ -112,7 +112,7 @@ struct AreaTile: View {
     var body: some View {
         Button(action: action) {
             AppColor.fill
-                .aspectRatio(AreaMaps.shape, contentMode: .fit)
+                .aspectRatio(1, contentMode: .fit)
                 .overlay {
                     if let center = AreaMaps.center(of: area.points) { AreaStreets(center: center).id(center) }
                 }
@@ -139,32 +139,5 @@ struct AreaTile: View {
         .buttonStyle(.pressable)
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isButton)
-    }
-}
-
-// MARK: - AreaStreets
-
-/// The neighbourhood's streets, fading in once they are drawn.
-private struct AreaStreets: View {
-    let center: Coordinate
-    @State private var image: UIImage?
-
-    init(center: Coordinate) {
-        self.center = center
-        _image = State(initialValue: AreaMaps.cached(at: center))
-    }
-
-    var body: some View {
-        ZStack {
-            if let image {
-                Image(uiImage: image).resizable().scaledToFill().transition(.opacity)
-            }
-        }
-        .accessibilityHidden(true)
-        .task {
-            guard image == nil else { return }
-            let drawn = await AreaMaps.shared.map(at: center)
-            withAnimation(Motion.fade) { image = drawn }
-        }
     }
 }

@@ -40,6 +40,8 @@ struct LibraryMap: UIViewRepresentable {
     /// The person, with the walking circles around them.
     let here: Coordinate?
     let move: MapMove?
+    /// How much of the map's bottom is under other things. What it shows stays clear of them.
+    let coveredBottom: CGFloat
     let open: (Place) -> Void
     /// The map came to rest: its middle, and how many metres it shows from side to side.
     let rested: (Coordinate, Double) -> Void
@@ -91,10 +93,16 @@ final class LibraryMapCoordinator: NSObject {
     private var fresh: Set<String> = []
     private var selectedId: String?
     private var pinScale = 0.65
+    /// Places whose name is written on the map, on which side, and when that was last looked at.
+    private var named: [String: HorizontalEdge] = [:]
+    private var namedAt = 0.0
+    private var isNamingDue = false
+    private var nameSizes: [String: CGSize] = [:]
 
     private var here: Coordinate?
     private var rings: [Ring] = []
 
+    private var coveredBottom: CGFloat = 0
     private var move: MapMove?
     private var waiting: MapMove?
     private var flight: MapFlight?
@@ -103,6 +111,10 @@ final class LibraryMapCoordinator: NSObject {
 
     /// Closer than one place's own map: places in one street have to come apart.
     private static let clusterSpan = 0.001_5
+    /// Between two looks at which names fit while the map moves, in seconds.
+    private static let namingPause = 0.12
+    /// The blue dot with its white ring.
+    private static let personSize = CGSize(width: 24, height: 24)
     /// Dots, as maps draw a way on foot.
     private static let footsteps: [NSNumber] = [0.1, 8]
 
@@ -138,6 +150,7 @@ final class LibraryMapCoordinator: NSObject {
     func update(to next: LibraryMap) {
         open = next.open
         rested = next.rested
+        coveredBottom = next.coveredBottom
         lay(next.places)
         select(next.selectedId)
         if next.here != here {
@@ -161,6 +174,7 @@ final class LibraryMapCoordinator: NSObject {
         map.removeAnnotations(Array(gone.values))
         for id in gone.keys {
             pins[id] = nil
+            nameSizes[id] = nil
             fresh.remove(id)
         }
 
@@ -176,9 +190,11 @@ final class LibraryMapCoordinator: NSObject {
             guard pin.place != place else { continue }
             if pin.place.location != location { pin.coordinate = location.clLocation }
             pin.place = place
+            nameSizes[place.id] = nil
             if let view = map.view(for: pin) as? PlacePinView { show(pin, in: view) }
         }
         map.addAnnotations(added)
+        layNamesSoon()
     }
 
     private func show(_ pin: PlaceAnnotation, in view: PlacePinView) {
@@ -201,6 +217,7 @@ final class LibraryMapCoordinator: NSObject {
                 map.addAnnotation(pin)
             }
         }
+        layNamesSoon()
     }
 
     private func layPinScale() {
@@ -212,6 +229,62 @@ final class LibraryMapCoordinator: NSObject {
         for pin in pins.values {
             (map.view(for: pin) as? PlacePinView)?.scale = next
         }
+    }
+
+    // MARK: Names
+
+    /// Once MapKit is done with what it is changing: pins go in and out of clusters in batches.
+    private func layNamesSoon() {
+        guard !isNamingDue else { return }
+        isNamingDue = true
+        Task {
+            isNamingDue = false
+            layNames()
+        }
+    }
+
+    /// Writes the names there is room for.
+    private func layNames() {
+        guard let map, !map.bounds.isEmpty else { return }
+        namedAt = CACurrentMediaTime()
+        var views: [String: PlacePinView] = [:]
+        var laid: [MapLabels.Pin] = []
+        var obstacles = rings.map { ring in
+            CGRect(around: map.convert(ring.label.coordinate, toPointTo: map), size: RingLabelView.drawnSize)
+        }
+        if let here {
+            obstacles.append(CGRect(around: map.convert(here.clLocation, toPointTo: map), size: Self.personSize))
+        }
+        for annotation in map.annotations(in: map.visibleMapRect) {
+            if let cluster = annotation as? MKClusterAnnotation {
+                let side = ClusterPinView.diameter
+                obstacles.append(CGRect(around: map.convert(cluster.coordinate, toPointTo: map), size: CGSize(width: side, height: side)))
+            } else if let pin = annotation as? PlaceAnnotation, let view = map.view(for: pin) as? PlacePinView, view.cluster == nil {
+                let id = pin.place.id
+                let side = view.diameter
+                let disc = CGRect(around: map.convert(pin.coordinate, toPointTo: map), size: CGSize(width: side, height: side))
+                views[id] = view
+                if view.isChosen {
+                    let name = nameSize(of: pin.place)
+                    obstacles.append(MapPinView.chosenFrame(around: CGPoint(x: disc.midX, y: disc.midY), nameWidth: name.width))
+                }
+                laid.append(MapLabels.Pin(id: id, disc: disc, name: view.isChosen ? nil : nameSize(of: pin.place)))
+            }
+        }
+        named = MapLabels.fitting(
+            laid, gap: MapPlaceName.gap, around: obstacles, in: map.bounds,
+            isMirrored: map.effectiveUserInterfaceLayoutDirection == .rightToLeft, shown: named
+        )
+        for (id, view) in views { view.nameSide = named[id] }
+    }
+
+    private func nameSize(of place: Place) -> CGSize {
+        if let size = nameSizes[place.id] { return size }
+        let size = MapPlaceName.size(
+            name: place.name, category: place.categoryGroup, type: UIApplication.shared.preferredContentSizeCategory
+        )
+        nameSizes[place.id] = size
+        return size
     }
 
     // MARK: Rings
@@ -254,7 +327,13 @@ final class LibraryMapCoordinator: NSObject {
         stopFlight()
         switch move.kind {
         case .show(let region):
-            map.setRegion(region, animated: move.isAnimated && !reduceMotion)
+            let isAnimated = move.isAnimated && !reduceMotion
+            if coveredBottom > 0 {
+                let padding = UIEdgeInsets(top: map.safeAreaInsets.top, left: 0, bottom: coveredBottom, right: 0)
+                map.setVisibleMapRect(MKMapRect(region), edgePadding: padding, animated: isAnimated)
+            } else {
+                map.setRegion(region, animated: isAnimated)
+            }
         case .stand(let place):
             map.camera = MapFlight.overhead(place, distance: map.camera.centerCoordinateDistance).mkCamera
         case .circle(let place):
@@ -326,6 +405,7 @@ extension LibraryMapCoordinator: MKMapViewDelegate {
             if let view = view as? PlacePinView {
                 show(pin, in: view)
                 view.isChosen = pin.place.id == selectedId
+                view.nameSide = named[pin.place.id]
             }
             return view
         case let cluster as MKClusterAnnotation:
@@ -344,6 +424,7 @@ extension LibraryMapCoordinator: MKMapViewDelegate {
     }
 
     func mapView(_ map: MKMapView, didAdd views: [MKAnnotationView]) {
+        layNamesSoon()
         for view in views {
             switch view.annotation {
             case let pin as PlaceAnnotation:
@@ -380,9 +461,11 @@ extension LibraryMapCoordinator: MKMapViewDelegate {
     func mapViewDidChangeVisibleRegion(_ map: MKMapView) {
         layPinScale()
         layRings()
+        if CACurrentMediaTime() - namedAt > Self.namingPause { layNames() }
     }
 
     func mapView(_ map: MKMapView, regionDidChangeAnimated animated: Bool) {
+        layNames()
         if flight == nil { rest() }
     }
 }
@@ -393,6 +476,12 @@ extension LibraryMapCoordinator: UIGestureRecognizerDelegate {
     func gestureRecognizer(
         _ gesture: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer
     ) -> Bool { true }
+}
+
+private extension CGRect {
+    init(around center: CGPoint, size: CGSize) {
+        self.init(x: center.x - size.width / 2, y: center.y - size.height / 2, width: size.width, height: size.height)
+    }
 }
 
 private extension MKAnnotationView {

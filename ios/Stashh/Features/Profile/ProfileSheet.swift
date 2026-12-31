@@ -6,20 +6,21 @@
 import StoreKit
 import SwiftUI
 
-/// The person's card, their plan and credits, the device's settings, and signing out.
+/// The person over a map of their city, their plan and credits, the device's settings, and signing out.
 struct ProfileSheet: View {
     @Environment(AppState.self) private var appState
     @Environment(AccountStore.self) private var account
     @Environment(\.dismiss) private var dismiss
     @State private var isSigningOut = false
+    @State private var scroll = ProfileScroll()
 
     var body: some View {
         NavigationStack {
             List {
                 if let me = account.me {
-                    Section { IdCard(me: me) }
+                    Section { Identity(me: me) }
                         .listRowBackground(Color.clear)
-                        .listRowInsets(.init(top: Spacing.lg, leading: 0, bottom: 0, trailing: 0))
+                        .listRowInsets(.init(top: Spacing.huge, leading: 0, bottom: 0, trailing: 0))
                 }
                 if let billing = account.billing { PlanSection(billing: billing) }
                 SettingsSection()
@@ -41,8 +42,16 @@ struct ProfileSheet: View {
                         }
                 }
             }
-            .formBackground()
+            .scrollContentBackground(.hidden)
+            .contentMargins(.top, Spacing.lg, for: .scrollContent)
+            .onScrollGeometryChange(for: CGFloat.self) { $0.contentOffset.y + $0.contentInsets.top } action: { _, offset in
+                scroll.offset = min(offset, CityMap.height)
+            }
+            .background(alignment: .top) { CityMap(scroll: scroll) }
+            .pageBackground()
+            // VoiceOver says it; on screen the name is title enough.
             .navigationTitle(Text(.profileTitle))
+            .toolbar(removing: .title)
             .toolbarTitleDisplayMode(.inline)
             .toolbar {
                 CloseButton { dismiss() }
@@ -57,63 +66,99 @@ struct ProfileSheet: View {
     }
 }
 
-// MARK: - IdCard
+// MARK: - CityMap
 
-/// Who you are on Stashh: a slightly crooked dashed card.
-private struct IdCard: View {
+/// How far the profile is scrolled, on its own so that only the map follows it.
+@Observable
+private final class ProfileScroll {
+    var offset: CGFloat = 0
+}
+
+/// The city most of the person's places are in, behind the top of the page and melting into it.
+/// It scrolls away with the page and grows when that is pulled down.
+private struct CityMap: View {
+    let scroll: ProfileScroll
+    @Environment(LibraryStore.self) private var library
+    @Environment(LocationStore.self) private var location
+
+    static let height: CGFloat = 260
+
+    private var center: Coordinate? {
+        library.index.cities.first.flatMap { AreaMaps.center(of: $0.points) } ?? location.coordinate
+    }
+
+    var body: some View {
+        let pulled = max(0, -scroll.offset)
+        ZStack {
+            if let center { AreaStreets(center: center, sheet: .city).id(center) }
+        }
+        .frame(height: Self.height + pulled)
+        .mask {
+            // Gone where the name starts: the map's own words would run through it.
+            LinearGradient(
+                stops: [.init(color: .black, location: 0.3), .init(color: .clear, location: 0.8)],
+                startPoint: .top, endPoint: .bottom
+            )
+        }
+        .offset(y: -max(0, scroll.offset))
+        .ignoresSafeArea()
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+}
+
+// MARK: - Identity
+
+/// Who you are on Stashh.
+private struct Identity: View {
     let me: Me
     @Environment(LibraryStore.self) private var library
     @Environment(\.dynamicTypeSize) private var typeSize
 
-    /// Saves in one neighbourhood before the card calls you a regular there.
+    @ScaledMetric(relativeTo: .title) private var avatar = 96.0
+
+    /// Saves in one neighbourhood before you are called a regular there.
     private static let regularMinimum = 3
 
     /// `nil` until Instagram has told Stashh who this is.
     private var name: String? { me.displayName ?? me.instagramUsername.map { "@\($0)" } }
 
     var body: some View {
-        let index = library.index
-        VStack(alignment: .leading, spacing: Spacing.section) {
-            // On the card's edge the largest text sizes would cover what is under it.
-            if typeSize.isAccessibilitySize { sticker }
-            HStack(spacing: Spacing.xl) {
-                Group {
-                    if let initial = name?.trimmingPrefix("@").first {
-                        Text(verbatim: String(initial).uppercased())
-                    } else {
-                        Image(systemName: "person.fill")
-                    }
-                }
-                .textStyle(.title1.weight(.black))
-                .foregroundStyle(AppColor.textOnAccent)
-                .frame(width: 64, height: 64)
-                .background(AppGradient.cobalt.glossy(), in: .circle)
-                .accessibilityHidden(true)
-                VStack(alignment: .leading, spacing: Spacing.hairline) {
-                    if let name {
-                        Text(name).textStyle(.title2.weight(.heavy)).foregroundStyle(AppColor.textPrimary).lineLimit(1)
-                    }
-                    if me.displayName != nil, let handle = me.instagramUsername {
-                        Text(verbatim: "@\(handle)").textStyle(.caption).foregroundStyle(AppColor.textSecondary)
-                    }
-                    Text(whereAndSince(city: index.newest.counted(by: \.city).first?.key))
-                        .textStyle(.micro)
-                        .foregroundStyle(AppColor.textSecondary)
+        // Beside the largest text sizes the picture would leave no room for the name.
+        let layout = typeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: Spacing.xl)) : AnyLayout(HStackLayout(spacing: Spacing.xl))
+        layout {
+            Group {
+                if let initial = name?.trimmingPrefix("@").first {
+                    Text(verbatim: String(initial).uppercased())
+                } else {
+                    Image(systemName: "person.fill")
                 }
             }
+            .textStyle(.display1)
+            .foregroundStyle(AppColor.textOnAccent)
+            .frame(width: min(avatar, 128), height: min(avatar, 128))
+            .background(AppGradient.cobalt.glossy(), in: .circle)
+            .padding(Spacing.xxs)
+            .background { Circle().fill(AppColor.white).elevation(.thumb) }
+            .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: Spacing.hairline) {
+                sticker.padding(.bottom, Spacing.xs)
+                if let name {
+                    Text(name).textStyle(.title1.weight(.heavy)).foregroundStyle(AppColor.textPrimary).lineLimit(1)
+                        .minimumScaleFactor(0.7)
+                }
+                if me.displayName != nil, let handle = me.instagramUsername {
+                    Text(verbatim: "@\(handle)").textStyle(.body).foregroundStyle(AppColor.textSecondary)
+                }
+                Text(whereAndSince(city: library.index.newest.counted(by: \.city).first?.key))
+                    .textStyle(.caption)
+                    .foregroundStyle(AppColor.textSecondary)
+            }
         }
-        .padding(Spacing.xxl)
-        .overlay {
-            RoundedRectangle(cornerRadius: Radius.cardLarge)
-                .strokeBorder(AppColor.fillStrong, style: StrokeStyle(lineWidth: 2, dash: [7, 6]))
-        }
-        .overlay(alignment: .topTrailing) {
-            if !typeSize.isAccessibilitySize { sticker.offset(x: -Spacing.md, y: -Spacing.xl) }
-        }
-        .rotationEffect(.degrees(-1.2))
-        .padding(.horizontal, Spacing.sm)
-        // The tilted corners stay inside the row, which clips.
-        .padding(.vertical, Spacing.lg)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        // The sticker lands from outside its frame, and the row clips.
+        .padding(Spacing.sm)
     }
 
     @ViewBuilder private var sticker: some View {
@@ -128,7 +173,7 @@ private struct IdCard: View {
     }
 }
 
-/// "Kadıköy regular", slapped onto the card.
+/// "Kadıköy regular", slapped on.
 private struct RegularSticker: View {
     let district: String
     @Environment(\.accessibilityReduceMotion) private var reduceMotion

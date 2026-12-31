@@ -50,6 +50,19 @@ extension MKCoordinateRegion {
     }
 }
 
+extension MKMapRect {
+    init(_ region: MKCoordinateRegion) {
+        let halfHeight = region.span.latitudeDelta / 2
+        let halfWidth = region.span.longitudeDelta / 2
+        let corners = [-1.0, 1.0].map { side in
+            MKMapPoint(CLLocationCoordinate2D(
+                latitude: region.center.latitude - side * halfHeight, longitude: region.center.longitude + side * halfWidth
+            ))
+        }
+        self.init(x: corners[0].x, y: corners[0].y, width: corners[1].x - corners[0].x, height: corners[1].y - corners[0].y)
+    }
+}
+
 extension MapCamera {
     /// The height of MapKit's camera's view, in degrees.
     static let fieldOfView = 30.0
