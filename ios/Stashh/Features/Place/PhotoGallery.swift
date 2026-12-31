@@ -94,9 +94,11 @@ private struct GalleryPage: View {
         self.url = url
         self.isInFront = isInFront
         self.presenter = presenter
-        _image = State(initialValue: URL(string: url).flatMap {
-            ImagePipeline.cached($0, maxPixels: PlacePhoto.maxPixels(drawnSize: PhotoStrip.leadWidth))
-        })
+        _image = State(initialValue: Self.small(url))
+    }
+
+    private static func small(_ url: String) -> UIImage? {
+        URL(string: url).flatMap { ImagePipeline.cached($0, maxPixels: PlacePhoto.maxPixels(drawnSize: PhotoStrip.leadWidth)) }
     }
 
     var body: some View {
@@ -113,6 +115,8 @@ private struct GalleryPage: View {
             guard let source = URL(string: url) else { return }
             if let loaded = try? await ImagePipeline.shared.image(for: source, maxPixels: Self.maxPixels) { image = loaded }
         }
+        // A whole photo takes some 15 MB: the pages swiped past let go of theirs.
+        .onDisappear { image = Self.small(url) }
     }
 }
 

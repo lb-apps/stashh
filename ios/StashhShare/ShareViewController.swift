@@ -14,6 +14,7 @@ final class ShareViewController: UIViewController {
 
     override func viewDidLoad() {
         super.viewDidLoad()
+        URLCache.keepNothingOnDisk()
         let host = UIHostingController(rootView: ShareView(model: model) { [weak self] in
             self?.extensionContext?.completeRequest(returningItems: nil)
         })

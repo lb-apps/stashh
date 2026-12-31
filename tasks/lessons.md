@@ -521,3 +521,22 @@ sheet with two heights has. Nothing explained why.
 **How to apply:**
 - A modifier that opts out of a system behaviour needs a reason written beside it. Without one, delete it.
 - Check a sheet by dragging its content, not only its handle.
+
+## 2026-12-31 — iOS: the default URLSession writes tokens to disk
+
+**What happened:** An audit of the caches found Supabase's sign-in answer, refresh token included, in the app's
+`Cache.db`. The session itself was in the Keychain; the copy came from `URLSession.shared`, which the SDK and our own
+`APIClient` used.
+
+**How to apply:**
+- Anything that carries a person's data goes through `URLSession.uncached`. An SDK that takes a session gets that one.
+- After adding an SDK, look into `Library/Caches/**/Cache.db` in the simulator for what it left there.
+
+## 2026-12-31 — iOS: names on the map, and areas that are still loading
+
+**Correction:** "haritadaki toplarin yanindaki mekan isimleri max 1 satir olsun ve genislikleri belli olsun max" and
+"fotografi yuklenmekte olan alanlarda kategorinin rengi ve ikonunu kullanma, grinin bir tonu olsun yeter"
+
+**How to apply:**
+- Text laid over a map gets one line and a fixed largest width, with "…".
+- A photo on its way is a plain grey. The category's colour and icon stand in only where there is no photo at all.

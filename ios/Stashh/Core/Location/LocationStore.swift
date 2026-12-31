@@ -84,6 +84,8 @@ final class LocationStore {
                     receive(update)
                 }
             } catch {
+                // Paused: whoever follows now is not this task's to forget.
+                guard !Task.isCancelled else { return }
                 self?.updates = nil
             }
         }

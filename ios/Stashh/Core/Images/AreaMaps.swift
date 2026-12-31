@@ -6,12 +6,16 @@
 import MapKit
 import UIKit
 
-/// Still maps of neighbourhoods and cities, drawn once by MapKit and kept while the app runs.
+/// Still maps of neighbourhoods and cities, drawn by MapKit. They are kept on disk for a week: drawing
+/// one takes a second and a connection, and home shows several at once.
 actor AreaMaps {
 
     static let shared = AreaMaps()
 
-    private nonisolated(unsafe) static let cache = NSCache<NSString, UIImage>()
+    private static let memory = ImageMemory(megabytes: 32)
+    private static let folder = URL.cachesDirectory.appending(path: "maps", directoryHint: .isDirectory)
+    /// Streets change, and Apple's terms allow keeping a map only for a while.
+    private static let shelfLife: TimeInterval = 7 * 24 * 60 * 60
 
     enum Sheet: String {
         /// Behind a neighbourhood's name on its card: square, so it is drawn once whatever screen shows it.
@@ -44,24 +48,56 @@ actor AreaMaps {
     private var inFlight: [String: Task<UIImage?, Never>] = [:]
 
     nonisolated static func cached(_ sheet: Sheet, at center: Coordinate) -> UIImage? {
-        cache.object(forKey: key(sheet, center) as NSString)
+        memory[key(sheet, center)]
     }
 
     func map(_ sheet: Sheet, at center: Coordinate) async -> UIImage? {
         let key = Self.key(sheet, center)
         if let image = Self.cached(sheet, at: center) { return image }
         if let task = inFlight[key] { return await task.value }
-        let task = Task { await Self.draw(sheet, center) }
+        let task = Task { await Self.load(sheet, center, key: key) }
         inFlight[key] = task
         defer { inFlight[key] = nil }
         let image = await task.value
-        if let image { Self.cache.setObject(image, forKey: key as NSString) }
+        // Cancelled: whoever it was drawn for has left.
+        guard let image, !task.isCancelled else { return nil }
+        Self.memory.store(image, for: key)
         return image
+    }
+
+    /// For the next person on this device: the maps are of where this one goes.
+    func clear() {
+        inFlight.values.forEach { $0.cancel() }
+        inFlight = [:]
+        Self.memory.clear()
+        try? FileManager.default.removeItem(at: Self.folder)
+    }
+
+    @concurrent
+    private static func load(_ sheet: Sheet, _ center: Coordinate, key: String) async -> UIImage? {
+        let file = folder.appending(path: "\(key).jpg")
+        if let kept = kept(at: file) { return kept }
+        guard let drawn = await draw(sheet, center), !Task.isCancelled else { return nil }
+        if let data = drawn.jpegData(compressionQuality: 0.9) {
+            try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            try? data.write(to: file, options: .atomic)
+        }
+        return drawn
+    }
+
+    /// `nil` when there is none or it is past its shelf life, which removes it.
+    private nonisolated static func kept(at file: URL) -> UIImage? {
+        guard let written = try? file.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate else { return nil }
+        guard written.timeIntervalSinceNow > -shelfLife else {
+            try? FileManager.default.removeItem(at: file)
+            return nil
+        }
+        return (try? Data(contentsOf: file)).flatMap(UIImage.init(data:))?.preparingForDisplay()
     }
 
     /// About 11 m: a finer centre would only miss the cache.
     private nonisolated static func key(_ sheet: Sheet, _ center: Coordinate) -> String {
-        String(format: "\(sheet.rawValue) %.4f,%.4f", center.latitude, center.longitude)
+        String(format: "\(sheet.rawValue)_%.4f_%.4f", center.latitude, center.longitude)
     }
 
     private static func draw(_ sheet: Sheet, _ center: Coordinate) async -> UIImage? {

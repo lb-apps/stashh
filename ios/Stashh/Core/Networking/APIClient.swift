@@ -15,6 +15,9 @@ import Foundation
 /// - Decodes the standard { ok, data, meta, error } envelope
 /// - Maps all failures to typed APIError
 /// - Configures JSONDecoder with snake_case key strategy once
+///
+/// Requests are `@concurrent`: a library of hundreds of places is decoded off the main actor,
+/// whoever asks for it.
 final class APIClient: Sendable {
 
     // MARK: Dependencies
@@ -25,7 +28,7 @@ final class APIClient: Sendable {
 
     // MARK: Init
 
-    init(baseURL: URL, authManager: any AuthTokenProviding, session: URLSession = .shared) {
+    init(baseURL: URL, authManager: any AuthTokenProviding, session: URLSession = .uncached) {
         self.baseURL = baseURL
         self.session = session
         self.authManager = authManager
@@ -50,6 +53,7 @@ final class APIClient: Sendable {
     // MARK: - Request (non-paginated)
 
     /// Performs a request and decodes the `data` field of the response envelope.
+    @concurrent
     func request<T: Decodable>(
         _ endpoint: APIEndpoint,
         as type: T.Type = T.self
@@ -62,6 +66,7 @@ final class APIClient: Sendable {
     // MARK: - Request (paginated)
 
     /// Performs a request and returns both data and pagination metadata.
+    @concurrent
     func requestPaginated<T: Decodable>(
         _ endpoint: APIEndpoint,
         as type: T.Type = T.self
@@ -76,6 +81,7 @@ final class APIClient: Sendable {
     // MARK: - Request (no body response)
 
     /// Performs a request that returns no meaningful data (e.g., DELETE).
+    @concurrent
     func requestVoid(_ endpoint: APIEndpoint) async throws(APIError) {
         let urlRequest = try await buildRequest(for: endpoint)
         let responseData = try await perform(urlRequest)
