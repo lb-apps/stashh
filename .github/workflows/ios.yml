@@ -1,0 +1,121 @@
+name: iOS
+
+# Tests every iOS change; a change that lands on develop goes to TestFlight.
+on:
+  push:
+    branches: [develop]
+    paths: ["ios/**", ".github/workflows/ios.yml"]
+  pull_request:
+    paths: ["ios/**", ".github/workflows/ios.yml"]
+
+permissions:
+  contents: read
+
+env:
+  DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
+
+jobs:
+  test:
+    runs-on: xcode-27
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: ios
+    steps:
+      - uses: actions/checkout@v5
+      # The app only has to launch: the unit tests use no network.
+      - name: Write a placeholder config
+        run: |
+          cp Config/Staging.plist.example Config/Staging.plist
+          plutil -replace SupabaseURL -string "https://example.supabase.co" Config/Staging.plist
+          plutil -replace SupabaseAnonKey -string "placeholder" Config/Staging.plist
+      - name: Unit tests
+        run: |
+          xcodebuild test \
+            -project Stashh.xcodeproj -scheme Staging \
+            -destination "platform=iOS Simulator,name=iPhone 18 Pro" \
+            -resultBundlePath "$RUNNER_TEMP/tests.xcresult" \
+            -quiet
+      - name: Test summary
+        if: always()
+        run: xcrun xcresulttool get test-results summary --path "$RUNNER_TEMP/tests.xcresult" --compact
+
+  testflight:
+    needs: test
+    if: github.event_name == 'push' && github.ref == 'refs/heads/develop'
+    runs-on: xcode-27
+    timeout-minutes: 60
+    # Holds the signing secrets, and only develop may use it.
+    environment: TestFlight
+    # One upload at a time; of the builds waiting, only the newest is kept.
+    concurrency:
+      group: testflight
+    defaults:
+      run:
+        working-directory: ios
+    steps:
+      - uses: actions/checkout@v5
+      - name: Write the production config
+        env:
+          API_BASE_URL: ${{ vars.IOS_API_BASE_URL }}
+          SUPABASE_URL: ${{ vars.IOS_SUPABASE_URL }}
+          SUPABASE_PUBLISHABLE_KEY: ${{ vars.IOS_SUPABASE_PUBLISHABLE_KEY }}
+        run: |
+          cp Config/Production.plist.example Config/Production.plist
+          plutil -replace APIBaseURL -string "${API_BASE_URL:?}" Config/Production.plist
+          plutil -replace SupabaseURL -string "${SUPABASE_URL:?}" Config/Production.plist
+          plutil -replace SupabaseAnonKey -string "${SUPABASE_PUBLISHABLE_KEY:?}" Config/Production.plist
+      # One development certificate for every run: without it, automatic signing makes a new one each
+      # time and soon meets Apple's limit. The distribution certificate is Apple's own, in the cloud.
+      - name: Install the signing keys
+        env:
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+          DEV_CERT_P12: ${{ secrets.DEV_CERT_P12 }}
+          DEV_CERT_PASSWORD: ${{ secrets.DEV_CERT_PASSWORD }}
+        run: |
+          umask 077
+          printf '%s' "${ASC_KEY_P8:?}" > "$RUNNER_TEMP/AuthKey.p8"
+          printf '%s' "${DEV_CERT_P12:?}" | base64 --decode > "$RUNNER_TEMP/dev.p12"
+          keychain="$RUNNER_TEMP/signing.keychain-db"
+          password="$(uuidgen)"
+          security create-keychain -p "$password" "$keychain"
+          security set-keychain-settings -lut 7200 "$keychain"
+          security unlock-keychain -p "$password" "$keychain"
+          security import "$RUNNER_TEMP/dev.p12" -k "$keychain" -P "${DEV_CERT_PASSWORD:?}" -T /usr/bin/codesign
+          security set-key-partition-list -S apple-tool:,apple: -s -k "$password" "$keychain" > /dev/null
+          security list-keychains -d user -s "$keychain" login.keychain-db
+          rm "$RUNNER_TEMP/dev.p12"
+      - name: Archive
+        env:
+          ASC_KEY_ID: ${{ vars.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ vars.ASC_ISSUER_ID }}
+          BUILD_NUMBER: ${{ github.run_number }}.${{ github.run_attempt }}
+        run: |
+          xcodebuild archive \
+            -project Stashh.xcodeproj -scheme Production \
+            -destination "generic/platform=iOS" \
+            -archivePath "$RUNNER_TEMP/Stashh.xcarchive" \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$RUNNER_TEMP/AuthKey.p8" \
+            -authenticationKeyID "$ASC_KEY_ID" \
+            -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
+            CURRENT_PROJECT_VERSION="$BUILD_NUMBER" \
+            -quiet
+      - name: Upload to TestFlight
+        env:
+          ASC_KEY_ID: ${{ vars.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ vars.ASC_ISSUER_ID }}
+        run: |
+          xcodebuild -exportArchive \
+            -archivePath "$RUNNER_TEMP/Stashh.xcarchive" \
+            -exportOptionsPlist ExportOptions.plist \
+            -exportPath "$RUNNER_TEMP/export" \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$RUNNER_TEMP/AuthKey.p8" \
+            -authenticationKeyID "$ASC_KEY_ID" \
+            -authenticationKeyIssuerID "$ASC_ISSUER_ID"
+      - name: Remove the signing keys
+        if: always()
+        run: |
+          rm -f "$RUNNER_TEMP/AuthKey.p8"
+          security delete-keychain "$RUNNER_TEMP/signing.keychain-db" || true
