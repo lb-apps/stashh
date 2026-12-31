@@ -401,3 +401,97 @@ Dora. The device id was trusted instead of checked.
   is right, a `mydorahotel.com` address is wrong. Device ids and "Browser N" names change; never go by them.
 - Repeat the check at the start of every later turn that touches Chrome (the selection does not persist).
 - If a tab was opened in the wrong profile, close it (never the last tab of a window) and say so.
+
+## 2026-12-30 — iOS neutrals are the system's, not the web's
+
+**Correction:** "grilerimizin tonlari fazla sicak, patlak guzel renklerimize uymuyor ki zaten bence system
+renkleri kullanilmali bgler icin"
+
+**What happened:** The iOS port copied the web's warm bone and greys value for value. Next to the bright cobalt
+and category colours they read as yellowed, and they set the app apart from the system chrome around it.
+
+**How to apply:** On iOS backgrounds, greys, text and fills come from `UIColor`'s semantic colours, through
+`AppColor` (`surfacePage`, `surfaceCard`, `surfaceSunken`, `fill`, `fillStrong`, `text…`); shadows are untinted.
+Only brand and category colours are Stashh's own hex values. A token shared with the web is a starting point:
+where the system has its own answer, take the system's.
+
+## 2026-12-30 — iOS uses Apple's icons, font and glass
+
+**Correction:** "tum filtre chipleri de glass olsun apple'in. 2d olan ikonlarin hepsi sf symbols olacak" and
+"apple'in kendi systm fontu kulanilacak"
+
+**What happened:** The iOS port carried the web's stand-ins over: Lucide SVGs for the categories, white filled
+chips, rounded numerals. Those exist on the web because it cannot use Apple's; on iOS the originals are there.
+
+**How to apply:** On iOS take the system's part first: SF Symbols for every 2D icon (the nearest symbol when there
+is no exact one), San Francisco in its default design, glass button styles for floating controls and chips.
+
+## 2026-12-30 — iOS: native controls everywhere, and motion that follows the finger
+
+**Correction:** "buttonlarda da ios native glass buttonlari kullan … sadece bizim design taste'imizin gerektigi
+yerlerde custom componentler"; "semtler section'daki haritanin oldugu kartlarda harita cok silik"; "arama
+sonuclarinda kac mekan vs ciktigi bilgisini verme"; "acilan fotograf galerilerinden interaktif sekilde cikabiliyor
+olmam lazim"; "haritada sectigim yeri merkeze animasyonla alip oraya biraz zoom yapmaliydi"
+
+**What happened:** Buttons and cards were hand-drawn where iOS has its own; the map tiles lay under a white wash so
+the name could sit on them; search counted its results; the system zoom's own dismissal was trusted without trying
+drags that are not straight down; the map only nudged a tapped pin out of the sheet's way.
+
+**How to apply:**
+- Glass button styles, `GroupBox`, `Form` and `ContentUnavailableView` first. Custom only for Stashh's own cards,
+  pins and stickers.
+- Never fade a picture to put text on it: the text goes under it.
+- Search shows results, not how many there are.
+- Whatever opened with a gesture closes with one. Try it with real, slanted drags and look at the recording.
+- Selecting something moves the camera to it: centred in the part of the screen that is free, closer than before.
+- Test data looks like production: every place has a photo.
+- A sheet that can change what it shows while it is up needs `.id(…)` on what it shows: SwiftUI keeps the old
+  `@State`. Tapping a second pin showed the first place's photos, and would have saved its note.
+- Try the second thing too: another pin with a card open, back from full height, Reduce Motion.
+
+## 2026-12-30 — iOS: look for what was already agreed, and do not ship a flat screen
+
+**Correction:** "hicbir yerde 17 mekan 12 kategori gibi ifadeler olmasin"; "semtlerin altindaki harita tasarimi
+yanlis, biz bunu degistirmistik"; "ya mapbox kullanmayacaksin appde her zaman apple maps"; "text dikeyde ortali
+degil"; "filtre sheet'inin tasarimi … zayif ve cok duz"; "cemberler pek visually tastey degil"; "metre degil de
+belki … 3dk"; "kategorilerin sayfalarinda … banner"; "arama yaparken sonuclarin gelislerinde de native animasyon"
+
+**What happened:** One count was removed from search after the last correction and the rest were left. The
+neighbourhood map was designed again though a version had been agreed in another session, and when that was found,
+its vendor was copied along with its look. A default `Form`, a plain page title and thin blue circles were taken as
+done because they worked. A line-height multiple pushed every button's letters 1 pt down.
+
+**How to apply:**
+- A correction names one case of a rule. Look for the rule's other cases in the same round.
+- Before designing a part that exists on the web or the landing, find the agreed version. Copy the look, not the
+  vendor behind it: on iOS the platform's own service comes first.
+- Compare a new screen with the best one in the app. A bare form or a bare title is a draft.
+- Give the measure people think in: minutes on foot, not metres.
+- Single-line control text keeps the font's own line height; check centring in pixels.
+
+## 2026-12-30 — iOS: the plain system presentation first, and say where a number belongs
+
+**Correction:** "ana sayfadan mekana basinca normal alttan acilmali ya sheetler mekanlar icin"; "apple native present
+modal sheet"; "bu hava durumu sadece hava durumu gosteriyor … haritanin neresinde isem oranin adini da gostermeli"
+
+**What happened:** A place's sheet grew out of its card, which felt less native than the sheet everybody knows. The
+weather showed a temperature without saying of where, on a map that can be moved anywhere.
+
+**How to apply:**
+- A sheet slides up from the bottom. A zoom transition is for a push that grows into a page.
+- A value on a map names the place it is about, and follows the map.
+- Look at the status bar on every screen with a coloured top, entered from each tab, before and after scrolling.
+- When a system modifier seems to be ignored, measure the variants side by side before guessing a cause.
+
+## 2026-12-30 — iOS: when the system has the behaviour, use the system's, even from UIKit
+
+**Correction:** "zoom in out yaparken mekanlarin birlesip tek top olmasi … neden glitvhy ve animasyonu bozuk? Apple
+native olarak bu zoelligi veriyprdu"
+
+**What happened:** SwiftUI's `Map` has no clustering, so I wrote one. It ran only when the map came to rest, and pins
+popped. UIKit's `MKMapView` has had it, animated, for years.
+
+**How to apply:**
+- "SwiftUI has no API for it" is not "Apple has none". Look in UIKit before writing a system behaviour by hand.
+- Record a gesture while it happens. Screenshots before and after hide what goes wrong in between.
+- After moving a view to UIKit, read the accessibility tree again: MapKit named every pin "Map pin".

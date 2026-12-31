@@ -35,6 +35,9 @@ View (Features/)  →  ViewModel (@MainActor @Observable)  →  Repository (prot
 - **Adding an endpoint:** add a static builder in [APIEndpoint.swift](ios/Stashh/Core/Networking/APIEndpoint.swift) (mirror the backend route + a doc comment), add a method to the relevant `…Repository`, surface a typed `APIError`. Don't bypass this chain.
 - **Dependency injection** via `AppState` ([AppState.swift](ios/Stashh/App/AppState.swift)), injected into the SwiftUI environment. Config via `AppConfig` ([AppConfig.swift](ios/Stashh/App/AppConfig.swift)) reading `ios/Config/*.plist`.
 - **Models** are `Codable, Sendable` (`Hashable`/`Identifiable` where useful). Backend snake_case ↔ Swift camelCase is handled by the client's key strategy — don't hand-write `CodingKeys` for that.
+- **One library in memory:** `LibraryStore` ([LibraryStore.swift](ios/Stashh/Core/Library/LibraryStore.swift)) holds every saved place and list, keeps a copy on the device, and applies edits at once with a rollback. Screens derive from it (`LibraryIndex`, `PlaceQueries`); a screen never fetches places of its own.
+- **Extensions** (`ios/StashhShare/`, `ios/StashhWidgets/`): separate targets that compile the app's own files, listed per target as membership exceptions of the `Stashh` folder; no copies. `AppGroup` names what they share: the session (one Keychain group, read on every request) and the group's defaults and folder. Widgets read the app's copy of the library there and never call the API; the app reloads them when that copy changes. A share extension always gets a full sheet from the system.
+- **Copy** is the String Catalog (`Resources/Localizable.xcstrings`, EN and TR), through its generated symbols: `Text(.homeSavedSpots)`, never a literal. Words match the web's `copy.ts`.
 - **Concurrency:** async/await, `@MainActor` view models, `Sendable` everywhere. No completion handlers, no `DispatchQueue` hops.
 
 ## Native-first engineering
@@ -42,7 +45,16 @@ View (Features/)  →  ViewModel (@MainActor @Observable)  →  Repository (prot
 The app targets **iOS 26 / Swift 6** — default to native components, full stop.
 
 - Reach for the native control first: `NavigationStack`, `TabView`/`Tab`, `Picker(.segmented)`, `.searchable`, `.sheet`/`.presentationDetents`, native `Button` styles (`.borderedProminent`/`.glass`), `List`/`Form`, `.refreshable`, `Menu`, `.alert`. Lean into iOS 26 Liquid Glass for chrome, tinted cobalt.
-- Build a custom control **only** when the Bump concept has no native equivalent (map pins, sticker cards, scoreboard numerals, 3D delight). Be ready to justify any custom control.
+- Build a custom control **only** when Stashh's own look has no native equivalent (map pins, sticker cards, place and list cards, 3D delight). Be ready to justify any custom control.
+- **Buttons are the system's glass** (the owner, 2026-12-30): `.glassProminent` for the one main action, `.glass` for the rest, full width with `.buttonSizing(.flexible)` (`WideButton`). `PressableStyle` is only for content that is itself the button: a place card, a photo, a map tile. Grouped rows are `GroupBox` (`RoundedGroupBoxStyle`) or `Form`; an empty search is `ContentUnavailableView.search`.
+- **The photo gallery's drag is ours** (`GalleryPresenter`): the system zoom gives up on any drag some 18° off vertical, so the app follows the finger itself and hands over to the system's zoom only to fly the photo back to its strip.
+- **The map is UIKit's `MKMapView`** (`LibraryMap`), the one map that is: only it has Apple's clustering, which merges and parts pins with its own animation while the fingers are still zooming. SwiftUI's `Map` has none, and clusters of our own changed only once the map came to rest. Never bring back a clustering of our own. Pins, clusters and ring labels stay SwiftUI (`MapAnnotations.swift`): each annotation view hosts one, has the size it is drawn at (that decides what it runs into) and carries its own VoiceOver label.
+- **A selected place on the map** (`MapFlight`): the camera flies in, keeps it above the half-height card and circles it slowly in 3D until the card closes, fills the screen, or the map is touched. The coordinator sets the camera on every frame from `MapFlight.camera(after:)`. Closing the card leaves the flat map over the place, unless the person moved the map. With Reduce Motion the map is simply there. All places share one sheet identity (`SheetRoute.id`), so tapping another pin changes the place in the sheet that is up; `PlaceDetail` carries `.id(placeId)`, or the next place would keep the last one's photos and note.
+- **The first tab is Discover** ("Keşfet"), and a place opens as a half-height sheet from every screen, as on the map: the system's own `.sheet`, sliding up from the bottom, never growing out of its card (the owner, 2026-12-30).
+- **Maps are Apple's, always** (the owner, 2026-12-30): MapKit on iOS, never Mapbox (that is the web's). Neighbourhood cards (`AreaMaps`) draw a snapshot several times larger than shown, because MapKit cannot leave its labels out: small, they are texture under the name.
+- **No counts in the UI** (the owner, 2026-12-30): no "17 places", "12 categories" or result totals in titles, buttons or rows. Two exceptions: the line under a neighbourhood's name on its card, and a map cluster's number.
+- **Around the person, the map speaks in walking minutes** (`WalkingRings`, never metres), from street zoom only. The weather in the corner (`WeatherStore`, WeatherKit) is the weather of the part of the map in view and carries its name ("Kadıköy 8°", Apple Maps' own names); it is an extra: when it cannot be had, or the map shows more than one big city, nothing shows. It needs the WeatherKit capability on the App ID and Apple's mark and link in the popover.
+- **A category's page wears its colour** (`CategoryBanner`); every screen should tell where you are at a glance. The banner is drawn over the scroll view, above the bar's veil: the system honours `.toolbarColorScheme(.dark)` for the status bar only while it draws that veil, so never hide the scroll edge effect there.
 - **Tokens only.** Use `TextStyle` / `AppColor` / `Spacing` / `Radius` from [DesignSystem.swift](ios/Stashh/Design/DesignSystem.swift). No raw hex, no magic point values in views.
 
 ## Design fidelity
@@ -55,20 +67,25 @@ reconcile anything back to it.
 - **iOS:** [DesignSystem.swift](ios/Stashh/Design/DesignSystem.swift) — `TextStyle`,
   `AppColor`, `Gradient`, `Spacing`, `Radius`, `Elevation`, `Motion`. Tokens only:
   no raw hex, no magic point values in views. Type goes on with `.textStyle(_:)`,
-  which carries tracking and line spacing; shadow with `.elevation(_:)`.
-  **Port pending:** iOS is paused, and the Discovery version of
-  `DesignSystem.swift` has not landed yet — the file in the repo is still the
-  old palette. Port it before the next iOS UI change.
+  which carries tracking and line spacing; shadow with `.elevation(_:)`. The
+  values are web's `web/lib/discovery/tokens/*.css`, the neutrals excepted: change both together.
+- **iOS draws with Apple's own parts** (the owner, 2026-12-30): every 2D icon is an SF Symbol, categories
+  included (`PlaceCategory.symbol`), never an SVG asset; all type is San Francisco in its default design,
+  numerals too, never rounded or a bundled font; filter chips are the system's glass buttons
+  (`.buttonStyle(.glass(…))`), cobalt-tinted once set.
 - **Web:** `web/lib/discovery/` — the same tokens as CSS custom properties, plus
   the React components built on them.
 - **One accent.** Cobalt `#0138FF` carries every interactive element. Acid,
   magenta and yellow are *art-only* — 3D objects and stickers, never UI.
-- **Warm neutrals.** Bone is the base surface; pure white is reserved for
-  floating content (cards, sheets). Never a cool grey, never pure black text.
+- **Neutrals: warm on the web, the system's on iOS** (the owner, 2026-12-30: the
+  warm greys fight the bright colours). iOS pages are `systemGroupedBackground`,
+  cards `secondarySystemGroupedBackground`, greys and text the system's, shadows
+  untinted; no bone or warm grey there. On the web bone is the base surface, pure
+  white is for floating content (cards, sheets), never a cool grey or pure black text.
 - **Two-mode discipline:** each screen commits to ONE mode — full-bleed cobalt
-  brand-mode OR clean bone utility-mode. Never mix them on one screen.
+  brand-mode OR clean utility-mode on the page colour. Never mix them on one screen.
 - **Shape and depth:** heavy rounding, borders almost never. Depth comes from
-  the bone/white surface contrast plus a soft warm-tinted shadow — not hairlines.
+  the page/card surface contrast plus a soft shadow (warm-tinted on the web) — not hairlines.
 - Interactives are pill-shaped and glossy: a short cobalt gradient plus the
   inner top highlight. Glossy 3D objects at empty and loading states. Spring
   motion with a slight overshoot.
@@ -124,7 +141,7 @@ A frame cannot set `env()`, so a bottom inset is always written
 ## Product analytics — Mixpanel
 
 Guide: [docs/analytics-plan.md](docs/analytics-plan.md). Events come only from the interfaces
-people use: the web (iOS when it resumes) and the Instagram DM conversation. Backend, worker,
+people use: the web, the iOS app and the Instagram DM conversation. Backend, worker,
 relay and `ops/` send none — how the system did its work stays in the ops SQL functions.
 One exception, by the owner's call (2026-12-09): RevenueCat's Mixpanel integration sends a
 subscription's life after the purchase (`subscription_*`: renewed, cancelled, expired, billing
@@ -134,6 +151,8 @@ failed), configured in RevenueCat's dashboard, never from our code.
   no autocapture / replay / heatmaps). Each interface coins its names in one catalog
   (`web/lib/analytics/events.ts`, `instagram/src/analytics/events.ts`): `snake_case`,
   `object_action`, past tense, typed props, no personal data in properties.
+- The iOS app sends the web's events under the web's names, through `ios/Stashh/Core/Analytics/` only
+  (catalog `AnalyticsEvent.swift`, token `MixpanelToken` in `ios/Config/*.plist`, empty = nothing sent).
 - The DM service sends through `instagram/src/analytics/mixpanel.ts` only (Ingestion API, fire
   and forget, never in a reply's way), from `MessageProcessor` once a message has settled, so a
   share's outcome goes out once. No geolocation (`ip=0`: the DM has no IP of the person), no
@@ -265,8 +284,10 @@ credit. Only an analysis that finds a place counts. Guide: [docs/api-screen-map.
   `default` (`$rc_monthly`, `$rc_annual`); its Paddle web config `app6e836d09cf` is the sandbox
   account (product "Stashh Premium", prices `premium_monthly` / `premium_yearly`). The Paddle API key
   lives only in RevenueCat; never put it in the repo or an env file.
+- **iOS sells through the App Store** with the same offering: `RevenueCatShop` behind `PremiumShop`
+  (`ios/Stashh/Core/Purchases/`), on only where `RevenueCatAPIKey` is in `ios/Config/<Env>.plist`.
 - **A bought Premium has one writer:** `syncFromRevenueCat` re-reads the person's RevenueCat
-  subscriptions and writes the plan; `/billing/sync` (web, after a purchase) and
+  subscriptions and writes the plan; `/billing/sync` (web and iOS, after a purchase) and
   `/webhooks/revenuecat` both call it, so neither ever applies a delta. Owner and mock plans are left
   alone. The web sells only where `NEXT_PUBLIC_REVENUECAT_API_KEY` is set (never in production before
   Paddle is live); the backend grants only from `REVENUECAT_ENVIRONMENTS`.
@@ -317,7 +338,9 @@ Places API under $5 a month (plan in `tasks/todo.md`, "Google API under $5 a mon
   `author_uri`) are kept with each photo.
 - **A kept photo is a JPEG 1600 px wide at most** (`STORED_PHOTO_WIDTH_PX`), named with its width
   (`<place>/<fingerprint>-1600w.jpg`), with an 800 px copy beside it for Stashh's own photo strip
-  (`stripPathOf`): an ask up to 800 px gets the copy, a wider one and the partner API the full file.
+  (`stripPathOf`): an ask up to 800 px gets the copy, a wider one, iOS (whose strip opens into a zooming
+  gallery) and the partner API the full file. Never ask for one photo twice in a row at two widths: until
+  it is kept, the second ask is a second billed call.
   Google's JPEG is kept as it came; any other format is re-encoded with `sharp`. `place_photos.width`
   / `height` are the kept file's, read from its bytes, never Google's original. A photo kept 800 px
   wide before 2026-12-14 (named without its width) is fetched again at 1600 by the partner fill,
@@ -371,6 +394,7 @@ transcript and caption; the DM assistant: DMs and post tips). The boundary is co
 - **Hooks relay:** `cd workers/hooks && npm run hooks:typecheck && npm run hooks:test`; `npm run hooks:dev` runs it locally on `:8787`. The Worker `stashh-hooks` deploys itself from `develop` (Cloudflare Workers Builds; docs/webhook-relay.md).
 - **Ports are fixed, in every session:** backend `3000`, web `3001`, instagram `3002`, ops `3003` (127.0.0.1 only), hooks relay `8787` (local only). Never start a service on another port and never add an alternate-port entry to `.claude/launch.json`: the dev chain is wired to these numbers (`ig-dev.stashh.me` → `127.0.0.1:3002` → backend at `localhost:3000`), and a backend on 3010 is invisible to it. If the port is taken by the same service, reuse it; if by something else, stop and ask.
 - **`/env dev` (Meta → hooks relay → this Mac):** the `stashh-dev` tunnel runs as a LaunchAgent (`npm run tunnel:install` / `tunnel:status` in `instagram/`), independent of any session. Routing an account here works whenever `instagram` runs on `:3002` (`npm run dev`, `HOOKS_RELAY_SECRET` in `instagram/.env`) and, for recognitions, `backend` on `:3000`. Started from an agent session it dies with the session — start them in your own terminal. Guide: [docs/webhook-relay.md](docs/webhook-relay.md).
+- **iOS unit tests:** `ios/StashhTests/` (Swift Testing, scheme Staging): opening hours, filters and search, the library store, pins. No network.
 - **Integration tests:** `ios/StashhAPITests/` (Swift Testing, `.serialized`). They hit the **real backend** — never mock the API in these. Run a local backend first.
 
 ## Conventions

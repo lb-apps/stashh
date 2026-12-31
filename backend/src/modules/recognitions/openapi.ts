@@ -105,6 +105,8 @@ registry.registerPath({
   summary: "Enqueue recognition",
   description: `Submit an Instagram URL (Reel, Post, or Story) to identify places mentioned or shown in the content.
 
+With \`save_places\` every place found is in the caller's library by the time the job is \`completed\`; without it nothing is saved until \`POST /places\`.
+
 The job runs asynchronously. Use GET /recognitions/{id} to poll for completion.
 
 It is paid for by the plan's daily allowance or, once that is used up, one credit — and only if it finds at least one place (see GET /billing). With neither left it is refused with \`429 RECOGNITION_QUOTA\`.

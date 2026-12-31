@@ -51,7 +51,7 @@ struct ListsAPITests {
 
         #expect(list.title == req.title, "List title should be '\(req.title)', got: \(list.title)")
         #expect(!list.id.isEmpty, "List ID must not be empty")
-        #expect(list.emoji == req.emoji)
+        #expect(list.description == req.description)
         ListsAPITests.createdListID = list.id
     }
 
@@ -81,16 +81,16 @@ struct ListsAPITests {
 
     // MARK: - Update
 
-    @Test("Update list title and emoji persists the changes")
+    @Test("Update list title and description persists the changes")
     func updateList() async throws {
         guard let id = ListsAPITests.createdListID else { return }
         let repo = try await TestAuthHelper.shared.makeListsRepository()
-        let patch = TestFixtures.patchListRequest()
+        let patch = TestFixtures.updateListRequest()
         let updated = try await repo.update(id: id, body: patch)
 
         #expect(updated.id == id)
         #expect(updated.title == patch.title, "Title should be updated")
-        #expect(updated.emoji == patch.emoji, "Emoji should be updated")
+        #expect(updated.description == nil, "An explicit null should clear the description")
     }
 
     // MARK: - Add Place to List

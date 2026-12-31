@@ -2,339 +2,339 @@
 //  DesignSystem.swift
 //  Stashh
 //
-//  Created by Emirhan Erdogan on 26/03/2026.
+//  The Discovery design system on iOS: the tokens of `web/lib/discovery/tokens/*.css` as Swift
+//  values, with the system's own neutrals. Colour, type, shape, elevation and motion come from
+//  here and nowhere else.
+//
+//  - One accent: cobalt carries every interactive element. Acid, magenta and yellow are art.
+//  - System neutrals: backgrounds, greys and text are iOS's, so nothing tints the bright colours.
+//    The web keeps its warm bone.
+//  - Light only.
 //
 
 import SwiftUI
+import UIKit
 
-// MARK: - TextStyle
+// MARK: - Color
 
-enum TextStyle {
-
-    // MARK: Display
-
-    /// SF Pro · largeTitle · black (extraLargeTitle is macOS-only)
-    static let displayLarge: Font = .system(.largeTitle, design: .rounded, weight: .black)
-    /// SF Pro · largeTitle · black
-    static let displayMedium: Font = .system(.largeTitle, weight: .black)
-    /// SF Pro · title · black
-    static let displaySmall: Font = .system(.title, weight: .black)
-
-    // MARK: Headline
-
-    /// SF Pro · title · bold
-    static let headlineLarge: Font = .system(.title, weight: .bold)
-    /// SF Pro · title2 · bold
-    static let headlineMedium: Font = .system(.title2, weight: .bold)
-    /// SF Pro · title3 · bold
-    static let headlineSmall: Font = .system(.title3, weight: .bold)
-
-    // MARK: Title
-
-    /// SF Pro · headline · semibold
-    static let titleLarge: Font = .system(.headline, weight: .semibold)
-    /// SF Pro · callout · semibold
-    static let titleMedium: Font = .system(.callout, weight: .semibold)
-    /// SF Pro · subheadline · semibold
-    static let titleSmall: Font = .system(.subheadline, weight: .semibold)
-
-    // MARK: Body
-
-    /// SF Pro · body · regular
-    static let bodyLarge: Font = .system(.body, weight: .regular)
-    /// SF Pro · subheadline · regular
-    static let bodyMedium: Font = .system(.subheadline, weight: .regular)
-    /// SF Pro · footnote · regular
-    static let bodySmall: Font = .system(.footnote, weight: .regular)
-
-    // MARK: Caption
-
-    /// SF Pro · footnote · medium
-    static let captionLarge: Font = .system(.footnote, weight: .medium)
-    /// SF Pro · caption · medium
-    static let captionMedium: Font = .system(.caption, weight: .medium)
-    /// SF Pro · caption2 · medium
-    static let captionSmall: Font = .system(.caption2, weight: .medium)
-}
-
-// MARK: - ColorPalette
-
-enum ColorPalette {
-
-    // MARK: Blue — Primary Brand
-
-    enum Blue {
-        /// #EDF2FF
-        static let shade50 = Color(hex: 0xEDF2FF)
-        /// #D6E0FF
-        static let shade100 = Color(hex: 0xD6E0FF)
-        /// #ADC1FF
-        static let shade200 = Color(hex: 0xADC1FF)
-        /// #7E9EFF
-        static let shade300 = Color(hex: 0x7E9EFF)
-        /// #4B72FF
-        static let shade400 = Color(hex: 0x4B72FF)
-        /// #0138FF
-        static let shade500 = Color(hex: 0x0138FF)
-        /// #012DD6
-        static let shade600 = Color(hex: 0x012DD6)
-        /// #0124AD
-        static let shade700 = Color(hex: 0x0124AD)
-        /// #021B85
-        static let shade800 = Color(hex: 0x021B85)
-        /// #03125E
-        static let shade900 = Color(hex: 0x03125E)
-    }
-
-    // MARK: Purple — Secondary Brand
-
-    enum Purple {
-        /// #F1EFFE
-        static let shade50 = Color(hex: 0xF1EFFE)
-        /// #E0DBFD
-        static let shade100 = Color(hex: 0xE0DBFD)
-        /// #C4BBFB
-        static let shade200 = Color(hex: 0xC4BBFB)
-        /// #A89AFC
-        static let shade300 = Color(hex: 0xA89AFC)
-        /// #9083FC
-        static let shade400 = Color(hex: 0x9083FC)
-        /// #7C6DFC
-        static let shade500 = Color(hex: 0x7C6DFC)
-        /// #6558D9
-        static let shade600 = Color(hex: 0x6558D9)
-        /// #4F44B6
-        static let shade700 = Color(hex: 0x4F44B6)
-        /// #3B3293
-        static let shade800 = Color(hex: 0x3B3293)
-        /// #2A2272
-        static let shade900 = Color(hex: 0x2A2272)
-    }
-
-    // MARK: Gray — Cool-tinted Neutral
-
-    enum Gray {
-        /// #F8F9FB
-        static let shade50 = Color(hex: 0xF8F9FB)
-        /// #F1F3F7
-        static let shade100 = Color(hex: 0xF1F3F7)
-        /// #E2E5EB
-        static let shade200 = Color(hex: 0xE2E5EB)
-        /// #CDD2DA
-        static let shade300 = Color(hex: 0xCDD2DA)
-        /// #9CA3B0
-        static let shade400 = Color(hex: 0x9CA3B0)
-        /// #6B7280
-        static let shade500 = Color(hex: 0x6B7280)
-        /// #4B5563
-        static let shade600 = Color(hex: 0x4B5563)
-        /// #374151
-        static let shade700 = Color(hex: 0x374151)
-        /// #1F2937
-        static let shade800 = Color(hex: 0x1F2937)
-        /// #111827
-        static let shade900 = Color(hex: 0x111827)
-    }
-}
-
-// MARK: - AppColor
-
-enum AppColor {
-
-    // MARK: Background
-
-    /// White — primary surface
-    static let background: Color = .white
-    /// Gray/50 — secondary surface
-    static let backgroundSecondary: Color = ColorPalette.Gray.shade50
-    /// Gray/100 — tertiary surface
-    static let backgroundTertiary: Color = ColorPalette.Gray.shade100
-    /// Gray/50 — grouped content surface
-    static let backgroundGrouped: Color = ColorPalette.Gray.shade50
-    /// White — secondary grouped surface
-    static let backgroundGroupedSecondary: Color = .white
-    /// Gray/100 — tertiary grouped surface
-    static let backgroundGroupedTertiary: Color = ColorPalette.Gray.shade100
-    /// Blue/50 — subtle brand tinted surface
-    static let backgroundBrandSubtle: Color = ColorPalette.Blue.shade50
-    /// Blue/500 — bold brand surface
-    static let backgroundBrand: Color = ColorPalette.Blue.shade500
-    /// Purple/50 — subtle accent tinted surface
-    static let backgroundAccentSubtle: Color = ColorPalette.Purple.shade50
-    /// Purple/500 — bold accent surface
-    static let backgroundAccent: Color = ColorPalette.Purple.shade500
-
-    // MARK: Fill
-
-    /// Gray/200 — primary interactive fill
-    static let fill: Color = ColorPalette.Gray.shade200
-    /// Gray/100 — secondary interactive fill
-    static let fillSecondary: Color = ColorPalette.Gray.shade100
-    /// Gray/50 — tertiary interactive fill
-    static let fillTertiary: Color = ColorPalette.Gray.shade50
-    /// Gray/25 — quaternary interactive fill
-    static let fillQuaternary: Color = Color(hex: 0xFCFCFD)
-    /// Blue/500 — brand fill
-    static let fillBrand: Color = ColorPalette.Blue.shade500
-    /// Blue/100 — subtle brand fill
-    static let fillBrandSubtle: Color = ColorPalette.Blue.shade100
-    /// Purple/500 — accent fill
-    static let fillAccent: Color = ColorPalette.Purple.shade500
-    /// Purple/100 — subtle accent fill
-    static let fillAccentSubtle: Color = ColorPalette.Purple.shade100
-
-    // MARK: Label
-
-    /// Gray/900 — primary text and icons
-    static let label: Color = ColorPalette.Gray.shade900
-    /// Gray/600 — secondary text and icons
-    static let labelSecondary: Color = ColorPalette.Gray.shade600
-    /// Gray/400 — tertiary text and icons
-    static let labelTertiary: Color = ColorPalette.Gray.shade400
-    /// Gray/300 — quaternary text and icons
-    static let labelQuaternary: Color = ColorPalette.Gray.shade300
-    /// Gray/300 — placeholder text
-    static let labelPlaceholder: Color = ColorPalette.Gray.shade300
-    /// Blue/500 — brand colored text
-    static let labelBrand: Color = ColorPalette.Blue.shade500
-    /// Purple/500 — accent colored text
-    static let labelAccent: Color = ColorPalette.Purple.shade500
-    /// White — text on brand/accent surfaces
-    static let labelOnBrand: Color = .white
-
-    // MARK: Separator
-
-    /// Gray/200 — default divider
-    static let separator: Color = ColorPalette.Gray.shade200
-    /// Gray/300 — opaque divider
-    static let separatorOpaque: Color = ColorPalette.Gray.shade300
-    /// Blue/100 — brand tinted divider
-    static let separatorBrand: Color = ColorPalette.Blue.shade100
-
-    // MARK: Presence
-
-    /// Neon presence green (DESIGN.md tertiary `#22FF00`, tamed a touch for
-    /// legibility over the muted basemap). The Bump "live" signal — used as
-    /// the pulsing ring on the selected map pin.
-    static let live: Color = Color(hex: 0x18E000)
-}
-
-// MARK: - Motion
-
-/// Shared animation curves so the pin, the camera, and the sheet all move
-/// with the same Bump personality instead of drifting toward generic eases.
-///
-/// The signature spring overshoots slightly — the DESIGN.md
-/// `cubic-bezier(0.34, 1.56, 0.64, 1)` feel — so selected elements snap in
-/// with a little life rather than gliding to rest.
-enum Motion {
-    /// Springy snap with a hint of overshoot. The base curve everything else
-    /// is derived from.
-    static let spring: Animation = .spring(response: 0.34, dampingFraction: 0.64)
-    /// Selecting / deselecting a pin and centring the camera on it.
-    static let selection: Animation = spring
-    /// The pin's pop when it becomes selected — a touch snappier than
-    /// `selection` so the scale change reads as a deliberate beat.
-    static let pinPop: Animation = .spring(response: 0.30, dampingFraction: 0.58)
-    /// Matches the system sheet's detent presentation curve — critically
-    /// damped (no overshoot), ~half a second — so a camera move that runs
-    /// alongside a `.sheet` lands in lockstep with it instead of lingering
-    /// on a springy tail.
-    static let sheet: Animation = .spring(response: 0.5, dampingFraction: 1.0)
-}
-
-// MARK: - Spacing
-
-enum Spacing {
-    /// 2pt
-    static let xxSmall: CGFloat = 2
-    /// 4pt
-    static let xSmall: CGFloat = 4
-    /// 8pt
-    static let small: CGFloat = 8
-    /// 12pt
-    static let medium: CGFloat = 12
-    /// 16pt
-    static let large: CGFloat = 16
-    /// 20pt
-    static let xLarge: CGFloat = 20
-    /// 24pt
-    static let xxLarge: CGFloat = 24
-    /// 32pt
-    static let xxxLarge: CGFloat = 32
-    /// 48pt
-    static let xxxxLarge: CGFloat = 48
-}
-
-// MARK: - Radius
-
-enum Radius {
-    /// 8pt
-    static let small: CGFloat = 8
-    /// 12pt
-    static let medium: CGFloat = 12
-    /// 16pt
-    static let large: CGFloat = 16
-    /// 20pt
-    static let xLarge: CGFloat = 20
-    /// 24pt
-    static let xxLarge: CGFloat = 24
-    /// Pill shape / circle
-    static let full: CGFloat = 9999
-}
-
-// MARK: - Color Extension
-
-extension Color {
-    init(hex: UInt, opacity: Double = 1.0) {
+private extension Color {
+    init(hex: UInt32, opacity: Double = 1) {
         self.init(
-            red: Double((hex >> 16) & 0xFF) / 255.0,
-            green: Double((hex >> 8) & 0xFF) / 255.0,
-            blue: Double(hex & 0xFF) / 255.0,
+            .sRGB,
+            red: Double((hex >> 16) & 0xFF) / 255,
+            green: Double((hex >> 8) & 0xFF) / 255,
+            blue: Double(hex & 0xFF) / 255,
             opacity: opacity
         )
     }
 }
 
-// MARK: - Preview
+enum AppColor {
 
-#Preview {
-    ScrollView {
-        VStack(alignment: .leading, spacing: Spacing.large) {
-            Group {
-                Text("displaySmall").font(TextStyle.displaySmall)
-                Text("headlineLarge").font(TextStyle.headlineLarge)
-                Text("headlineMedium").font(TextStyle.headlineMedium)
-                Text("headlineSmall").font(TextStyle.headlineSmall)
-                Text("titleLarge").font(TextStyle.titleLarge)
-                Text("titleMedium").font(TextStyle.titleMedium)
-                Text("titleSmall").font(TextStyle.titleSmall)
-                Text("bodyLarge").font(TextStyle.bodyLarge)
-                Text("bodyMedium").font(TextStyle.bodyMedium)
-                Text("bodySmall").font(TextStyle.bodySmall)
-                Text("captionLarge").font(TextStyle.captionLarge)
-                Text("captionMedium").font(TextStyle.captionMedium)
-                Text("captionSmall").font(TextStyle.captionSmall)
-            }
-            .foregroundStyle(AppColor.label)
+    // MARK: Primitives
 
-            Divider()
+    static let cobalt50 = Color(hex: 0xEDF2FF)
+    static let cobalt100 = Color(hex: 0xD9E4FF)
+    static let cobalt300 = Color(hex: 0x7FA3FF)
+    static let cobalt500 = Color(hex: 0x0138FF)
+    static let cobalt600 = Color(hex: 0x012FD8)
+    static let cobalt700 = Color(hex: 0x0125AC)
 
-            HStack(spacing: Spacing.small) {
-                ForEach([
-                    ColorPalette.Blue.shade500,
-                    ColorPalette.Purple.shade500,
-                    ColorPalette.Gray.shade500,
-                    AppColor.backgroundBrand,
-                    AppColor.backgroundAccent,
-                ], id: \.self) { color in
-                    RoundedRectangle(cornerRadius: Radius.medium)
-                        .fill(color)
-                        .frame(width: 40, height: 40)
-                }
-            }
+    static let white = Color(hex: 0xFFFFFF)
+    /// Behind a photo looked at full screen.
+    static let photoBackdrop = Color.black
+
+    // MARK: Surfaces
+
+    /// The page behind everything.
+    static let surfacePage = Color(.systemGroupedBackground)
+    /// Floating content: cards, sheets.
+    static let surfaceCard = Color(.secondarySystemGroupedBackground)
+    /// Recessed areas on white.
+    static let surfaceSunken = Color(.tertiarySystemGroupedBackground)
+    /// Shapes on the page: empty covers, skeletons, the cards at the back of a stack.
+    static let fill = Color(.systemGray5)
+    /// The same, a step darker: dashed outlines, cords, unchosen marks.
+    static let fillStrong = Color(.systemGray4)
+
+    // MARK: Text
+
+    static let textPrimary = Color(.label)
+    /// The system grey as "Increase Contrast" draws it, for everyone: `secondaryLabel` is under 4:1
+    /// on white, this is over 4.5:1 on every surface.
+    static let textSecondary = Color(
+        uiColor: .systemGray.resolvedColor(with: UITraitCollection(accessibilityContrast: .high))
+    )
+    /// Marks beside text, never words.
+    static let textTertiary = Color(.systemGray)
+    static let textOnAccent = white
+    static let textDanger = Color(hex: 0xA9302A)
+    static let textOpen = Color(hex: 0x0E693F)
+
+    // MARK: Interactive
+
+    static let accent = cobalt500
+
+    // MARK: Status
+
+    static let openTint = Color(hex: 0xDFF7E5)
+    static let star = Color(hex: 0xF5B301)
+
+    // MARK: Art only — stickers and objects, never controls
+
+    static let acid = Color(hex: 0xC6FF3D)
+    static let magenta = Color(hex: 0xFF2D9B)
+    static let yellow = Color(hex: 0xFFE01B)
+
+    // MARK: Category pins
+
+    static func pin(_ category: PlaceCategory) -> Color {
+        switch category {
+        case .coffee: Color(hex: 0xA8541B)
+        case .food: Color(hex: 0xE4572E)
+        case .bar: Color(hex: 0x7A2FF2)
+        case .rooftop: Color(hex: 0x0EA5E9)
+        case .sweets: Color(hex: 0xFF2D9B)
+        case .bakery: Color(hex: 0xC98A00)
+        case .wine: Color(hex: 0x8E2A4A)
+        case .park: Color(hex: 0x2E9E5B)
+        case .view: Color(hex: 0x4B7BA8)
+        case .market: Color(hex: 0x6E7B2E)
+        case .other: cobalt500
         }
-        .padding(Spacing.xxLarge)
-        .background(AppColor.background)
+    }
+}
+
+// MARK: - Gradient
+
+enum AppGradient {
+
+    /// The glossy cobalt of primary buttons and brand mode.
+    static let cobalt = diagonal([
+        .init(color: Color(hex: 0x2E7BFF), location: 0),
+        .init(color: AppColor.cobalt500, location: 0.46),
+        .init(color: Color(hex: 0x2A20E6), location: 1),
+    ])
+
+    static let cobaltPressed = diagonal([
+        .init(color: Color(hex: 0x1E63E6), location: 0),
+        .init(color: AppColor.cobalt600, location: 0.46),
+        .init(color: Color(hex: 0x1F17C4), location: 1),
+    ])
+
+    /// Faces of the open and closed hanging signs.
+    static let openSign = LinearGradient(
+        colors: [Color(hex: 0xE8FFE9), Color(hex: 0xBEF3C8), Color(hex: 0x9FE7B0)],
+        startPoint: .top, endPoint: .bottom
+    )
+    static let closedSign = LinearGradient(
+        colors: [Color(.systemGray6), Color(.systemGray5), Color(.systemGray4)],
+        startPoint: .top, endPoint: .bottom
+    )
+
+    /// Stands in for a missing photo, and shows while one loads.
+    static func category(_ category: PlaceCategory) -> LinearGradient {
+        let color = AppColor.pin(category)
+        return diagonal([
+            .init(color: color.mix(with: AppColor.white, by: 0.85), location: 0),
+            .init(color: color, location: 0.62),
+            .init(color: color.mix(with: AppColor.white, by: 0.2), location: 1),
+        ])
+    }
+
+    /// Behind white words: the category's colour, deep enough at the bottom to read them on.
+    static func banner(_ category: PlaceCategory) -> LinearGradient {
+        let color = AppColor.pin(category)
+        return diagonal([
+            .init(color: color.mix(with: AppColor.white, by: 0.12), location: 0),
+            .init(color: color, location: 0.4),
+            .init(color: color.mix(with: .black, by: 0.28), location: 1),
+        ])
+    }
+
+    /// CSS `152deg`: top left to bottom right, a little steeper than the diagonal.
+    private static func diagonal(_ stops: [Gradient.Stop]) -> LinearGradient {
+        LinearGradient(
+            stops: stops,
+            startPoint: UnitPoint(x: 0.24, y: 0),
+            endPoint: UnitPoint(x: 0.76, y: 1)
+        )
+    }
+}
+
+// MARK: - Type
+
+/// Discovery's type scale in San Francisco, the system's font. Sizes are the design's at the default text size and grow with Dynamic Type.
+struct TextStyle: Sendable, Hashable {
+    let size: CGFloat
+    /// `nil` is the font's own, the only one that keeps a single line's letters in the middle of a control.
+    let lineHeight: CGFloat?
+    let weight: Font.Weight
+    /// In em, as the tokens give it.
+    var tracking: CGFloat = 0
+    var isUppercase = false
+    let scalesWith: Font.TextStyle
+
+    static let display1 = TextStyle(size: 40, lineHeight: 40, weight: .black, tracking: -0.032, scalesWith: .largeTitle)
+    static let display2 = TextStyle(size: 34, lineHeight: 38, weight: .heavy, tracking: -0.032, scalesWith: .largeTitle)
+    static let title1 = TextStyle(size: 30, lineHeight: 35, weight: .semibold, tracking: -0.022, scalesWith: .title)
+    static let title2 = TextStyle(size: 24, lineHeight: 29, weight: .bold, tracking: -0.022, scalesWith: .title2)
+    static let title3 = TextStyle(size: 22, lineHeight: 26, weight: .heavy, tracking: -0.022, scalesWith: .title3)
+    static let headline = TextStyle(size: 20, lineHeight: 25, weight: .bold, tracking: -0.012, scalesWith: .headline)
+    static let bodyLarge = TextStyle(size: 19, lineHeight: 26, weight: .regular, scalesWith: .body)
+    static let body = TextStyle(size: 17, lineHeight: 23, weight: .regular, scalesWith: .body)
+    static let label = TextStyle(size: 17, lineHeight: nil, weight: .semibold, tracking: -0.012, scalesWith: .body)
+    static let callout = TextStyle(size: 16, lineHeight: 20, weight: .semibold, tracking: -0.012, scalesWith: .callout)
+    static let caption = TextStyle(size: 15, lineHeight: 20, weight: .regular, scalesWith: .subheadline)
+    static let micro = TextStyle(size: 13, lineHeight: 15, weight: .bold, tracking: 0.08, isUppercase: true, scalesWith: .footnote)
+    static let nano = TextStyle(size: 11, lineHeight: 12, weight: .heavy, tracking: 0.04, scalesWith: .caption2)
+
+    /// Ratings, distances, counts beside text.
+    static let numeralCaption = TextStyle(size: 15, lineHeight: 20, weight: .semibold, scalesWith: .subheadline)
+
+    func weight(_ weight: Font.Weight) -> TextStyle {
+        TextStyle(
+            size: size, lineHeight: lineHeight, weight: weight,
+            tracking: tracking, isUppercase: isUppercase, scalesWith: scalesWith
+        )
+    }
+}
+
+private struct TextStyleModifier: ViewModifier {
+    let style: TextStyle
+    @ScaledMetric private var size: CGFloat
+
+    init(style: TextStyle) {
+        self.style = style
+        _size = ScaledMetric(wrappedValue: style.size, relativeTo: style.scalesWith)
+    }
+
+    func body(content: Content) -> some View {
+        content
+            .font(.system(size: size, weight: style.weight))
+            .tracking(size * style.tracking)
+            .lineHeight(style.lineHeight.map { .multiple(factor: $0 / style.size) })
+            .textCase(style.isUppercase ? .uppercase : nil)
+    }
+}
+
+extension View {
+    /// Font, tracking, line height and case of a Discovery text style.
+    func textStyle(_ style: TextStyle) -> some View {
+        modifier(TextStyleModifier(style: style))
+    }
+}
+
+// MARK: - Spacing
+
+enum Spacing {
+    static let hairline: CGFloat = 2
+    static let xxs: CGFloat = 4
+    static let xs: CGFloat = 6
+    static let sm: CGFloat = 8
+    static let md: CGFloat = 10
+    static let lg: CGFloat = 12
+    static let xl: CGFloat = 16
+    static let xxl: CGFloat = 20
+    static let section: CGFloat = 24
+    static let sectionLarge: CGFloat = 32
+    static let huge: CGFloat = 40
+    static let giant: CGFloat = 48
+
+    /// Screen edge to content.
+    static let gutter: CGFloat = 16
+    static let rowGap: CGFloat = 12
+    /// Smallest touch target.
+    static let hitMin: CGFloat = 44
+}
+
+// MARK: - Radius
+
+enum Radius {
+    static let xs: CGFloat = 8
+    static let sm: CGFloat = 12
+    static let button: CGFloat = 16
+    static let field: CGFloat = 18
+    static let cta: CGFloat = 20
+    static let card: CGFloat = 24
+    static let cardLarge: CGFloat = 28
+    static let sheet: CGFloat = 32
+}
+
+extension Shape where Self == RoundedRectangle {
+    static func rounded(_ radius: CGFloat) -> RoundedRectangle {
+        RoundedRectangle(cornerRadius: radius, style: .continuous)
+    }
+}
+
+// MARK: - Elevation
+
+/// Soft neutral shadows; depth never comes from hairlines.
+enum Elevation: Sendable {
+    case card, cardLarge, float, thumb, pin, cobalt
+
+    fileprivate struct Layer {
+        let color: Color
+        let y: CGFloat
+        let blur: CGFloat
+        /// SwiftUI's radius is about half of CSS's blur.
+        var radius: CGFloat { blur / 2 }
+    }
+
+    private static func shade(_ opacity: Double) -> Color { .black.opacity(opacity) }
+
+    fileprivate var layers: (Layer, Layer) {
+        switch self {
+        case .card: (Layer(color: Self.shade(0.06), y: 8, blur: 30), Layer(color: Self.shade(0.04), y: 2, blur: 6))
+        case .cardLarge: (Layer(color: Self.shade(0.08), y: 16, blur: 44), Layer(color: Self.shade(0.05), y: 3, blur: 10))
+        case .float: (Layer(color: Self.shade(0.12), y: 6, blur: 20), Layer(color: Self.shade(0.06), y: 1, blur: 3))
+        case .thumb: (Layer(color: Self.shade(0.12), y: 3, blur: 8), Layer(color: Self.shade(0.08), y: 1, blur: 2))
+        case .pin: (Layer(color: Self.shade(0.22), y: 4, blur: 12), Layer(color: .clear, y: 0, blur: 0))
+        case .cobalt: (Layer(color: AppColor.cobalt500.opacity(0.28), y: 6, blur: 18), Layer(color: .clear, y: 0, blur: 0))
+        }
+    }
+}
+
+extension View {
+    /// Discovery's shadow. Put it on an opaque shape (a card's background), not on a tree of text:
+    /// a shadow under a shape is drawn once and never re-rendered while scrolling.
+    func elevation(_ elevation: Elevation, isOn: Bool = true) -> some View {
+        let (far, near) = elevation.layers
+        return shadow(color: isOn ? far.color : .clear, radius: far.radius, y: far.y)
+            .shadow(color: isOn ? near.color : .clear, radius: near.radius, y: near.y)
+    }
+}
+
+extension ShapeStyle {
+    /// Discovery's gloss: light along the top edge, a soft shade along the bottom.
+    func glossy() -> some ShapeStyle {
+        shadow(.inner(color: AppColor.white.opacity(0.5), radius: 0.5, y: 1))
+            .shadow(.inner(color: .black.opacity(0.12), radius: 3, y: -2))
+    }
+}
+
+// MARK: - Motion
+
+enum Motion {
+    /// Press feedback.
+    static let press = Animation.spring(duration: 0.22, bounce: 0.2)
+    /// The default: quick, with a slight overshoot.
+    static let pop = Animation.spring(duration: popDuration, bounce: popBounce)
+    /// Larger moves: sheets of content, morphs.
+    static let soft = Animation.spring(duration: 0.42, bounce: 0.14)
+    /// What spring motion becomes when Reduce Motion is on.
+    static let fade = Animation.easeOut(duration: fadeDuration)
+
+    // The same in numbers, for UIKit's animations.
+    static let popDuration = 0.36
+    static let popBounce = 0.28
+    static let fadeDuration = 0.22
+
+    static let pressScale: CGFloat = 0.965
+    static let pressScaleTight: CGFloat = 0.94
+    static let enterScale: CGFloat = 0.92
+
+    static func respecting(reduceMotion: Bool, _ animation: Animation) -> Animation {
+        reduceMotion ? fade : animation
     }
 }

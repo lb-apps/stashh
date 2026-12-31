@@ -61,6 +61,19 @@ struct AuthAPITests {
         }
     }
 
+    @Test("A DM link nobody owns is refused, without a session")
+    func unknownSignInLinkFails() async throws {
+        let client = APIClient(baseURL: TestConfig.apiBaseURL, authManager: NullAuthProvider())
+        let code = String(repeating: "A", count: 32)
+        let link = try #require(SignInLink(in: "https://stashh.me/app/a/\(code)"))
+
+        await #expect {
+            _ = try await SignInRepository(client: client).redeem(link)
+        } throws: { error in
+            if case APIError.signInLinkInvalid = error { true } else { false }
+        }
+    }
+
     @Test("Request with malformed Bearer token returns an API error")
     func malformedTokenRequestFails() async throws {
         // A syntactically valid but cryptographically invalid JWT.

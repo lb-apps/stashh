@@ -1,3 +1,45 @@
+# iOS app on Discovery (`ios/`)
+
+Plan approved by the owner 2026-12-30: the web `/app` product as a native iOS 26 app (tabs: Places, Map,
+Search), plus a share extension, widgets, Mixpanel and Premium. Branch `feat/ios-app`; one PR per stage.
+
+- [x] 1. Discovery tokens in `DesignSystem.swift`, native components; models up to today's API; `LibraryStore`
+      (whole library in memory and on disk, optimistic edits with rollback); every screen, TR + EN.
+- [x] 2. DM-link sign-in: `POST /api/v1/auth/sign-in-links/redeem`, `apple-app-site-association`, welcome screen.
+- [x] 3. Share extension: an Instagram or TikTok link to a running analysis, shown on home.
+- [x] 4. Widgets: Recently saved, Near you; fed by the store's snapshot in the App Group.
+- [x] 5. Mixpanel: the web's event names and props, one module.
+- [x] 6. Premium: RevenueCat on the App Store; only the backend writes the plan.
+- [x] 7. Owner's round (2026-12-30): glass filter chips, SF Symbols for every 2D icon, San Francisco throughout, a
+      place's photos open in a full-screen gallery (swipe, pinch, double-tap, drag down to close).
+- [x] 8. Owner's second round (2026-12-30): glass buttons and native containers everywhere; clear neighbourhood maps
+      that frame every place; no result count in search; the gallery follows any downward drag; a selected place is
+      flown to and circled in 3D on the map.
+- [x] 9. Owner's third round (2026-12-30): no counts; neighbourhood cards as agreed for the landing, on Apple Maps;
+      category chips evened out and category pages with a banner; search results that move; the map's filter sheet
+      redesigned; walking-time rings and local weather on the map; the first tab is Discover, and a place opens
+      halfway from every screen, as it does on the map.
+
+- [x] 10. Owner's fourth round (2026-12-30): places open as the system's plain sheet from the bottom; a white clock over
+      the category banner; the map's weather names the part of the map in view.
+
+- [x] 11. Owner's fifth round (2026-12-30): the map is `MKMapView`, so pins merge and part with Apple's own clustering
+      during the zoom; closing a place leaves the map over it. App Groups, Associated Domains and the share and widget
+      App IDs exist at Apple for production and staging; a Staging build signed for a device carries them.
+
+Stage 1 checked: 42 unit tests; `StashhAPITests` for auth, library, lists and places against the local backend
+(recognitions left out: they cost a real analysis); every screen in the simulator, TR and EN, iPhone 18 Pro and
+SE, large text, Reduce Motion, offline, signed out. Time Profiler shows no app code in the first sheet's 350 ms
+(SwiftUI's own setup, debug build). Hitches need a real device: Instruments does not record them in the simulator.
+
+Stage 6 checked: 71 unit tests; paywall, purchase, welcome, restore, no prices, large text and TR/EN in the
+simulator with a pretend shop. Not checked: RevenueCat itself, since no iOS key exists yet.
+
+Needs the owner (blocks going live, not the code): App Store Connect products and RevenueCat link, Mixpanel tokens and production `Config` values, final icon.
+Not in scope: App Store submission (needs in-app account deletion), iPad layout, dark theme, DM assistant.
+
+---
+
 # District page (/app)
 
 Plan written 2026-11-27; owner's go-ahead the same day ("semtlere tıklandığı zaman, semtin kendi sayfası

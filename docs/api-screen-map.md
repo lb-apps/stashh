@@ -3,7 +3,7 @@
 Which backend endpoints power each screen / user-flow, and the Swift `APIEndpoint` builder to call. A `—` builder means the route has no Swift builder yet (the web app uses it first).
 
 **Source of truth (always check the live spec, this doc can drift):**
-- Running Scalar UI: `/docs` · raw spec: `/openapi.json` (run backend: `cd backend && PORT=3001 npx tsx src/index.ts`)
+- Running Scalar UI: `/docs` · raw spec: `/openapi.json` (run backend: `cd backend && npm run dev`)
 - Per-domain definitions: `backend/src/modules/<domain>/openapi.ts` + `routes.ts`
 - Swift builders: [APIEndpoint.swift](../ios/Stashh/Core/Networking/APIEndpoint.swift) — call these via a `…Repository`, never `APIClient` directly.
 
@@ -23,30 +23,24 @@ With these the web app loads the library once (`GET /places?limit=100`, followin
 
 The Google fields are served as stored and refreshed behind the response when they are old: `GET /places`, `GET /places/nearby` and `GET /lists/:id/places` refresh the basics of the page they return (name, status, category, address, location; after 7 days); `GET /places/:id` also refreshes rating, hours, phone and website (after 90 days). Each kind stays inside a monthly limit of Google calls (`GOOGLE_MONTHLY_LIMIT_*`); the next read shows the fresh values, and no read waits for Google. Visiting and editing do not refresh.
 
-## Explore (map)
+## Discover, Map and Search (iOS tabs, web home)
 
 | Need | Swift builder | Route |
 |---|---|---|
-| Places near the user, by distance | `APIEndpoint.nearbyPlaces(latitude:longitude:radiusM:limit:cursor:category:)` | `GET /places/nearby` |
+| The whole library, page by page | `APIEndpoint.places(limit:cursor:…)` | `GET /places` |
+| The lists | `APIEndpoint.lists()` | `GET /lists` |
 
-Uses `LocationManager` for device coordinates. Already wired in [ExploreViewModel.swift](../ios/Stashh/Features/Explore/ExploreViewModel.swift) (debounced on map-region change). Markers render via `ExplorePlacePinView`.
+Both apps load the library once and derive every screen from it: recently saved, near you, categories, neighbourhoods, search, filters, the map and each list's places. On iOS that is [LibraryStore.swift](../ios/Stashh/Core/Library/LibraryStore.swift), which also keeps the last library on the device, so the app opens full and works offline. Edits show at once and are taken back if the backend refuses them.
 
-## Library (dashboard)
-
-| Need | Swift builder | Route |
-|---|---|---|
-| Aggregated summary (district + category counts, list summaries) | `APIEndpoint.library()` | `GET /library` |
-| Recent saved places | `APIEndpoint.places(limit:cursor:sort:district:category:)` | `GET /places` |
-
-`GET /library` aggregation runs in Postgres via RPCs (`get_library_district_counts()`, `get_library_category_counts()`). `LibraryView` is currently a stub.
+`GET /places/nearby` (`APIEndpoint.nearbyPlaces`) and `GET /library` (`APIEndpoint.library()`, whose counts run in Postgres) remain for callers that do not hold the library; no screen needs them.
 
 ## Place detail
 
 | Need | Swift builder | Route |
 |---|---|---|
 | Single saved place | `APIEndpoint.place(id:)` | `GET /places/:id` |
-| Place photo URLs (saved places only; `Cache-Control: private, max-age=86400`). `limit` photos from `offset`, plus `total`, how many the place shows: up to 8, the venue's own first. A photo's first showing is a billed Google call and is kept in Stashh's storage; after that it comes from storage. The web asks for 2, then the next 2 when the strip scrolls to them, up to 8 | `APIEndpoint.placePhotos(id:limit:maxWidth:)` | `GET /places/photos/:placeId` |
-| "Been there" on / off | — | `PUT` / `DELETE /places/:id/visit` |
+| Place photo URLs (saved places only; `Cache-Control: private, max-age=86400`). `limit` photos from `offset`, plus `total`, how many the place shows: up to 8, the venue's own first. A photo's first showing is a billed Google call and is kept in Stashh's storage; after that it comes from storage. The web and iOS ask for 2, then the next 2 when the strip (on iOS also the full-screen gallery) reaches them, up to 8; iOS asks at 1600 px, so the gallery zooms into the same file | `APIEndpoint.placePhotos(id:offset:limit:maxWidth:)` | `GET /places/photos/:placeId` |
+| "Been there" on / off | `APIEndpoint.setVisited(id:visited:)` | `PUT` / `DELETE /places/:id/visit` |
 
 ## Save / edit / remove a place
 
@@ -89,7 +83,9 @@ sources, since an @handle on TikTok is a TikTok handle.
 | 3. Fetch result by result id | `APIEndpoint.recognitionResult(resultId:)` | `GET /recognitions/result?id=` |
 | 4. Save the chosen places | `APIEndpoint.addPlaces(body:)` | `POST /places` with `source: "recognition"` |
 | 5. Mark the result handled (optional) | `APIEndpoint.commitRecognition(id:)` | `POST /recognitions/:id/commit` |
-| Latest recognitions ("From your reels", "Last pulled in") | — | `GET /recognitions?limit=` |
+| Share sheet (`StashhShare`): enqueue and save what is found (`save_places: true`) | `APIEndpoint.createRecognition(sourceURL:)` | `POST /recognitions` |
+| Analyses under way, on home (`AnalysisStore`; from the share sheet and from DMs) | `APIEndpoint.recognitions(limit:)` | `GET /recognitions?limit=` |
+| Latest recognitions ("From your reels", "Last pulled in") | `APIEndpoint.recognitions(limit:)` | `GET /recognitions?limit=` |
 
 **Committing saves nothing.** Places reach the library only through `POST /places` (step 4), which also records the recognition as each place's `source`. Recognitions sent over Instagram DM skip steps 3–5: the worker saves everything they find to the sender's library before the task completes (`options.auto_save`).
 
@@ -101,9 +97,9 @@ Task status lifecycle: `queued → processing → completed → committed` (also
 
 | Need | Caller | Route |
 |---|---|---|
-| Plan, free analyses left today, next free one, credits, tasks; each plan's allowance | web (profile, Premium sheet) | `GET /billing` |
+| Plan, free analyses left today, next free one, credits, tasks; each plan's allowance | web and iOS (profile, Premium sheet); `APIEndpoint.billing()` | `GET /billing` |
 | Premium without payment, while the owner allows it | web (Premium sheet) | `POST /billing/mock-purchase` |
-| The plan right after a Paddle purchase (re-read from RevenueCat) | web (Premium sheet) | `POST /billing/sync` |
+| The plan right after a purchase (re-read from RevenueCat) | web and iOS (Premium sheet; iOS also after a restore and after the manage sheet); `APIEndpoint.syncBilling()` | `POST /billing/sync` |
 | A subscription bought, renewed, cancelled or expired | RevenueCat (its webhook `Authorization`) | `POST /webhooks/revenuecat` (outside `/api`) |
 | Credits left after a credit-paid analysis | DM service (service token) | `GET /internal/v1/users/:userId/billing` |
 | Numbers, settings, a person's plan and credits | ops dashboard (service token) | `/internal/v1/ops/billing/*` |
@@ -112,11 +108,13 @@ Rules live in the database (`supabase/migrations/…_billing.sql`): `billing_set
 
 A bought Premium has one writer: `BillingService.syncFromRevenueCat`, which reads the person's subscriptions from RevenueCat API v2 and writes the plan they give now. The web calls it through `/billing/sync` when a purchase resolves; RevenueCat's webhook calls it for every change after that. Prices come from RevenueCat's `default` offering through `@revenuecat/purchases-js`, only where `NEXT_PUBLIC_REVENUECAT_API_KEY` is set; elsewhere the Premium sheet stays the fake door (or the owner's mock purchase).
 
+**On iOS** the same offering is sold through the App Store (`RevenueCatShop`, behind the `PremiumShop` protocol; the customer id is the Supabase user id, set only after sign-in). Without `RevenueCatAPIKey` in `ios/Config/<Env>.plist` nothing is for sale: the profile shows the plan and no way in. A purchase the backend does not show within a few seconds is left to the webhook. To try purchases without App Store Connect, put a RevenueCat **Test Store** key (`test_…`) in `Staging.plist`; never in `Production.plist`, where the SDK refuses it.
+
 ## Profile
 
 | Need | Swift builder | Route |
 |---|---|---|
-| Name, Instagram username, joined date, saved count | — | `GET /me` |
+| Name, Instagram username, joined date, saved count | `APIEndpoint.me()` | `GET /me` |
 
 ## Web sign-in (DM link)
 
@@ -126,7 +124,10 @@ Everyone who writes to @stashh.me on Instagram is a Supabase user already (`chan
 |---|---|---|
 | Mint a link for a user | DM service (service token) | `POST /internal/v1/users/:userId/sign-in-links` |
 | Redeem the code, get a magic-link `token_hash` | web app's server (service token) | `POST /internal/v1/sign-in-links/redeem` |
-| Turn the token into a session | browser | `supabase.auth.verifyOtp({ token_hash, type: "magiclink" })` |
+| The same for the iOS app: no service token, no reward | iOS app (nobody signed in yet) | `POST /api/v1/auth/sign-in-links/redeem` |
+| Turn the token into a session | browser; iOS app | `supabase.auth.verifyOtp({ token_hash, type: "magiclink" })`; `AuthManager.signIn(tokenHash:)` |
+
+In the iOS app the link opens the app directly when it is tapped outside Instagram (a universal link: `/.well-known/apple-app-site-association`, `/app/a/*` only). Instagram's own browser never hands a link to an app, so the welcome screen also takes it pasted.
 
 The DM reply to every recognition carries a "Haritanda aç" button with a fresh link; writing "harita" or "link" gets one on demand.
 

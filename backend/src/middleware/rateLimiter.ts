@@ -1,4 +1,5 @@
-import rateLimit from "express-rate-limit";
+import type { Request } from "express";
+import { ipKeyGenerator, rateLimit } from "express-rate-limit";
 import { sendError } from "../http/response.js";
 
 export const apiRateLimiter = rateLimit({
@@ -35,6 +36,32 @@ export const internalRateLimiter = rateLimit({
 export const partnerRateLimiter = rateLimit({
   windowMs: 60 * 1000,
   max: 120,
+  standardHeaders: "draft-7",
+  legacyHeaders: false,
+  handler: (req, res) => {
+    sendError(res, req, 429, "RATE_LIMIT", "Too many requests, please slow down");
+  },
+});
+
+/**
+ * Who is calling, when there is no user to key by. In production every request arrives through the
+ * Cloudflare tunnel, so the socket's address is the connector's; Cloudflare writes the person's own
+ * into `CF-Connecting-IP`, replacing whatever the caller sent. An IPv6 network counts as one caller.
+ */
+export function callerKey(req: Pick<Request, "headers" | "ip">): string {
+  const forwarded = req.headers["cf-connecting-ip"];
+  const ip = (typeof forwarded === "string" && forwarded.trim()) || req.ip;
+  return ip ? ipKeyGenerator(ip) : "unknown";
+}
+
+/**
+ * Ceiling for signing in with a link, per address. A person needs one or two; a phone network's
+ * shared address may carry a few people at once.
+ */
+export const signInRateLimiter = rateLimit({
+  windowMs: 60 * 1000,
+  max: 20,
+  keyGenerator: callerKey,
   standardHeaders: "draft-7",
   legacyHeaders: false,
   handler: (req, res) => {

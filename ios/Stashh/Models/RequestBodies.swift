@@ -2,14 +2,14 @@
 //  RequestBodies.swift
 //  Stashh
 //
-//  All Encodable request body structs used by APIEndpoint.
-//  Each matches the backend's expected JSON shape (snake_case via encoder strategy).
+//  Request bodies used by APIEndpoint; the encoder turns names into snake_case.
+//
 
 import Foundation
 
 // MARK: - Places
 
-/// POST /places — add places from Google Places or a recognition result
+/// POST /places
 enum AddPlacesRequest: Encodable, Sendable {
     case google(placeIds: [String])
     case recognition(recognitionResultId: String, placeIds: [String])
@@ -32,14 +32,21 @@ enum AddPlacesRequest: Encodable, Sendable {
     }
 }
 
-/// PATCH /places/:id — update notes on a saved place
+/// PATCH /places/:id. `nil` clears the note, so it is sent as `null` rather than left out.
 struct UpdatePlaceRequest: Encodable, Sendable {
     let notes: String?
+
+    private enum CodingKeys: String, CodingKey { case notes }
+
+    func encode(to encoder: any Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(notes, forKey: .notes)
+    }
 }
 
 // MARK: - Lists
 
-/// POST /lists — create a new list
+/// POST /lists
 struct CreateListRequest: Encodable, Sendable {
     let title: String
     var description: String?
@@ -47,21 +54,30 @@ struct CreateListRequest: Encodable, Sendable {
     var placeIds: [String]?
 }
 
-/// PATCH /lists/:id — update list metadata
-struct PatchListRequest: Encodable, Sendable {
-    var title: String?
-    var description: String?
-    var emoji: String?
+/// PATCH /lists/:id. The whole form is sent: `nil` clears the description.
+struct UpdateListRequest: Encodable, Sendable {
+    let title: String
+    let description: String?
+
+    private enum CodingKeys: String, CodingKey { case title, description }
+
+    func encode(to encoder: any Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(title, forKey: .title)
+        try container.encode(description, forKey: .description)
+    }
 }
 
-/// POST /lists/:id/places — add a place to a list
+/// POST /lists/:id/places
 struct AddListPlaceRequest: Encodable, Sendable {
     let placeId: String
 }
 
 // MARK: - Recognitions
 
-/// POST /recognitions — enqueue a new recognition task
+/// POST /recognitions
 struct CreateRecognitionRequest: Encodable, Sendable {
     let sourceUrl: String
+    /// Saves what is found without another call: the person may not open the app again today.
+    let savePlaces: Bool
 }

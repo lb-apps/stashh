@@ -14,7 +14,9 @@ import { createBillingService } from "./modules/billing/factory.js";
 import { createRevenueCatWebhook } from "./modules/billing/webhook.js";
 import { rootLogger } from "./lib/logger.js";
 import { requireAuth } from "./middleware/auth.js";
-import { apiRateLimiter, internalRateLimiter, partnerRateLimiter } from "./middleware/rateLimiter.js";
+import { apiRateLimiter, internalRateLimiter, partnerRateLimiter, signInRateLimiter } from "./middleware/rateLimiter.js";
+import { createSignInLinkService } from "./modules/sign-in-links/factory.js";
+import { createSignInLinksRouter } from "./modules/sign-in-links/routes.js";
 import { createServiceAuth } from "./middleware/serviceAuth.js";
 import { internalRouter } from "./modules/internal/routes.js";
 import { partnerRouter } from "./modules/partner/routes.js";
@@ -104,6 +106,10 @@ app.use("/api/v1/me", requireAuth, apiRateLimiter, meRouter);
 // ── Plan, allowance and credits (protected + rate limited) ──────────────────
 
 app.use("/api/v1/billing", requireAuth, apiRateLimiter, billingRouter);
+
+// ── Sign-in with a DM link, for the iOS app (no user yet: the link's code is the credential) ──
+
+app.use("/api/v1/auth/sign-in-links", signInRateLimiter, createSignInLinksRouter(createSignInLinkService));
 
 // ── Purchases: RevenueCat's webhook (its own Authorization value, never a user JWT) ──
 

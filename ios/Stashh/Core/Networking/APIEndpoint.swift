@@ -10,6 +10,7 @@ import Foundation
 enum HTTPMethod: String, Sendable {
     case get = "GET"
     case post = "POST"
+    case put = "PUT"
     case patch = "PATCH"
     case delete = "DELETE"
 }
@@ -23,17 +24,21 @@ struct APIEndpoint: Sendable {
     let method: HTTPMethod
     let queryItems: [URLQueryItem]
     let body: (any Encodable & Sendable)?
+    /// Sent with the person's token. Only signing in goes without one.
+    let needsSession: Bool
 
     init(
         path: String,
         method: HTTPMethod = .get,
         queryItems: [URLQueryItem] = [],
-        body: (any Encodable & Sendable)? = nil
+        body: (any Encodable & Sendable)? = nil,
+        needsSession: Bool = true
     ) {
         self.path = path
         self.method = method
         self.queryItems = queryItems
         self.body = body
+        self.needsSession = needsSession
     }
 }
 
@@ -76,9 +81,15 @@ extension APIEndpoint {
         Self(path: "/places/\(id)", method: .delete)
     }
 
-    /// GET /places/photos/:placeId — get Google photo URLs for a place
-    static func placePhotos(id: String, limit: Int = 10, maxWidth: Int = 800) -> Self {
+    /// PUT / DELETE /places/:id/visit — mark a place as been to, or not
+    static func setVisited(id: String, visited: Bool) -> Self {
+        Self(path: "/places/\(id)/visit", method: visited ? .put : .delete)
+    }
+
+    /// GET /places/photos/:placeId — a page of a place's photo URLs
+    static func placePhotos(id: String, offset: Int, limit: Int, maxWidth: Int) -> Self {
         let items: [URLQueryItem] = [
+            URLQueryItem(name: "offset", value: "\(offset)"),
             URLQueryItem(name: "limit", value: "\(limit)"),
             URLQueryItem(name: "max_width_px", value: "\(maxWidth)"),
         ]
@@ -125,7 +136,7 @@ extension APIEndpoint {
     }
 
     /// PATCH /lists/:id — update a list
-    static func updateList(id: String, body: PatchListRequest) -> Self {
+    static func updateList(id: String, body: UpdateListRequest) -> Self {
         Self(path: "/lists/\(id)", method: .patch, body: body)
     }
 
@@ -166,7 +177,12 @@ extension APIEndpoint {
 extension APIEndpoint {
     /// POST /recognitions — enqueue a new recognition task
     static func createRecognition(sourceURL: String) -> Self {
-        Self(path: "/recognitions", method: .post, body: CreateRecognitionRequest(sourceUrl: sourceURL))
+        Self(path: "/recognitions", method: .post, body: CreateRecognitionRequest(sourceUrl: sourceURL, savePlaces: true))
+    }
+
+    /// GET /recognitions — the person's latest analyses, newest first
+    static func recognitions(limit: Int) -> Self {
+        Self(path: "/recognitions", method: .get, queryItems: [URLQueryItem(name: "limit", value: "\(limit)")])
     }
 
     /// GET /recognitions/:id — get recognition task status
@@ -182,5 +198,36 @@ extension APIEndpoint {
     /// POST /recognitions/{id}/commit — commit recognition to library
     static func commitRecognition(id: String) -> Self {
         Self(path: "/recognitions/\(id)/commit", method: .post)
+    }
+}
+
+// MARK: - Sign-in Endpoints
+
+extension APIEndpoint {
+    /// POST /auth/sign-in-links/redeem — a DM link's code for a magic-link token
+    static func redeemSignInLink(code: String) -> Self {
+        Self(
+            path: "/auth/sign-in-links/redeem", method: .post,
+            body: RedeemSignInLinkRequest(code: code), needsSession: false
+        )
+    }
+}
+
+// MARK: - Account Endpoints
+
+extension APIEndpoint {
+    /// GET /me — who the signed-in person is
+    static func me() -> Self {
+        Self(path: "/me", method: .get)
+    }
+
+    /// GET /billing — plan, today's allowance, credits and the tasks that earn them
+    static func billing() -> Self {
+        Self(path: "/billing", method: .get)
+    }
+
+    /// POST /billing/sync — the plan RevenueCat gives now, right after a purchase
+    static func syncBilling() -> Self {
+        Self(path: "/billing/sync", method: .post)
     }
 }

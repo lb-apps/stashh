@@ -13,6 +13,8 @@ enum APIError: Error, Sendable {
     // Auth
     case unauthorized
     case forbidden
+    /// The DM link signs nobody in: unknown, or its owner was erased.
+    case signInLinkInvalid
 
     // Resource errors
     case placeNotFound
@@ -29,10 +31,12 @@ enum APIError: Error, Sendable {
     case recognitionNotReady
 
     // Validation
-    case validationError(message: String, details: [String: String]?)
+    case validationError(message: String)
 
-    // Rate limiting
+    // Limits
     case rateLimited
+    /// Today's free analyses are used up and there are no credits left.
+    case recognitionQuota(nextFreeAt: Date?)
 
     // Generic server error
     case serverError(statusCode: Int, message: String, code: String)
@@ -45,56 +49,35 @@ enum APIError: Error, Sendable {
 // MARK: - LocalizedError
 
 extension APIError: LocalizedError {
-    var errorDescription: String? {
+    /// The device could not reach the backend, so saved places are all there is to show.
+    var isOffline: Bool {
+        if case .networkError = self { true } else { false }
+    }
+
+    /// What the person reads. Backend messages are for developers and never shown.
+    var userMessage: LocalizedStringResource {
         switch self {
-        case .unauthorized:
-            return "Authentication required. Please sign in."
-        case .forbidden:
-            return "You don't have permission to perform this action."
-        case .placeNotFound:
-            return "Place not found."
-        case .listNotFound:
-            return "List not found."
-        case .listPlaceNotFound:
-            return "Place not found in list."
-        case .recognitionNotFound:
-            return "Recognition task not found."
-        case .recognitionResultNotFound:
-            return "Recognition result not found."
-        case .placeAlreadySaved:
-            return "This place is already in your library."
-        case .placeAlreadyInList:
-            return "This place is already in the list."
-        case .listLimitReached:
-            return "You've reached the maximum number of lists."
-        case .recognitionAlreadyCommitted:
-            return "This recognition has already been committed."
-        case .recognitionNotReady:
-            return "Recognition result is not ready yet."
-        case .validationError(let message, _):
-            return message
-        case .rateLimited:
-            return "Too many requests. Please try again later."
-        case .serverError(_, let message, _):
-            return message
-        case .networkError(let underlying):
-            return underlying.localizedDescription
-        case .decodingError:
-            return "Failed to parse server response."
+        case .networkError: .errorNetwork
+        case .placeNotFound, .listNotFound, .listPlaceNotFound: .errorNotFound
+        default: .errorGeneric
         }
     }
+
+    var errorDescription: String? { String(localized: userMessage) }
 }
 
 // MARK: - Factory
 
 extension APIError {
     /// Maps a backend error code string + HTTP status to a typed APIError.
-    static func from(code: String, message: String, statusCode: Int, details: [String: String]?) -> APIError {
+    static func from(code: String, message: String, statusCode: Int, details: [String: Any]? = nil) -> APIError {
         switch code {
         case "UNAUTHORIZED":
             return .unauthorized
         case "FORBIDDEN":
             return .forbidden
+        case "SIGN_IN_LINK_INVALID":
+            return .signInLinkInvalid
         case "PLACE_NOT_FOUND":
             return .placeNotFound
         case "LIST_NOT_FOUND":
@@ -116,9 +99,11 @@ extension APIError {
         case "RECOGNITION_NOT_READY":
             return .recognitionNotReady
         case "VALIDATION_ERROR":
-            return .validationError(message: message, details: details)
-        case "RATE_LIMIT_EXCEEDED":
+            return .validationError(message: message)
+        case "RATE_LIMIT":
             return .rateLimited
+        case "RECOGNITION_QUOTA":
+            return .recognitionQuota(nextFreeAt: (details?["next_free_at"] as? String).flatMap(BackendDate.parse))
         default:
             return .serverError(statusCode: statusCode, message: message, code: code)
         }

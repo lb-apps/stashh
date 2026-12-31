@@ -11,7 +11,7 @@ protocol ListsRepositoryProtocol: Sendable {
     func list() async throws(APIError) -> [PlaceList]
     func get(id: String) async throws(APIError) -> PlaceList
     func create(body: CreateListRequest) async throws(APIError) -> PlaceList
-    func update(id: String, body: PatchListRequest) async throws(APIError) -> PlaceList
+    func update(id: String, body: UpdateListRequest) async throws(APIError) -> PlaceList
     func delete(id: String) async throws(APIError)
     func places(listId: String, limit: Int, cursor: String?) async throws(APIError) -> PaginatedResponse<[ListPlaceItem]>
     func addPlace(listId: String, placeId: String) async throws(APIError) -> AddListPlaceResult
@@ -39,13 +39,12 @@ struct ListsRepository: ListsRepositoryProtocol, Sendable {
         try await client.request(.createList(body: body), as: PlaceList.self)
     }
 
-    func update(id: String, body: PatchListRequest) async throws(APIError) -> PlaceList {
+    func update(id: String, body: UpdateListRequest) async throws(APIError) -> PlaceList {
         try await client.request(.updateList(id: id, body: body), as: PlaceList.self)
     }
 
     func delete(id: String) async throws(APIError) {
-        // DELETE /lists/{id} returns 200 { ok, data: { id, deleted: true } } — not 204.
-        _ = try await client.request(.deleteList(id: id), as: DeleteListResult.self)
+        try await client.requestVoid(.deleteList(id: id))
     }
 
     func places(
@@ -67,8 +66,7 @@ struct ListsRepository: ListsRepositoryProtocol, Sendable {
     }
 
     func removePlace(listId: String, listPlaceId: String) async throws(APIError) {
-        // DELETE returns 200 with { list_place_id, deleted: true }
-        _ = try await client.request(.removeListPlace(listId: listId, listPlaceId: listPlaceId), as: RemoveListPlaceResult.self)
+        try await client.requestVoid(.removeListPlace(listId: listId, listPlaceId: listPlaceId))
     }
 }
 
