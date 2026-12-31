@@ -448,6 +448,19 @@ describe("other intents", () => {
     ]);
   });
 
+  it("sends the link into the iOS app for \"uygulama\"", async () => {
+    const mid = await deliver({ text: "uygulama" });
+    await tick();
+    expect(store.row(mid)).toMatchObject({ status: "replied", intent: "link" });
+    expect(messenger.sent.map((s) => s.message)).toEqual([
+      {
+        kind: "button",
+        text: "Dokun, Stashh giriş yapmış olarak açılsın. Bu link sadece sana özel.",
+        buttons: [{ type: "web_url", title: "Uygulamada aç", url: `https://stashh.me/app/a/${"c".repeat(31)}0?in=app` }],
+      },
+    ]);
+  });
+
   it("retries the link when the backend cannot mint one", async () => {
     stashh.mintSteps.push(new StashhApiError(503, null, "unavailable"));
     const mid = await deliver({ text: "link" });

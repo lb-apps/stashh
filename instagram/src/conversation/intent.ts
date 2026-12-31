@@ -8,8 +8,8 @@ export type Intent =
   | { kind: "recognize"; source: RecognitionSource; via: "share" | "link" }
   /** Erase everything Stashh holds about the sender ("sil", or the confirming tap). */
   | { kind: "erase" }
-  /** A fresh link to the sender's map on the web ("harita"). */
-  | { kind: "link" }
+  /** A fresh link to the sender's map: on the web ("harita"), or in the iOS app ("uygulama"). */
+  | { kind: "link"; target: "web" | "app" }
   /** A relay `/env` command, answered with what the relay did. */
   | { kind: "env"; outcome: CommandOutcome }
   /** A share that carries nothing we can read (no media link, no id). */
@@ -21,6 +21,7 @@ export type Intent =
 
 const ERASE_COMMANDS = new Set(["sil", "delete"]);
 const LINK_COMMANDS = new Set(["harita", "link"]);
+const APP_COMMANDS = new Set(["uygulama", "app"]);
 
 /** The one quick-reply payload with a fixed meaning: the person confirmed erasing their data. */
 export const ERASE_CONFIRM_PAYLOAD = "ERASE_CONFIRM";
@@ -53,7 +54,8 @@ export function interpret(message: {
   // Both casings: Turkish lowercases "SİL" to "sil" but "LINK" to "lınk".
   const commands = [text.toLocaleLowerCase("tr"), text.toLowerCase()];
   if (commands.some((c) => ERASE_COMMANDS.has(c))) return { kind: "erase" };
-  if (commands.some((c) => LINK_COMMANDS.has(c))) return { kind: "link" };
+  if (commands.some((c) => LINK_COMMANDS.has(c))) return { kind: "link", target: "web" };
+  if (commands.some((c) => APP_COMMANDS.has(c))) return { kind: "link", target: "app" };
 
   const link = text.match(LINK_PATTERN)?.[0];
   if (link) return { kind: "recognize", source: { kind: "url", url: link }, via: "link" };

@@ -83,6 +83,9 @@ export const copy = {
   mapLink: "Kaydettiğin mekânlar haritanda. Bu link sadece sana özel, yedi gün içinde bir kez açılır.",
   /** The personal sign-in link to the web map. */
   openMyMap: "Haritanda aç",
+  /** The reply to "uygulama", for someone with the iOS app. */
+  appLink: "Dokun, Stashh giriş yapmış olarak açılsın. Bu link sadece sana özel.",
+  openInApp: "Uygulamada aç",
   /** Quick replies under a finished recognition (`RECOGNITION_SUGGESTED_REPLIES`); the assistant takes the tap. */
   addToList: "Listeye koy",
   openMyMapQuick: "Haritamı aç",

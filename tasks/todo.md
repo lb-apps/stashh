@@ -26,6 +26,14 @@ Search), plus a share extension, widgets, Mixpanel and Premium. Branch `feat/ios
 - [x] 11. Owner's fifth round (2026-12-30): the map is `MKMapView`, so pins merge and part with Apple's own clustering
       during the zoom; closing a place leaves the map over it. App Groups, Associated Domains and the share and widget
       App IDs exist at Apple for production and staging; a Staging build signed for a device carries them.
+- [x] 12. Every button checked for glass (2026-12-31): the one missing it was the profile's location button, now `.glass`.
+      The welcome screen also takes the link as instagram.com copies it (`l.instagram.com/?u=…`).
+- [ ] 13. The owner's iPhone, for three days in Athens: the Production build (dev-signed) is installed and talks to
+      `api.stashh.me` (release PR 128). Left to confirm on it: signing in from the DM, the map, sharing a Reel.
+- [x] 14. A DM link opens the app, signed in (2026-12-31, PR 130): the web page hands over through the app's URL
+      scheme with a one-time token, where the app is known to be (`?in=app` from writing "uygulama", or a cookie).
+      Checked in the simulator's Safari on the PR's preview: signed in, the next plain link offers the app by itself,
+      "Web'de devam et" goes back to the web and forgets it. Left: the release, then the owner's phone from Instagram.
 
 Stage 1 checked: 42 unit tests; `StashhAPITests` for auth, library, lists and places against the local backend
 (recognitions left out: they cost a real analysis); every screen in the simulator, TR and EN, iPhone 18 Pro and

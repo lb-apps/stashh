@@ -160,13 +160,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Send a Reel to @stashh.me on Instagram. Every reply carries a link that opens your map."
+            "value": "Send “app” to @stashh.me on Instagram, then tap the button in the reply."
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Instagram’da @stashh.me’ye bir Reel gönder. Her cevapta haritanı açan bir link var."
+            "value": "Instagram’da @stashh.me’ye “uygulama” yaz, gelen düğmeye dokun."
           }
         }
       }
@@ -177,13 +177,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Send “map” to @stashh.me on Instagram and we’ll send you a new one."
+            "value": "Send “app” to @stashh.me on Instagram and we’ll send you a new one."
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Instagram’da @stashh.me’ye “harita” yaz, yenisini gönderelim."
+            "value": "Instagram’da @stashh.me’ye “uygulama” yaz, yenisini gönderelim."
           }
         }
       }

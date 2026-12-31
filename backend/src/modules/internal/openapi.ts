@@ -12,7 +12,7 @@ import { recognitionEnqueuedSchema, recognitionStatusSchema } from "../recogniti
 import { OPS_RANGES, opsQuerySchema } from "../ops/types.js";
 import { GOOGLE_SKUS } from "../../services/google/usage.js";
 import { createInternalRecognitionRequestSchema } from "../recognitions/types.js";
-import { redeemSignInLinkBodySchema } from "../sign-in-links/types.js";
+import { redeemSignInLinkForClientBodySchema } from "../sign-in-links/types.js";
 
 registry.registerComponent("securitySchemes", "ServiceToken", {
   type: "http",
@@ -257,8 +257,10 @@ registry.registerPath({
   summary: "Redeem web sign-in link",
   description: `Returns a fresh Supabase magic-link token for the owner of a link's \`code\`. The web app's server calls this; the browser then calls \`supabase.auth.verifyOtp({ token_hash, type: "magiclink" })\` and has a session. No PKCE, popup or mail involved, so it works inside Instagram's in-app browser.
 
-A code can be redeemed any number of times; an unknown code, or one whose owner was erased, is \`410 SIGN_IN_LINK_INVALID\`. The token itself expires with Supabase's OTP lifetime (one hour by default), so exchange it right away.`,
-  request: { body: { content: { "application/json": { schema: redeemSignInLinkBodySchema.openapi("RedeemSignInLinkBody") } } } },
+A code can be redeemed any number of times; an unknown code, or one whose owner was erased, is \`410 SIGN_IN_LINK_INVALID\`. The token itself expires with Supabase's OTP lifetime (one hour by default), so exchange it right away.
+
+\`client\` is where the session will live. With \`ios\` (the page hands the token to the app) no first-visit credits are granted.`,
+  request: { body: { content: { "application/json": { schema: redeemSignInLinkForClientBodySchema.openapi("RedeemSignInLinkBody") } } } },
   responses: {
     200: {
       description: "Token for verifyOtp",
