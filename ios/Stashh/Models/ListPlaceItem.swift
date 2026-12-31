@@ -16,11 +16,3 @@ struct ListPlaceItem: Codable, Identifiable, Sendable, Hashable {
 
     var id: String { listPlaceId }
 }
-
-/// POST /lists/{listId}/places
-struct AddListPlaceResult: Codable, Sendable {
-    let listPlaceId: String
-    let listId: String
-    let placeId: String
-    let createdAt: Date
-}

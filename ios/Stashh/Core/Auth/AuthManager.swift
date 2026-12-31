@@ -8,18 +8,6 @@ import Foundation
 import Supabase
 import os
 
-// MARK: - AuthTokenProviding
-
-/// Minimal protocol for providing a Bearer JWT access token.
-/// Conforming to this protocol allows both the production AuthManager and
-/// test helpers to be passed to APIClient without coupling to Supabase.
-protocol AuthTokenProviding: Sendable {
-    /// Returns the current JWT access token, refreshing automatically if needed.
-    func accessToken() async throws -> String
-}
-
-// MARK: - AuthManager
-
 /// Wraps Supabase Auth and exposes only what the app needs: whether someone is signed in, their
 /// token for the API, signing in and out. The session sits in the Keychain group the extensions share:
 /// each process reads it from there on every request, so whoever refreshes it does so for all.

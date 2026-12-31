@@ -6,59 +6,6 @@
 import Observation
 import SwiftUI
 
-// MARK: - Destinations
-
-enum AppTab: Hashable {
-    case discover, map, search
-}
-
-/// Pages that push onto a tab's stack: drill-downs into the library.
-enum Route: Hashable {
-    case library
-    case recent
-    case areas
-    case list(String)
-    case category(PlaceCategory)
-    case area(String)
-}
-
-/// Tasks and things, presented over whatever is on screen.
-enum SheetRoute: Identifiable, Hashable {
-    case place(String)
-    case newList
-    case editList(String)
-    case profile
-    case premium(AnalyticsEvent.PaywallSource)
-
-    /// One for all places: tapping another pin changes the place in the sheet that is up.
-    var id: String {
-        switch self {
-        case .place: "place"
-        case .newList: "newList"
-        case .editList(let id): "editList.\(id)"
-        case .profile: "profile"
-        case .premium: "premium"
-        }
-    }
-}
-
-/// What another screen asks the map to show.
-struct MapRequest: Equatable {
-    enum Frame: Equatable {
-        /// Around the person.
-        case nearby
-        /// All of these.
-        case points([Coordinate])
-    }
-
-    let frame: Frame
-    var filters = PlaceFilters()
-    /// Places to go through one by one, as cards along the bottom of the map.
-    var cards: [String] = []
-}
-
-// MARK: - Router
-
 /// Where the person is: the tab, each tab's stack, and the sheet over them.
 @MainActor
 @Observable
