@@ -52,7 +52,8 @@ final class AuthManager {
                 auth: SupabaseClientOptions.AuthOptions(
                     storage: KeychainLocalStorage(accessGroup: AppGroup.keychain),
                     emitLocalSessionAsInitialSession: true
-                )
+                ),
+                global: SupabaseClientOptions.GlobalOptions(session: .uncached)
             )
         )
     }

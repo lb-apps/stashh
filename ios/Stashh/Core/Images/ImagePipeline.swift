@@ -15,20 +15,20 @@ actor ImagePipeline {
 
     static let shared = ImagePipeline()
 
-    /// Decoded images; the system empties it under memory pressure. `NSCache` is thread-safe, so a
-    /// photo already decoded is on screen in the first frame.
-    private nonisolated(unsafe) static let memory: NSCache<NSString, UIImage> = {
-        let cache = NSCache<NSString, UIImage>()
-        cache.totalCostLimit = 96 * 1024 * 1024
-        return cache
-    }()
-
+    private static let memory = ImageMemory(megabytes: 96)
     private static let diskLimit = 200 * 1024 * 1024
 
-    private let session: URLSession
-    private var inFlight: [String: Task<UIImage, any Error>] = [:]
+    /// One photo on its way, and how many views wait for it.
+    private struct Load {
+        let task: Task<UIImage, any Error>
+        var waiting = 0
+    }
 
-    init() {
+    private let session: URLSession
+    private var loads: [String: Load] = [:]
+
+    /// `protocols` stand in for the network in tests.
+    init(protocols: [URLProtocol.Type] = []) {
         // URLCache honours the bucket's and Instagram's own cache headers.
         let configuration = URLSessionConfiguration.default
         configuration.urlCache = URLCache(
@@ -38,28 +38,57 @@ actor ImagePipeline {
         )
         configuration.requestCachePolicy = .returnCacheDataElseLoad
         configuration.timeoutIntervalForRequest = 20
+        if !protocols.isEmpty { configuration.protocolClasses = protocols }
         session = URLSession(configuration: configuration)
     }
 
     // MARK: API
 
-    nonisolated static func cached(_ url: URL, maxPixels: Int) -> UIImage? {
-        memory.object(forKey: key(url, maxPixels) as NSString)
-    }
+    nonisolated static func cached(_ url: URL, maxPixels: Int) -> UIImage? { memory[key(url, maxPixels)] }
 
+    /// Views that ask for the same photo share one download. It is given up when the last of them is
+    /// gone, so after a fast scroll the photos on screen do not queue behind those that passed.
     func image(for url: URL, maxPixels: Int) async throws -> UIImage {
         let key = Self.key(url, maxPixels)
-        if let image = Self.memory.object(forKey: key as NSString) { return image }
-        if let task = inFlight[key] { return try await task.value }
+        if let image = Self.memory[key] { return image }
 
-        // Not tied to the view that asked: a cell scrolled away still fills the cache for its return.
-        let task = Task { [session] in try await Self.load(url, maxPixels: maxPixels, session: session) }
-        inFlight[key] = task
-        defer { inFlight[key] = nil }
-        let image = try await task.value
-        let cost = Int(image.size.width * image.scale * image.size.height * image.scale) * 4
-        Self.memory.setObject(image, forKey: key as NSString, cost: cost)
-        return image
+        let task = loads[key]?.task ?? Task { [session] in try await Self.load(url, maxPixels: maxPixels, session: session) }
+        loads[key, default: Load(task: task)].waiting += 1
+        do {
+            let image = try await withTaskCancellationHandler {
+                try await task.value
+            } onCancel: {
+                Task { await self.leave(key, task) }
+            }
+            if loads[key]?.task == task { loads[key] = nil }
+            Self.memory.store(image, for: key)
+            return image
+        } catch {
+            if loads[key]?.task == task { loads[key] = nil }
+            throw error
+        }
+    }
+
+    /// For the next person on this device: nothing of this one's stays, in memory or on disk.
+    func clear() {
+        loads.values.forEach { $0.task.cancel() }
+        loads = [:]
+        Self.memory.clear()
+        session.configuration.urlCache?.removeAllCachedResponses()
+    }
+
+    /// How many views wait for a photo.
+    func waiting(for url: URL, maxPixels: Int) -> Int { loads[Self.key(url, maxPixels)]?.waiting ?? 0 }
+
+    private func leave(_ key: String, _ task: Task<UIImage, any Error>) {
+        guard var load = loads[key], load.task == task else { return }
+        load.waiting -= 1
+        if load.waiting > 0 {
+            loads[key] = load
+        } else {
+            loads[key] = nil
+            task.cancel()
+        }
     }
 
     // MARK: Private
@@ -72,6 +101,8 @@ actor ImagePipeline {
         if let http = response as? HTTPURLResponse, !(200..<300).contains(http.statusCode) {
             throw URLError(.badServerResponse)
         }
+        // Nobody waits for it any more: not worth decoding.
+        try Task.checkCancellation()
         return try decode(data, maxPixels: maxPixels)
     }
 

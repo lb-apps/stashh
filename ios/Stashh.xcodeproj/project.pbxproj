@@ -99,6 +99,7 @@
 				Core/Networking/APIEndpoint.swift,
 				Core/Networking/APIError.swift,
 				Core/Networking/APIResponse.swift,
+				Core/Networking/PrivateSession.swift,
 				Core/Sharing/AppGroup.swift,
 				Core/Sharing/SharedAnalyses.swift,
 				Core/Sharing/SourceLink.swift,
@@ -131,6 +132,7 @@
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
 				Assets.xcassets,
+				Core/Images/ImageMemory.swift,
 				Core/Images/ImagePipeline.swift,
 				Core/Library/LibrarySnapshot.swift,
 				Core/Library/PlaceQueries.swift,
