@@ -47,7 +47,7 @@ struct HomeView: View {
 // MARK: - Sections
 
 private struct HomeSections: View {
-    /// Newest saves on home; "See all" opens the rest.
+    /// Newest saves on home; the section's title opens the rest.
     private static let savedLimit = 6
     private static let areaLimit = 5
 
@@ -63,9 +63,6 @@ private struct HomeSections: View {
 
                 PageSection(title: .homeSavedSpots, onMore: { router.push(.recent) }) {
                     PlaceGrid(places: Array(index.newest.prefix(Self.savedLimit)), entry: .home)
-                    if index.newest.count > Self.savedLimit {
-                        WideButton(title: .homeSeeAll) { router.push(.recent) }
-                    }
                 }
 
                 NearYouSection()
