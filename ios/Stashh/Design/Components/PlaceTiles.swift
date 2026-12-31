@@ -77,7 +77,7 @@ struct PlaceCard: View {
             }
             .overlay(alignment: .topLeading) {
                 CategorySticker(category: place.categoryGroup, width: 36)
-                    .offset(x: Spacing.lg, y: photoHeight - 19)
+                    .offset(forward: Spacing.lg, y: photoHeight - 19)
             }
             .frame(width: Self.width)
             .background(AppColor.surfaceCard)

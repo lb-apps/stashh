@@ -11,6 +11,7 @@ import SwiftUI
 
 struct RatingLabel: View {
     let meta: PlaceMeta
+    var showsReviews = true
 
     var body: some View {
         if let rating = meta.rating {
@@ -19,7 +20,7 @@ struct RatingLabel: View {
                     .imageScale(.small)
                     .foregroundStyle(AppColor.star)
                 Text(rating).foregroundStyle(AppColor.textPrimary)
-                if let reviews = meta.reviews {
+                if showsReviews, let reviews = meta.reviews {
                     Text(verbatim: "(\(reviews))").foregroundStyle(AppColor.textSecondary)
                 }
             }
@@ -77,20 +78,29 @@ struct PlaceCaption: View {
                 .textStyle(.callout)
                 .foregroundStyle(AppColor.textPrimary)
             Text(meta.subtitle)
+                .runsWithTheScreen()
                 .textStyle(.caption)
                 .foregroundStyle(AppColor.textSecondary)
-            HStack(spacing: Spacing.xs) {
-                RatingLabel(meta: meta)
-                if let distance = meta.distance {
-                    if meta.rating != nil { MetaDot() }
-                    Text(distance)
-                        .textStyle(.numeralCaption.weight(.medium))
-                        .foregroundStyle(AppColor.textSecondary)
-                }
+            // Half a number says nothing: the reviews go first where the line is too short.
+            ViewThatFits(in: .horizontal) {
+                facts(showsReviews: true)
+                facts(showsReviews: false)
             }
             .padding(.top, Spacing.hairline)
         }
         .lineLimit(1)
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private func facts(showsReviews: Bool) -> some View {
+        HStack(spacing: Spacing.xs) {
+            RatingLabel(meta: meta, showsReviews: showsReviews)
+            if let distance = meta.distance {
+                if meta.rating != nil { MetaDot() }
+                Text(distance)
+                    .textStyle(.numeralCaption.weight(.medium))
+                    .foregroundStyle(AppColor.textSecondary)
+            }
+        }
     }
 }

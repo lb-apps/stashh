@@ -77,7 +77,7 @@ private struct NewestPlace: View {
         VStack(spacing: 0) {
             WidgetPhoto(place: place)
                 .overlay(alignment: .bottomLeading) {
-                    WidgetSticker(place: place, width: 32).offset(x: Spacing.lg, y: Spacing.sm)
+                    WidgetSticker(place: place, width: 32).offset(forward: Spacing.lg, y: Spacing.sm)
                 }
                 .zIndex(1)
             WidgetCaption(place: place)

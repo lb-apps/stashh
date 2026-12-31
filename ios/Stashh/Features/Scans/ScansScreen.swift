@@ -58,10 +58,11 @@ private struct ScanRow: View {
             PostCover(url: scan.sourceThumbnailUrl)
             VStack(alignment: .leading, spacing: Spacing.xxs) {
                 Text(title)
+                    .runsWithTheScreen()
                     .textStyle(scan.placeCount > 0 ? .label : .body)
                     .foregroundStyle(scan.placeCount > 0 ? AppColor.textPrimary : AppColor.textSecondary)
                     .lineLimit(scan.placeCount > 0 ? 2 : nil)
-                Text(byline).textStyle(.caption).foregroundStyle(AppColor.textSecondary).lineLimit(1)
+                Text(byline).runsWithTheScreen().textStyle(.caption).foregroundStyle(AppColor.textSecondary).lineLimit(1)
             }
         }
         .accessibilityElement(children: .combine)
@@ -104,7 +105,7 @@ struct PostCover: View {
 }
 
 extension RecognitionSummary {
-    var author: String? { authorUsername.map { "@\($0)" } }
+    var author: String? { authorUsername?.asHandle }
 }
 
 // MARK: - ScanScreen
@@ -127,7 +128,7 @@ struct ScanScreen: View {
                 PlaceGrid(places: found.saved, entry: .scan, onOpen: open).padding(.horizontal, Spacing.gutter)
                 if !found.missing.isEmpty {
                     PageSection(title: .scansNotSaved) {
-                        Text(found.missing, format: .list(type: .and)).textStyle(.body).foregroundStyle(AppColor.textSecondary)
+                        Text(found.missing, format: .list(type: .and)).runsWithTheScreen().textStyle(.body).foregroundStyle(AppColor.textSecondary)
                     }
                 }
             }

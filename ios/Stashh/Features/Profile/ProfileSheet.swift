@@ -33,7 +33,7 @@ struct ProfileSheet: View {
                         HStack {
                             Text(.profileFollow)
                             Spacer()
-                            Image(systemName: "arrow.up.right").accessibilityHidden(true)
+                            Image(systemName: "arrow.up.forward").accessibilityHidden(true)
                         }
                     }
                     Button(role: .destructive) { isSigningOut = true } label: {
@@ -155,6 +155,7 @@ private struct Identity: View {
                     Text(verbatim: "@\(handle)").textStyle(.body).foregroundStyle(AppColor.textSecondary)
                 }
                 Text(whereAndSince(city: library.index.newest.counted(by: \.city).first?.key))
+                    .runsWithTheScreen()
                     .textStyle(.caption)
                     .foregroundStyle(AppColor.textSecondary)
             }
@@ -386,7 +387,7 @@ private struct SettingsSection: View {
     /// The language the app is in, named in itself.
     private var language: String {
         let code = Bundle.main.preferredLocalizations.first ?? "en"
-        return Locale(identifier: code).localizedString(forLanguageCode: code)?.capitalized(with: locale) ?? code
+        return Locale(identifier: code).localizedString(forIdentifier: code)?.capitalized(with: locale) ?? code
     }
 
     var body: some View {

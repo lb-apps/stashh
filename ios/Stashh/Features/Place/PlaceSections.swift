@@ -206,7 +206,7 @@ struct SourceCard: View {
     private var url: URL? { source.url.flatMap(URL.init(string:)) }
 
     private var title: String {
-        [source.authorUsername.map { "@\($0)" }, source.type.map { String(localized: $0.label) }]
+        [source.authorUsername?.asHandle, source.type.map { String(localized: $0.label) }]
             .compactMap(\.self).joined(separator: " · ")
     }
 
@@ -217,11 +217,11 @@ struct SourceCard: View {
                     PostCover(url: source.thumbnailUrl)
                     VStack(alignment: .leading, spacing: Spacing.xxs) {
                         Text(.placeSavedFrom).textStyle(.micro).foregroundStyle(AppColor.textSecondary)
-                        Text(title).textStyle(.label).foregroundStyle(AppColor.textPrimary).lineLimit(2)
+                        Text(title).runsWithTheScreen().textStyle(.label).foregroundStyle(AppColor.textPrimary).lineLimit(2)
                     }
                     Spacer(minLength: 0)
                     if url != nil {
-                        Image(systemName: "arrow.up.right")
+                        Image(systemName: "arrow.up.forward")
                             .font(.body.weight(.semibold))
                             .foregroundStyle(AppColor.textSecondary)
                             .accessibilityHidden(true)
