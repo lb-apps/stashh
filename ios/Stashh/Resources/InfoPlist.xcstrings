@@ -4,16 +4,46 @@
     "NSLocationWhenInUseUsageDescription": {
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "يستخدم Stashh موقعك ليعرض بُعد أماكنك عنك وأيها قريب منك."
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Stashh uses your location to show how far your places are and which ones are near you."
           }
         },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stashh usa tu ubicación para mostrar a qué distancia están tus lugares y cuáles tienes cerca."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stashh utilise ta position pour montrer à quelle distance sont tes lieux et lesquels sont près de toi."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stashh आपकी लोकेशन से दिखाता है कि आपकी जगहें कितनी दूर हैं और कौन-सी आपके आसपास हैं।"
+          }
+        },
         "tr": {
           "stringUnit": {
             "state": "translated",
             "value": "Stashh konumunu, mekanlarının ne kadar uzakta olduğunu ve hangilerinin yakınında olduğunu göstermek için kullanır."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stashh 使用你的位置来显示各个地点离你有多远，以及哪些就在你附近。"
           }
         }
       }

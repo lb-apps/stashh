@@ -5,8 +5,6 @@
 
 import Foundation
 
-// MARK: - APIClient
-
 /// Generic async/await HTTP client for the Stashh backend.
 ///
 /// Responsibilities:
@@ -15,6 +13,9 @@ import Foundation
 /// - Decodes the standard { ok, data, meta, error } envelope
 /// - Maps all failures to typed APIError
 /// - Configures JSONDecoder with snake_case key strategy once
+///
+/// Requests are `@concurrent`: a library of hundreds of places is decoded off the main actor,
+/// whoever asks for it.
 final class APIClient: Sendable {
 
     // MARK: Dependencies
@@ -25,7 +26,7 @@ final class APIClient: Sendable {
 
     // MARK: Init
 
-    init(baseURL: URL, authManager: any AuthTokenProviding, session: URLSession = .shared) {
+    init(baseURL: URL, authManager: any AuthTokenProviding, session: URLSession = .uncached) {
         self.baseURL = baseURL
         self.session = session
         self.authManager = authManager
@@ -50,6 +51,7 @@ final class APIClient: Sendable {
     // MARK: - Request (non-paginated)
 
     /// Performs a request and decodes the `data` field of the response envelope.
+    @concurrent
     func request<T: Decodable>(
         _ endpoint: APIEndpoint,
         as type: T.Type = T.self
@@ -62,6 +64,7 @@ final class APIClient: Sendable {
     // MARK: - Request (paginated)
 
     /// Performs a request and returns both data and pagination metadata.
+    @concurrent
     func requestPaginated<T: Decodable>(
         _ endpoint: APIEndpoint,
         as type: T.Type = T.self
@@ -76,6 +79,7 @@ final class APIClient: Sendable {
     // MARK: - Request (no body response)
 
     /// Performs a request that returns no meaningful data (e.g., DELETE).
+    @concurrent
     func requestVoid(_ endpoint: APIEndpoint) async throws(APIError) {
         let urlRequest = try await buildRequest(for: endpoint)
         let responseData = try await perform(urlRequest)
@@ -113,8 +117,10 @@ final class APIClient: Sendable {
             }
         }
 
-        // Encode body if present
-        if let body = endpoint.body {
+        if let jpeg = endpoint.jpeg {
+            request.setValue("image/jpeg", forHTTPHeaderField: "Content-Type")
+            request.httpBody = jpeg
+        } else if let body = endpoint.body {
             do {
                 let encoder = JSONEncoder()
                 encoder.keyEncodingStrategy = .convertToSnakeCase
@@ -173,29 +179,6 @@ private extension APIResponse {
     }
 }
 
-// MARK: - BackendDate
-
-/// Postgres and JavaScript timestamps: ISO 8601 with or without a fraction of any length.
-enum BackendDate {
-    static func parse(_ string: String) -> Date? {
-        (try? Date(string, strategy: .iso8601.year().month().day().time(includingFractionalSeconds: true).timeZone(separator: .colon)))
-            ?? (try? Date(string, strategy: .iso8601))
-    }
-}
-
 // MARK: - Type Erasure Helpers
 
 private struct EmptyDecodable: Decodable {}
-
-/// Type-erased Encodable wrapper for encoding `any Encodable` values.
-private struct AnyEncodable: Encodable {
-    private let _encode: (Encoder) throws -> Void
-
-    init(_ value: any Encodable) {
-        _encode = value.encode
-    }
-
-    func encode(to encoder: Encoder) throws {
-        try _encode(encoder)
-    }
-}

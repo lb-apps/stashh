@@ -5,18 +5,6 @@
 
 import Foundation
 
-// MARK: - HTTPMethod
-
-enum HTTPMethod: String, Sendable {
-    case get = "GET"
-    case post = "POST"
-    case put = "PUT"
-    case patch = "PATCH"
-    case delete = "DELETE"
-}
-
-// MARK: - APIEndpoint
-
 /// Type-safe builder for all backend API endpoints.
 /// All routes live under /api/v1/ as defined in the Express backend.
 struct APIEndpoint: Sendable {
@@ -24,6 +12,8 @@ struct APIEndpoint: Sendable {
     let method: HTTPMethod
     let queryItems: [URLQueryItem]
     let body: (any Encodable & Sendable)?
+    /// A file sent as the body itself, in place of JSON.
+    let jpeg: Data?
     /// Sent with the person's token. Only signing in goes without one.
     let needsSession: Bool
 
@@ -32,12 +22,14 @@ struct APIEndpoint: Sendable {
         method: HTTPMethod = .get,
         queryItems: [URLQueryItem] = [],
         body: (any Encodable & Sendable)? = nil,
+        jpeg: Data? = nil,
         needsSession: Bool = true
     ) {
         self.path = path
         self.method = method
         self.queryItems = queryItems
         self.body = body
+        self.jpeg = jpeg
         self.needsSession = needsSession
     }
 }
@@ -219,6 +211,16 @@ extension APIEndpoint {
     /// GET /me — who the signed-in person is
     static func me() -> Self {
         Self(path: "/me", method: .get)
+    }
+
+    /// PUT /me/photo — the account's photo, in place of the one before
+    static func setPhoto(jpeg: Data) -> Self {
+        Self(path: "/me/photo", method: .put, jpeg: jpeg)
+    }
+
+    /// DELETE /me/photo — no photo any more
+    static func removePhoto() -> Self {
+        Self(path: "/me/photo", method: .delete)
     }
 
     /// GET /billing — plan, today's allowance, credits and the tasks that earn them

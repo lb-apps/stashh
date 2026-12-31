@@ -189,8 +189,15 @@ struct TextStyle: Sendable, Hashable {
     static let micro = TextStyle(size: 13, lineHeight: 15, weight: .bold, tracking: 0.08, isUppercase: true, scalesWith: .footnote)
     static let nano = TextStyle(size: 11, lineHeight: 12, weight: .heavy, tracking: 0.04, scalesWith: .caption2)
 
+    /// A place's name on the map, the size maps write names in.
+    static let mapName = TextStyle(size: 13, lineHeight: 15, weight: .semibold, scalesWith: .footnote)
+
     /// Ratings, distances, counts beside text.
     static let numeralCaption = TextStyle(size: 15, lineHeight: 20, weight: .semibold, scalesWith: .subheadline)
+
+    /// The app is in Arabic or Hindi. Their letters join, so tracking would tear them apart, and reach
+    /// further up and down than Latin ones, so lines keep the font's own height.
+    static let joinsLetters = ["ar", "hi"].contains(Bundle.main.preferredLocalizations.first)
 
     func weight(_ weight: Font.Weight) -> TextStyle {
         TextStyle(
@@ -212,8 +219,8 @@ private struct TextStyleModifier: ViewModifier {
     func body(content: Content) -> some View {
         content
             .font(.system(size: size, weight: style.weight))
-            .tracking(size * style.tracking)
-            .lineHeight(style.lineHeight.map { .multiple(factor: $0 / style.size) })
+            .tracking(TextStyle.joinsLetters ? 0 : size * style.tracking)
+            .lineHeight(TextStyle.joinsLetters ? nil : style.lineHeight.map { .multiple(factor: $0 / style.size) })
             .textCase(style.isUppercase ? .uppercase : nil)
     }
 }
@@ -222,6 +229,40 @@ extension View {
     /// Font, tracking, line height and case of a Discovery text style.
     func textStyle(_ style: TextStyle) -> some View {
         modifier(TextStyleModifier(style: style))
+    }
+}
+
+// MARK: - Direction
+
+extension View {
+    /// For a line put together from parts in more than one script, "Beyoğlu · طعام". It runs the way
+    /// the screen does; by itself a line follows its first letter, and its parts change places.
+    func runsWithTheScreen() -> some View {
+        writingDirection(strategy: .layoutBased)
+    }
+}
+
+extension String {
+    /// "@name" for such a line: isolated, so the @ stays in front in a right-to-left one.
+    var asHandle: String { "\u{2066}@\(self)\u{2069}" }
+}
+
+// MARK: - Offset
+
+private struct ForwardOffset: ViewModifier {
+    let forward: CGFloat
+    let y: CGFloat
+    @Environment(\.layoutDirection) private var layoutDirection
+
+    func body(content: Content) -> some View {
+        content.offset(x: layoutDirection == .rightToLeft ? -forward : forward, y: y)
+    }
+}
+
+extension View {
+    /// `offset(x:y:)` that follows the reading direction: SwiftUI mirrors alignments, not offsets.
+    func offset(forward: CGFloat, y: CGFloat = 0) -> some View {
+        modifier(ForwardOffset(forward: forward, y: y))
     }
 }
 

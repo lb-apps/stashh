@@ -14,6 +14,11 @@ export function channelUserId(provider: ChannelProvider, externalId: string): st
   return uuidv5(`${provider}:${externalId}`, CHANNEL_USER_NAMESPACE);
 }
 
+/** The files kept for a user outside the database, which the auth.users cascades do not reach. */
+export interface UserFiles {
+  clear(userId: string): Promise<void>;
+}
+
 /**
  * Maps people who reach Stashh through a messaging channel to Stashh users.
  *
@@ -29,6 +34,7 @@ export class ChannelIdentityService {
     private readonly identities: ChannelIdentityRepository,
     private readonly authAdmin: AuthUserAdmin,
     private readonly reservedEmailDomain: string,
+    private readonly files: UserFiles,
   ) {}
 
   /** Resolves (or creates) the user, then records `profile` when the channel sent one. */
@@ -68,11 +74,13 @@ export class ChannelIdentityService {
 
   /**
    * Erases a channel user and all of their data (identity, recognitions, saved places,
-   * lists) via the auth.users cascades. Returns the user id either way, so the channel can
+   * lists) via the auth.users cascades, their files first: an erase that fails there is retried
+   * with the user still in place. Returns the user id either way, so the channel can
    * also erase what it keeps under that id elsewhere; `erased` is false when nothing existed.
    */
   async erase(provider: ChannelProvider, externalId: string): Promise<{ userId: string; erased: boolean }> {
     const userId = (await this.identities.find(provider, externalId))?.userId ?? channelUserId(provider, externalId);
+    await this.files.clear(userId);
     return { userId, erased: (await this.authAdmin.deleteUser(userId)) === "deleted" };
   }
 }

@@ -56,36 +56,25 @@ struct AnalysisStoreTests {
     /// Answers each look with the next step of the script; the last one stays.
     private actor Repository: RecognitionsRepositoryProtocol {
         private var script: [[RecognitionSummary]]
-        private let errorCode: RecognitionErrorCode?
         private(set) var looks = 0
 
-        init(_ script: [[RecognitionSummary]], errorCode: RecognitionErrorCode? = nil) {
-            self.script = script
-            self.errorCode = errorCode
-        }
+        init(_ script: [[RecognitionSummary]]) { self.script = script }
 
         func recent(limit: Int) async throws(APIError) -> [RecognitionSummary] {
             looks += 1
             return script.count > 1 ? script.removeFirst() : script[0]
         }
 
-        func status(id: String) async throws(APIError) -> Recognition {
-            Recognition(
-                recognitionId: id, status: .failed, stage: nil, resultId: nil, places: nil,
-                errorCode: errorCode, createdAt: .now, finishedAt: .now
-            )
-        }
-
+        func status(id: String) async throws(APIError) -> Recognition { throw .forbidden }
         func enqueue(sourceURL: String) async throws(APIError) -> RecognitionEnqueued { throw .forbidden }
         func result(resultId: String) async throws(APIError) -> RecognitionResult { throw .forbidden }
         func commit(id: String) async throws(APIError) -> RecognitionCommitResult { throw .forbidden }
     }
 
-    private func analysis(_ id: String, _ status: RecognitionStatus, places: Int = 0) -> RecognitionSummary {
-        RecognitionSummary(
-            recognitionId: id, status: status, stage: nil, sourceThumbnailUrl: nil, authorUsername: nil,
-            resultId: nil, placeCount: places, createdAt: .distantPast, finishedAt: nil
-        )
+    private func analysis(
+        _ id: String, _ status: RecognitionStatus, places: Int = 0, errorCode: RecognitionErrorCode? = nil
+    ) -> RecognitionSummary {
+        .fixture(id: id, status: status, placeCount: places, errorCode: errorCode)
     }
 
     private func shared(_ ids: String...) throws -> SharedAnalyses {
@@ -119,7 +108,7 @@ struct AnalysisStoreTests {
 
     @Test("One shared while the app was closed is told, once, until it is dismissed")
     func tellsSharedFailure() async throws {
-        let repository = Repository([[analysis("a", .failed)]], errorCode: .isPrivate)
+        let repository = Repository([[analysis("a", .failed, errorCode: .isPrivate)]])
         let store = AnalysisStore(repository: repository, shared: try shared("a"), interval: .zero) {}
         await store.run()
         await store.run()

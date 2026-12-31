@@ -101,17 +101,20 @@ final class AnalysisStore {
             landings += 1
         }
         for summary in ended where summary.placeCount == 0 {
-            let failure = Failure(id: summary.id, reason: await reason(for: summary))
+            let failure = Failure(id: summary.id, reason: summary.emptyReason)
             if !failures.contains(where: { $0.id == failure.id }) { failures.append(failure) }
         }
         // One that is no longer among the latest is somebody else's or long over.
         watched = Set(underWay.map(\.id))
         if running != underWay { running = underWay }
     }
+}
 
-    private func reason(for summary: RecognitionSummary) async -> Failure.Reason {
-        guard summary.status != .completed, summary.status != .committed else { return .nothingFound }
-        return switch (try? await repository.status(id: summary.id))?.errorCode {
+extension RecognitionSummary {
+    /// Why an analysis that ended without a place has none.
+    var emptyReason: AnalysisStore.Failure.Reason {
+        guard status != .completed, status != .committed else { return .nothingFound }
+        return switch errorCode {
         case .isPrivate: .isPrivate
         case .temporarilyUnavailable: .temporarilyUnavailable
         case .unreadable, nil: .unreadable
