@@ -45,6 +45,23 @@ extension PlaceList {
     }
 }
 
+extension RecognitionSummary {
+    static func fixture(
+        id: String,
+        status: RecognitionStatus = .completed,
+        resultId: String? = nil,
+        placeCount: Int = 0,
+        places: [RecognitionPlace]? = nil,
+        errorCode: RecognitionErrorCode? = nil
+    ) -> RecognitionSummary {
+        RecognitionSummary(
+            recognitionId: id, status: status, stage: nil, sourceUrl: nil, sourceType: nil, sourceThumbnailUrl: nil,
+            authorUsername: nil, resultId: resultId, placeCount: placeCount, places: places, errorCode: errorCode,
+            createdAt: .distantPast, finishedAt: nil
+        )
+    }
+}
+
 extension OpeningPeriod {
     /// Days are Google's: 0 = Sunday. Times are "HH:mm".
     static func from(_ day: Int, _ open: String, to closeDay: Int, _ close: String) -> OpeningPeriod {

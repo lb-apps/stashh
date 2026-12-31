@@ -1,5 +1,6 @@
 import { recognitionErrorCode } from "./failure-reason.js";
 import type { RecognitionSummaryRow, RecognitionWithResult } from "./repository.js";
+import type { Json } from "../../types/database.js";
 import type { RecognitionTaskRow } from "./types.js";
 
 /** Wire shape of a recognition task. Shared by the public and internal APIs. */
@@ -34,8 +35,18 @@ export function presentAcceptedRecognition(task: RecognitionTaskRow) {
   };
 }
 
+/** The names of a result's places and what they are matched to, without the rest of the evidence. */
+function presentFoundPlaces(places: Json | undefined) {
+  if (!Array.isArray(places)) return [];
+  return places.flatMap((place) => {
+    if (place === null || typeof place !== "object" || Array.isArray(place) || typeof place.name !== "string") return [];
+    return [{ name: place.name, google_place_id: typeof place.google_place_id === "string" ? place.google_place_id : null }];
+  });
+}
+
 /** Wire shape of one recognition in `GET /recognitions`. */
 export function presentRecognitionSummary({ task, result }: RecognitionSummaryRow) {
+  const places = presentFoundPlaces(result?.places);
   return {
     recognition_id: task.id,
     status: task.status,
@@ -46,7 +57,9 @@ export function presentRecognitionSummary({ task, result }: RecognitionSummaryRo
     source_thumbnail_url: result?.source_thumbnail_url ?? null,
     author_username: result?.author_username ?? null,
     result_id: task.result_id,
-    place_count: result?.place_count ?? 0,
+    place_count: places.length,
+    places,
+    error_code: recognitionErrorCode(task),
     created_at: task.created_at,
     finished_at: task.finished_at,
   };

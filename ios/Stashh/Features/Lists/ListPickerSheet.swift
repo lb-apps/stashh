@@ -13,16 +13,17 @@ struct ListPickerSheet: View {
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
+        @Bindable var library = library
         NavigationStack {
             List {
                 Group {
                     NavigationLink {
                         ListFormView(mode: .create(placeId: placeId), onDone: { dismiss() })
                     } label: {
-                        Label { Text(.listNew) } icon: { Image(systemName: "plus").foregroundStyle(AppColor.accent) }
+                        Label(.listNew, systemImage: "plus")
                             .textStyle(.label)
                     }
-                    ForEach(library.lists) { list in row(list) }
+                    ForEach(library.lists) { list in ListPickerRow(list: list, placeId: placeId) }
                 }
                 .listRowBackground(AppColor.surfaceCard)
             }
@@ -33,32 +34,8 @@ struct ListPickerSheet: View {
                 CloseButton { dismiss() }
             }
         }
+        .alert(for: $library.failure)
         .presentationDetents([.medium, .large])
         .sensoryFeedback(.success, trigger: library.place(placeId)?.listIds.count ?? 0) { $1 > $0 }
-    }
-
-    private func row(_ list: PlaceList) -> some View {
-        let isIn = library.place(placeId)?.listIds.contains(list.id) ?? false
-        return Button {
-            Task { await library.add(placeId, toList: list.id) }
-        } label: {
-            HStack(spacing: Spacing.lg) {
-                CategoryOrb(
-                    category: list.coverCategory ?? library.index.places(inList: list.id).first?.categoryGroup ?? .other,
-                    size: 40
-                )
-                Text(list.title).textStyle(.label).foregroundStyle(AppColor.textPrimary)
-                Spacer(minLength: 0)
-                Image(systemName: isIn ? "checkmark.circle.fill" : "plus.circle")
-                    .font(.title2)
-                    .foregroundStyle(isIn ? AppColor.accent : AppColor.textTertiary)
-                    .contentTransition(.symbolEffect(.replace))
-                    .accessibilityHidden(true)
-            }
-        }
-        .disabled(isIn)
-        .animation(Motion.pop, value: isIn)
-        .accessibilityElement(children: .combine)
-        .accessibilityHint(isIn ? Text(.listInList) : Text(.listPickerTitle))
     }
 }

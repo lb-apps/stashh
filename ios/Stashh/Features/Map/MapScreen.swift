@@ -17,7 +17,13 @@ struct MapScreen: View {
 
     @State private var model = MapViewModel()
     @State private var hasFramed = false
-    @State private var isFiltering = false
+    @State private var mapHeight: CGFloat = 0
+    @State private var railTop: CGFloat?
+
+    /// Between a card reaching the middle and the map leaving for it: a fling is one move.
+    private static let turning = Duration.milliseconds(150)
+
+    private var nearby: [Place] { model.nearby.compactMap(library.place) }
 
     private var visible: [Place] { model.filters.apply(to: library.places, origin: location.coordinate) }
 
@@ -30,14 +36,21 @@ struct MapScreen: View {
     var body: some View {
         LibraryMap(
             places: visible,
-            selectedId: router.openPlaceId,
+            selectedId: router.openPlaceId ?? model.front,
             here: location.coordinate,
             move: model.move,
+            coveredBottom: railTop.map { max(0, mapHeight - $0) } ?? 0,
             open: { router.open($0, entry: .mapPin) },
             rested: { model.rested(at: $0, metersAcross: $1) }
         )
+        .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).maxY } action: { mapHeight = $0 }
         .ignoresSafeArea()
         .onChange(of: visited?.id) { visitOpenPlace() }
+        .task(id: model.front) {
+            guard let place = model.front.flatMap(library.place)?.location else { return }
+            try? await Task.sleep(for: Self.turning)
+            if !Task.isCancelled { model.lookAtFront(place, person: location.coordinate) }
+        }
         .task(id: model.lookedAt) {
             // Swipes in a row are one move.
             try? await Task.sleep(for: Self.settling)
@@ -57,8 +70,10 @@ struct MapScreen: View {
         }
         .animation(Motion.respecting(reduceMotion: reduceMotion, Motion.pop), value: weather.current)
         .animation(Motion.fade, value: weather.areaName)
-        .overlay(alignment: .bottomTrailing) { controls }
-        .sheet(isPresented: $isFiltering) { MapFilterSheet(filters: $model.filters) }
+        .overlay(alignment: .bottom) {
+            MapBottomBar(model: model, nearby: nearby, railTop: $railTop)
+        }
+        .animation(Motion.respecting(reduceMotion: reduceMotion, Motion.soft), value: nearby.isEmpty)
         .sensoryFeedback(.selection, trigger: router.openPlaceId) { _, id in id != nil }
     }
 
@@ -70,56 +85,13 @@ struct MapScreen: View {
         }
     }
 
-    // MARK: Controls
-
-    private var controls: some View {
-        GlassEffectContainer(spacing: Spacing.lg) {
-            VStack(spacing: Spacing.lg) {
-                Button { isFiltering = true } label: {
-                    Image(systemName: "line.3.horizontal.decrease")
-                        .symbolVariant(model.filters.isActive ? .circle.fill : .none)
-                        .contentTransition(.symbolEffect(.replace))
-                        .foregroundStyle(model.filters.isActive ? AppColor.accent : AppColor.textPrimary)
-                        .frame(width: Spacing.xxl, height: Spacing.section)
-                }
-                .accessibilityLabel(Text(model.filters.isActive ? .filterActive : .filterTitle))
-
-                Button(action: showPerson) {
-                    Image(systemName: location.status == .denied ? "location.slash" : "location.fill")
-                        .symbolEffect(.pulse, isActive: location.status == .locating)
-                        .foregroundStyle(location.coordinate == nil ? AppColor.textPrimary : AppColor.accent)
-                        .frame(width: Spacing.xxl, height: Spacing.section)
-                }
-                .accessibilityLabel(Text(.mapRecenter))
-            }
-            .buttonStyle(.glass)
-            .buttonBorderShape(.circle)
-            .controlSize(.large)
-        }
-        .padding(Spacing.gutter)
-    }
-
-    private func showPerson() {
-        Task {
-            if location.coordinate == nil {
-                guard await location.request(from: .map) else { return }
-            }
-            guard let coordinate = location.coordinate else {
-                // The first fix is on its way; the map goes there when it comes.
-                router.mapRequest = MapRequest(frame: .nearby, filters: model.filters)
-                return
-            }
-            model.focus(on: coordinate)
-        }
-    }
-
     // MARK: Requests
 
     /// All of the library the first time the map opens, unless another screen asked for something.
     private func frameOnce() {
         guard !hasFramed, library.phase == .ready, router.mapRequest == nil else { return }
         hasFramed = true
-        model.frame(Self.home(of: library.places), animated: false)
+        model.frame(library.index.homePoints, animated: false)
     }
 
     private func take(_ request: MapRequest?) {
@@ -127,6 +99,7 @@ struct MapScreen: View {
         hasFramed = true
         router.mapRequest = nil
         model.filters = request.filters
+        model.browse(request.cards)
         switch request.frame {
         case .points(let points):
             model.frame(points)
@@ -134,15 +107,8 @@ struct MapScreen: View {
             if let coordinate = location.coordinate {
                 model.focus(on: coordinate)
             } else {
-                model.frame(Self.home(of: library.places))
+                model.frame(library.index.homePoints)
             }
         }
-    }
-
-    /// The city with the most places: a library with one place abroad does not open on two continents.
-    private static func home(of places: [Place]) -> [Coordinate] {
-        let city = places.counted(by: \.city).first?.key
-        let points = places.filter { $0.city == city }.compactMap(\.location)
-        return points.isEmpty ? places.compactMap(\.location) : points
     }
 }

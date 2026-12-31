@@ -81,12 +81,13 @@ interface SaveRecognitionResultParams {
 
 /** One of the owner's recognitions in a list: the task and its result's cover and count. */
 export interface RecognitionSummaryRow {
-  task: Pick<RecognitionTaskRow, "id" | "status" | "stage" | "source_url" | "result_id" | "created_at" | "finished_at">;
+  task: Pick<RecognitionTaskRow, "id" | "status" | "stage" | "source_url" | "result_id" | "error_message" | "created_at" | "finished_at">;
   result: null | {
     source_type: string | null;
     source_thumbnail_url: string | null;
     author_username: string | null;
-    place_count: number;
+    /** The found places as the result holds them. */
+    places: Json;
   };
 }
 
@@ -269,7 +270,7 @@ export class RecognitionRepository {
     const { data, error } = await this.supabaseClient
       .from("recognition_tasks")
       .select(
-        "id, status, stage, source_url, result_id, created_at, finished_at, recognition_results (source_type, source_thumbnail_url, author_username, places)",
+        "id, status, stage, source_url, result_id, error_message, created_at, finished_at, recognition_results (source_type, source_thumbnail_url, author_username, places)",
       )
       .eq("owner_user_id", ownerUserId)
       .order("created_at", { ascending: false })
@@ -278,17 +279,9 @@ export class RecognitionRepository {
     if (error) throw error;
 
     type Row = RecognitionSummaryRow["task"] & {
-      recognition_results: null | { source_type: string | null; source_thumbnail_url: string | null; author_username: string | null; places: Json };
+      recognition_results: RecognitionSummaryRow["result"];
     };
-    return (data as unknown as Row[]).map(({ recognition_results: result, ...task }) => ({
-      task,
-      result: result && {
-        source_type: result.source_type,
-        source_thumbnail_url: result.source_thumbnail_url,
-        author_username: result.author_username,
-        place_count: Array.isArray(result.places) ? result.places.length : 0,
-      },
-    }));
+    return (data as unknown as Row[]).map(({ recognition_results: result, ...task }) => ({ task, result }));
   }
 
   /**

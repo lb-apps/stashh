@@ -5,10 +5,8 @@
 
 import SwiftUI
 
-// MARK: - PlacePhoto
-
-/// A place's photo over its category's gradient, which shows while the photo loads and stays when
-/// there is none. Fills the frame it is given; the caller sets the size and the shape.
+/// A place's photo: plain grey while it loads, the category's gradient and symbol where there is none.
+/// Fills the frame it is given; the caller sets the size and the shape.
 struct PlacePhoto: View {
     let url: String?
     let category: PlaceCategory
@@ -26,52 +24,18 @@ struct PlacePhoto: View {
     static func maxPixels(drawnSize: CGFloat) -> Int { Int(drawnSize * pixelsPerPoint) }
 
     var body: some View {
-        Rectangle()
-            .fill(AppGradient.category(category))
-            .background(AppColor.surfaceCard)
-            .overlay {
-                CategoryGlyph(category: category, size: glyphSize).opacity(0.5)
-            }
-            .overlay {
-                if let source {
-                    LoadedPhoto(url: source, maxPixels: maxPixels)
-                        // Another URL is another photo: it starts from its own cache entry.
-                        .id(source)
+        Group {
+            if let source {
+                RemotePhoto(url: source, maxPixels: maxPixels) {
+                    CategoryArt(category: category, glyphSize: glyphSize)
                 }
+                    // Another URL is another photo: it starts from its own cache entry.
+                    .id(source)
+            } else {
+                CategoryArt(category: category, glyphSize: glyphSize)
             }
-            .clipped()
-            .accessibilityHidden(true)
-    }
-}
-
-// MARK: - LoadedPhoto
-
-private struct LoadedPhoto: View {
-    let url: URL
-    let maxPixels: Int
-    @State private var image: UIImage?
-
-    init(url: URL, maxPixels: Int) {
-        self.url = url
-        self.maxPixels = maxPixels
-        // Already decoded: on screen in the first frame, with nothing to fade.
-        _image = State(initialValue: ImagePipeline.cached(url, maxPixels: maxPixels))
-    }
-
-    var body: some View {
-        Color.clear
-            .overlay {
-                if let image {
-                    Image(uiImage: image)
-                        .resizable()
-                        .scaledToFill()
-                        .transition(.opacity)
-                }
-            }
-            .task {
-                guard image == nil else { return }
-                guard let loaded = try? await ImagePipeline.shared.image(for: url, maxPixels: maxPixels) else { return }
-                withAnimation(Motion.fade) { image = loaded }
-            }
+        }
+        .clipped()
+        .accessibilityHidden(true)
     }
 }

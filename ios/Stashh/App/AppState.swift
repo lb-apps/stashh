@@ -91,6 +91,7 @@ final class AppState {
     /// Follows the session for the life of the app: a person's library opens when they sign in and
     /// is wiped when they leave, or when someone else's link signs in over them.
     func run() async {
+        URLCache.keepNothingOnDisk()
         #if DEBUG
         await authManager.debugAutoSignInIfNeeded()
         #endif
@@ -101,6 +102,8 @@ final class AppState {
                 account.clear()
                 analyses.clear()
                 await library.close()
+                await ImagePipeline.shared.clear()
+                await AreaMaps.shared.clear()
             }
             person = userId
             guard let userId else { continue }
@@ -145,11 +148,15 @@ final class AppState {
     /// already sees their plan instead.
     private func showPremium(to userId: String) async {
         guard shop != nil else { return }
-        let plan = Observations { [weak self] in
-            self?.person == userId ? self?.account.billing?.plan : nil
+        let plans = Observations { [weak self] in
+            (isHere: self?.person == userId, plan: self?.account.billing?.plan)
         }
-        for await plan in plan {
-            guard let plan else { continue }
+        var hasArrived = false
+        for await (isHere, plan) in plans {
+            // Gone before their plan came: there is nobody left to wait for.
+            if hasArrived, !isHere { return }
+            hasArrived = isHere
+            guard isHere, let plan else { continue }
             router.sheet = plan == .premium ? .profile : .premium(.dm)
             return
         }
