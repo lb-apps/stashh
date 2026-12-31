@@ -30,7 +30,6 @@ struct PlaceSheet: View {
         .presentationDetents([.medium, .large], selection: $router.placeDetent)
         .presentationDragIndicator(.visible)
         .presentationBackgroundInteraction(isOverMap ? .enabled(upThrough: .medium) : .disabled)
-        .presentationContentInteraction(.scrolls)
     }
 }
 
