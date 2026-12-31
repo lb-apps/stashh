@@ -17,7 +17,7 @@ import { createRecognitionServiceWithServiceRole } from "../recognitions/factory
 import { presentAcceptedRecognition, presentRecognition } from "../recognitions/presenter.js";
 import { createInternalRecognitionRequestSchema, toRecognitionSource } from "../recognitions/types.js";
 import { createSignInLinkService } from "../sign-in-links/factory.js";
-import { redeemSignInLinkBodySchema } from "../sign-in-links/types.js";
+import { redeemSignInLinkForClientBodySchema } from "../sign-in-links/types.js";
 
 /**
  * Service-to-service API for trusted channel adapters (the Instagram DM service).
@@ -233,7 +233,7 @@ internalRouter.post("/users/:userId/sign-in-links", async (req, res, next) => {
 
 /** Returns a magic-link token for a link's owner, which the web app turns into a session. */
 internalRouter.post("/sign-in-links/redeem", async (req, res, next) => {
-  const body = redeemSignInLinkBodySchema.safeParse(req.body);
+  const body = redeemSignInLinkForClientBodySchema.safeParse(req.body);
   if (!body.success) {
     sendError(res, req, 400, "VALIDATION_ERROR", "Invalid request body", z.flattenError(body.error).fieldErrors);
     return;
@@ -246,12 +246,15 @@ internalRouter.post("/sign-in-links/redeem", async (req, res, next) => {
       return;
     }
     // Coming to the web app earns its task's credits once. A failed grant never blocks the sign-in.
-    const reward = await createBillingService()
-      .rewardFirstWebVisit(redeemed.user_id)
-      .catch((error: unknown) => {
-        rootLogger.warn({ err: error, userId: redeemed.user_id }, "first web visit reward not granted");
-        return null;
-      });
+    const reward =
+      body.data.client === "web"
+        ? await createBillingService()
+            .rewardFirstWebVisit(redeemed.user_id)
+            .catch((error: unknown) => {
+              rootLogger.warn({ err: error, userId: redeemed.user_id }, "first web visit reward not granted");
+              return null;
+            })
+        : null;
     sendSuccess(res, req, 200, { ...redeemed, reward });
   } catch (error) {
     next(error);

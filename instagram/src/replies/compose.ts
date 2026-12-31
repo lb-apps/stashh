@@ -74,6 +74,11 @@ export function mapLinkMessage(text: string, mapUrl: string): OutboundMessage {
   return { kind: "button", text, buttons: [{ type: "web_url", title: copy.openMyMap, url: mapUrl }] };
 }
 
+/** The same link, for someone who has the iOS app: `?in=app` makes the page hand it over, signed in. */
+export function appLinkMessage(mapUrl: string): OutboundMessage {
+  return { kind: "button", text: copy.appLink, buttons: [{ type: "web_url", title: copy.openInApp, url: `${mapUrl}?in=app` }] };
+}
+
 /** The assistant's plan as the Graph client sends it; the backend already ordered the messages. */
 export function renderPlan(plan: ReplyPlan): OutboundMessage[] {
   return plan.messages.map(renderPlanMessage);

@@ -40,6 +40,30 @@ struct SignInLinkTests {
     }
 }
 
+@Suite("Handoff from Instagram's browser")
+struct SignInHandoffTests {
+    private let scheme = "io.littlebigapps.stashh"
+    private let token = String(repeating: "a1", count: 28)
+
+    @Test("Carries the token, and says when it leads to Premium")
+    func read() throws {
+        let plain = try #require(URL(string: "\(scheme)://sign-in?token_hash=\(token)"))
+        #expect(SignInHandoff(url: plain, scheme: scheme)?.tokenHash == token)
+        #expect(SignInHandoff(url: plain, scheme: scheme)?.opensPremium == false)
+        let premium = try #require(URL(string: "\(scheme)://sign-in?token_hash=\(token)&next=premium"))
+        #expect(SignInHandoff(url: premium, scheme: scheme)?.opensPremium == true)
+    }
+
+    @Test("Anything else is not one", arguments: [
+        "io.littlebigapps.stashh://open", "io.littlebigapps.stashh://sign-in",
+        "io.littlebigapps.stashh://sign-in?token_hash=short", "io.littlebigapps.stashh://sign-in?token_hash=../../../../../../etc",
+        "https://stashh.me/sign-in?token_hash=a1a1a1a1a1a1a1a1a1a1", "stashh://sign-in?token_hash=a1a1a1a1a1a1a1a1a1a1",
+    ])
+    func rejected(_ text: String) throws {
+        #expect(SignInHandoff(url: try #require(URL(string: text)), scheme: scheme) == nil)
+    }
+}
+
 @MainActor
 @Suite("Signing in with a link")
 struct SignInModelTests {
@@ -70,6 +94,21 @@ struct SignInModelTests {
         #expect(await sessions.hashes == ["hash"])
         #expect(model.failure == nil)
         #expect(!model.isSigningIn)
+        #expect(analytics.calls == [.identify("me"), .track(.mapLinkOpened)])
+    }
+
+    @Test("A handoff becomes a session without redeeming anything")
+    func handoff() async throws {
+        let repository = Repository(), sessions = Sessions()
+        let model = SignInModel(repository: repository, analytics: analytics) { await sessions.start($0); return "me" }
+        let token = String(repeating: "b2", count: 28)
+        let url = try #require(URL(string: "app.id://sign-in?token_hash=\(token)&next=premium"))
+        var premium: Bool?
+        model.didSignIn = { _, opensPremium in premium = opensPremium }
+        await model.signIn(with: try #require(SignInHandoff(url: url, scheme: "app.id")))
+        #expect(repository.codes.isEmpty)
+        #expect(await sessions.hashes == [token])
+        #expect(premium == true)
         #expect(analytics.calls == [.identify("me"), .track(.mapLinkOpened)])
     }
 

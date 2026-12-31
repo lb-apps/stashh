@@ -5,6 +5,9 @@ export const signInCodeSchema = z.string().regex(/^[A-Za-z0-9_-]{32}$/, "code mu
 
 export const redeemSignInLinkBodySchema = z.object({ code: signInCodeSchema });
 
+/** The web app's server also says whose session it is: its own, or one it hands to the iOS app. */
+export const redeemSignInLinkForClientBodySchema = redeemSignInLinkBodySchema.extend({ client: z.enum(["web", "ios"]).default("web") });
+
 export interface MintedSignInLink {
   url: string;
 }

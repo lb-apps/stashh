@@ -80,8 +80,8 @@ final class AppState {
         analyses = AnalysisStore(repository: recognitions) { await library.refresh() }
         self.account = AccountStore(repository: account, analytics: analytics)
 
-        signIn.didSignIn = { [weak self] link, userId in
-            guard link.opensPremium else { return }
+        signIn.didSignIn = { [weak self] userId, opensPremium in
+            guard opensPremium else { return }
             Task { await self?.showPremium(to: userId) }
         }
     }
@@ -126,6 +126,8 @@ final class AppState {
             await show(link)
         } else if let link = SignInLink(url: url) {
             await signIn.signIn(with: link)
+        } else if let handoff = SignInHandoff(url: url) {
+            await signIn.signIn(with: handoff)
         }
     }
 
