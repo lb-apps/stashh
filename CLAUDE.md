@@ -42,13 +42,19 @@ View (Features/)  →  ViewModel (@MainActor @Observable)  →  Repository (prot
 
 ## Native-first engineering
 
+**Load the `swiftui-pro` skill before writing or reviewing any Swift** (the owner, 2026-12-31), and hold the
+code to it: one type per file, named after it; a part of a screen is a `View` struct, never a computed
+`some View`; no `Binding(get:set:)` in a body; logic in methods and models. What is decided below wins over
+the skill, and `DesignSystem.swift` stays one file. A new file whose type a shared file needs also goes into
+the extension's `membershipExceptions` in the Xcode project.
+
 The app targets **iOS 26 / Swift 6** — default to native components, full stop.
 
 - Reach for the native control first: `NavigationStack`, `TabView`/`Tab`, `Picker(.segmented)`, `.searchable`, `.sheet`/`.presentationDetents`, native `Button` styles (`.borderedProminent`/`.glass`), `List`/`Form`, `.refreshable`, `Menu`, `.alert`. Lean into iOS 26 Liquid Glass for chrome, tinted cobalt.
 - Build a custom control **only** when Stashh's own look has no native equivalent (map pins, sticker cards, place and list cards, 3D delight). Be ready to justify any custom control.
 - **Buttons are the system's glass** (the owner, 2026-12-30): `.glassProminent` for the one main action, `.glass` for the rest, full width with `.buttonSizing(.flexible)` (`WideButton`). `PressableStyle` is only for content that is itself the button: a place card, a photo, a map tile. Grouped rows are `GroupBox` (`RoundedGroupBoxStyle`) or `Form`; an empty search is `ContentUnavailableView.search`.
 - **The photo gallery's drag is ours** (`GalleryPresenter`): the system zoom gives up on any drag some 18° off vertical, so the app follows the finger itself and hands over to the system's zoom only to fly the photo back to its strip.
-- **The map is UIKit's `MKMapView`** (`LibraryMap`), the one map that is: only it has Apple's clustering, which merges and parts pins with its own animation while the fingers are still zooming. SwiftUI's `Map` has none, and clusters of our own changed only once the map came to rest. Never bring back a clustering of our own. Pins, clusters and ring labels stay SwiftUI (`MapAnnotations.swift`): each annotation view hosts one, has the size it is drawn at (that decides what it runs into) and carries its own VoiceOver label.
+- **The map is UIKit's `MKMapView`** (`LibraryMap`), the one map that is: only it has Apple's clustering, which merges and parts pins with its own animation while the fingers are still zooming. SwiftUI's `Map` has none, and clusters of our own changed only once the map came to rest. Never bring back a clustering of our own. Pins, clusters and ring labels stay SwiftUI (`PlacePinView`, `ClusterView`, `RingLabelView`): each annotation view hosts one, has the size it is drawn at (that decides what it runs into) and carries its own VoiceOver label.
 - **A selected place on the map** (`MapFlight`): the camera flies in, keeps it above the half-height card and circles it slowly in 3D until the card closes, fills the screen, or the map is touched. The coordinator sets the camera on every frame from `MapFlight.camera(after:)`. Closing the card leaves the flat map over the place, unless the person moved the map. With Reduce Motion the map is simply there. All places share one sheet identity (`SheetRoute.id`), so tapping another pin changes the place in the sheet that is up; `PlaceDetail` carries `.id(placeId)`, or the next place would keep the last one's photos and note.
 - **The first tab is Discover** ("Keşfet"), and a place opens as a half-height sheet from every screen, as on the map: the system's own `.sheet`, sliding up from the bottom, never growing out of its card (the owner, 2026-12-30).
 - **Maps are Apple's, always** (the owner, 2026-12-30): MapKit on iOS, never Mapbox (that is the web's). Neighbourhood cards (`AreaMaps`) draw a snapshot several times larger than shown, because MapKit cannot leave its labels out: small, they are texture under the name.

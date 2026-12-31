@@ -5,18 +5,6 @@
 
 import Foundation
 
-// MARK: - AccountRepositoryProtocol
-
-protocol AccountRepositoryProtocol: Sendable {
-    func me() async throws(APIError) -> Me
-    func setPhoto(jpeg: Data) async throws(APIError) -> Me
-    func removePhoto() async throws(APIError) -> Me
-    func billing() async throws(APIError) -> BillingStatus
-    func syncBilling() async throws(APIError) -> BillingStatus
-}
-
-// MARK: - AccountRepository
-
 struct AccountRepository: AccountRepositoryProtocol, Sendable {
     private let client: APIClient
 

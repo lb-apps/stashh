@@ -146,3 +146,55 @@ struct BackendDateTests {
         #expect(BackendDate.parse("yesterday") == nil)
     }
 }
+
+@Suite("What the controls are bound to")
+struct FilterBindingTests {
+
+    @Test("The distance slider stops at each distance and ends at any")
+    func distanceStops() {
+        var filters = PlaceFilters()
+        #expect(filters.distanceStop == Double(PlaceFilters.distances.count))
+        for (position, distance) in PlaceFilters.distances.enumerated() {
+            filters.distanceStop = Double(position)
+            #expect(filters.distance == distance)
+            #expect(filters.distanceStop == Double(position))
+        }
+        filters.distanceStop = Double(PlaceFilters.distances.count)
+        #expect(!filters.isActive)
+    }
+
+    @Test("A toggle puts its value in the set and takes it out")
+    func setContains() {
+        var districts: Set = ["Moda"]
+        districts[contains: "Galata"] = true
+        #expect(districts == ["Moda", "Galata"])
+        districts[contains: "Moda"] = false
+        #expect(districts == ["Galata"])
+        #expect(!districts[contains: "Moda"])
+    }
+}
+
+@Suite("Home city")
+struct HomeCityTests {
+    private let athens = Coordinate(latitude: 37.98, longitude: 23.73)
+    private let istanbul = Coordinate(latitude: 41.03, longitude: 28.98)
+
+    @Test("The map opens on the city with the most places")
+    func mostPlaces() {
+        let index = LibraryIndex(places: [
+            .fixture(id: "a", city: "Athens", location: athens),
+            .fixture(id: "b", city: "Istanbul", location: istanbul),
+            .fixture(id: "c", city: "Istanbul", location: istanbul),
+        ])
+        #expect(index.topCity == "Istanbul")
+        #expect(index.homePoints == [istanbul, istanbul])
+    }
+
+    @Test("A home city without a single location falls back to every place")
+    func noLocation() {
+        let index = LibraryIndex(places: [
+            .fixture(id: "a", city: "Athens", location: athens), .fixture(id: "b", city: "Istanbul"), .fixture(id: "c", city: "Istanbul"),
+        ])
+        #expect(index.homePoints == [athens])
+    }
+}

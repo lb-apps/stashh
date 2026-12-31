@@ -56,6 +56,8 @@ Not in scope: App Store submission (needs in-app account deletion), iPad layout,
 - [x] Seven languages in the String Catalog: EN, TR + ZH-Hans, HI, ES, AR, FR. Seen on the small iPhone: home, place,
       profile in each of the five; map, filter, search, category, scans, sign-out and welcome in Arabic; filter in French.
       Not seen in the new languages: Premium, share extension, widgets. No native speaker has read the texts.
+- [x] The whole iOS code held to `swiftui-pro`: one type per file, parts of screens as `View` structs, one failure
+      alert, one filter menu, no hand-made bindings, home city worked out once in `LibraryIndex`
 - [ ] Production release: profile photos and the place names in "Recent scans" need the new backend
 - [ ] Instagram DM replies are Turkish only
 

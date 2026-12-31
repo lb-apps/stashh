@@ -5,8 +5,6 @@
 
 import Foundation
 
-// MARK: - APIClient
-
 /// Generic async/await HTTP client for the Stashh backend.
 ///
 /// Responsibilities:
@@ -181,29 +179,6 @@ private extension APIResponse {
     }
 }
 
-// MARK: - BackendDate
-
-/// Postgres and JavaScript timestamps: ISO 8601 with or without a fraction of any length.
-enum BackendDate {
-    static func parse(_ string: String) -> Date? {
-        (try? Date(string, strategy: .iso8601.year().month().day().time(includingFractionalSeconds: true).timeZone(separator: .colon)))
-            ?? (try? Date(string, strategy: .iso8601))
-    }
-}
-
 // MARK: - Type Erasure Helpers
 
 private struct EmptyDecodable: Decodable {}
-
-/// Type-erased Encodable wrapper for encoding `any Encodable` values.
-private struct AnyEncodable: Encodable {
-    private let _encode: (Encoder) throws -> Void
-
-    init(_ value: any Encodable) {
-        _encode = value.encode
-    }
-
-    func encode(to encoder: Encoder) throws {
-        try _encode(encoder)
-    }
-}

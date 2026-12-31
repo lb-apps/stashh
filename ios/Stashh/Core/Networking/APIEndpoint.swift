@@ -5,18 +5,6 @@
 
 import Foundation
 
-// MARK: - HTTPMethod
-
-enum HTTPMethod: String, Sendable {
-    case get = "GET"
-    case post = "POST"
-    case put = "PUT"
-    case patch = "PATCH"
-    case delete = "DELETE"
-}
-
-// MARK: - APIEndpoint
-
 /// Type-safe builder for all backend API endpoints.
 /// All routes live under /api/v1/ as defined in the Express backend.
 struct APIEndpoint: Sendable {

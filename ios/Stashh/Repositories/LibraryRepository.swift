@@ -5,14 +5,6 @@
 
 import Foundation
 
-// MARK: - LibraryRepositoryProtocol
-
-protocol LibraryRepositoryProtocol: Sendable {
-    func summary() async throws(APIError) -> Library
-}
-
-// MARK: - LibraryRepository
-
 struct LibraryRepository: LibraryRepositoryProtocol, Sendable {
     private let client: APIClient
 

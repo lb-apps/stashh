@@ -89,7 +89,7 @@ final class GalleryPresenter {
         withAnimation(Motion.pop) { drag = nil }
     }
 
-    fileprivate func register(_ view: UIView, for url: String) {
+    func register(_ view: UIView, for url: String) {
         sources.setObject(view, forKey: url as NSString)
     }
 }
@@ -139,30 +139,5 @@ private extension CGRect {
 private extension UIView {
     var nearestViewController: UIViewController? {
         sequence(first: self as UIResponder, next: \.next).lazy.compactMap { $0 as? UIViewController }.first
-    }
-}
-
-/// A photo of the strip in a view of its own, which is what UIKit's zoom starts from.
-struct GallerySource<Photo: View>: UIViewControllerRepresentable {
-    let url: String
-    let radius: CGFloat
-    let presenter: GalleryPresenter
-    @ViewBuilder let photo: Photo
-
-    func makeUIViewController(context: Context) -> UIHostingController<Photo> {
-        let controller = UIHostingController(rootView: photo)
-        controller.safeAreaRegions = []
-        controller.view.backgroundColor = .clear
-        controller.view.layer.cornerRadius = radius
-        controller.view.layer.cornerCurve = .continuous
-        controller.view.clipsToBounds = true
-        // The strip's button takes the taps.
-        controller.view.isUserInteractionEnabled = false
-        return controller
-    }
-
-    func updateUIViewController(_ controller: UIHostingController<Photo>, context: Context) {
-        controller.rootView = photo
-        presenter.register(controller.view, for: url)
     }
 }

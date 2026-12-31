@@ -100,7 +100,9 @@ actor AreaMaps {
 
     /// About 11 m: a finer centre would only miss the cache.
     private nonisolated static func key(_ sheet: Sheet, _ center: Coordinate) -> String {
-        String(format: "\(sheet.rawValue)_\(language)_%.4f_%.4f", center.latitude, center.longitude)
+        let degrees = FloatingPointFormatStyle<Double>(locale: Locale(identifier: "en_US_POSIX"))
+            .precision(.fractionLength(4)).grouping(.never)
+        return "\(sheet.rawValue)_\(language)_\(center.latitude.formatted(degrees))_\(center.longitude.formatted(degrees))"
     }
 
     private static func draw(_ sheet: Sheet, _ center: Coordinate) async -> UIImage? {
