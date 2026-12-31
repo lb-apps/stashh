@@ -18,6 +18,8 @@ export type RedeemResult =
     }
   | { ok: false; reason: "invalid" | "unavailable" };
 
+const CODE = /^[A-Za-z0-9_-]{16,128}$/;
+
 /**
  * Redeemed by a client-side POST after the page has mounted — never during
  * the GET render — so Instagram's link-preview crawler, which fetches every
@@ -27,8 +29,8 @@ export type RedeemResult =
  * once the response is on its way. The link's owner stays on the server.
  */
 export async function redeem(code: string): Promise<RedeemResult> {
-  if (!/^[A-Za-z0-9_-]{16,128}$/.test(code)) return { ok: false, reason: "invalid" };
-  const result = await redeemSignInCode(code);
+  if (!CODE.test(code)) return { ok: false, reason: "invalid" };
+  const result = await redeemSignInCode(code, "web");
   if (!result.ok) return result;
 
   // A link opens any number of times; each open is its own event.
@@ -48,4 +50,11 @@ export async function redeem(code: string): Promise<RedeemResult> {
     });
   });
   return { ok: true, tokenHash: result.tokenHash, eventId, reward: result.reward };
+}
+
+/** A one-time token the iOS app signs in with. The app tells its own story of the open, so nothing is sent here. */
+export async function signInTokenForApp(code: string): Promise<string | null> {
+  if (!CODE.test(code)) return null;
+  const result = await redeemSignInCode(code, "ios");
+  return result.ok ? result.tokenHash : null;
 }

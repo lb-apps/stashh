@@ -32,6 +32,9 @@ export const en = {
   },
   auth: {
     signingIn: "Opening your map",
+    openingApp: "Opening Stashh",
+    openInApp: "Open in the app",
+    continueOnWeb: "Continue on the web",
     linkInvalidTitle: "That link doesn’t work",
     linkInvalidBody: "Send “map” to @stashh.me on Instagram and we’ll send you a new one.",
     signedOutTitle: "Your map lives in your DMs",

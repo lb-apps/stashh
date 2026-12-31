@@ -30,6 +30,9 @@ export const tr: Dictionary = {
   },
   auth: {
     signingIn: "Haritan açılıyor",
+    openingApp: "Stashh açılıyor",
+    openInApp: "Uygulamada aç",
+    continueOnWeb: "Web’de devam et",
     linkInvalidTitle: "Bu link çalışmıyor",
     linkInvalidBody: "Instagram’da @stashh.me’ye “harita” yaz, yenisini gönderelim.",
     signedOutTitle: "Haritan DM’lerinde",

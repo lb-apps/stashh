@@ -18,7 +18,8 @@ export type RedeemedCode =
     }
   | { ok: false; reason: "invalid" | "unavailable" };
 
-export async function redeemSignInCode(code: string): Promise<RedeemedCode> {
+/** `client` is where the session will live: only a visit to the web earns the first visit's credits. */
+export async function redeemSignInCode(code: string, client: "web" | "ios"): Promise<RedeemedCode> {
   const baseUrl = process.env.STASHH_API_URL;
   const token = process.env.STASHH_INTERNAL_TOKEN;
   if (!baseUrl || !token) return { ok: false, reason: "unavailable" };
@@ -27,7 +28,7 @@ export async function redeemSignInCode(code: string): Promise<RedeemedCode> {
     method: "POST",
     cache: "no-store",
     headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
-    body: JSON.stringify({ code }),
+    body: JSON.stringify({ code, client }),
   }).catch(() => null);
 
   if (!response) return { ok: false, reason: "unavailable" };

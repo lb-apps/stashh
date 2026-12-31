@@ -123,11 +123,11 @@ Everyone who writes to @stashh.me on Instagram is a Supabase user already (`chan
 | Step | Caller | Route |
 |---|---|---|
 | Mint a link for a user | DM service (service token) | `POST /internal/v1/users/:userId/sign-in-links` |
-| Redeem the code, get a magic-link `token_hash` | web app's server (service token) | `POST /internal/v1/sign-in-links/redeem` |
+| Redeem the code, get a magic-link `token_hash` | web app's server (service token) | `POST /internal/v1/sign-in-links/redeem` (`client: "ios"` when the page hands it to the app: no reward) |
 | The same for the iOS app: no service token, no reward | iOS app (nobody signed in yet) | `POST /api/v1/auth/sign-in-links/redeem` |
 | Turn the token into a session | browser; iOS app | `supabase.auth.verifyOtp({ token_hash, type: "magiclink" })`; `AuthManager.signIn(tokenHash:)` |
 
-In the iOS app the link opens the app directly when it is tapped outside Instagram (a universal link: `/.well-known/apple-app-site-association`, `/app/a/*` only). Instagram's own browser never hands a link to an app, so the welcome screen also takes it pasted.
+In the iOS app the link opens the app directly when it is tapped outside Instagram (a universal link: `/.well-known/apple-app-site-association`, `/app/a/*` only). Instagram's own browser never follows a universal link, so there the page itself hands over (`web/lib/platform/ios-app.ts`): it opens the app's URL scheme (the bundle id) with a one-time `token_hash`, never the link's code. It tries only where the app is known to be: the link carries `?in=app` (the DM's reply to "uygulama" or "app"), or the app has opened from that browser before (cookie `stashh_ios_app`). "Web'de devam et" signs in on the web and forgets the app. The welcome screen also takes a pasted link.
 
 The DM reply to every recognition carries a "Haritanda aç" button with a fresh link; writing "harita" or "link" gets one on demand.
 

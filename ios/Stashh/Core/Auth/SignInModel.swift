@@ -21,8 +21,8 @@ final class SignInModel {
 
     private(set) var isSigningIn = false
     private(set) var failure: Failure?
-    /// Called once a link has signed someone in, with their id.
-    @ObservationIgnored var didSignIn: (SignInLink, String) -> Void = { _, _ in }
+    /// Called once someone is signed in, with their id and whether the link leads to Premium.
+    @ObservationIgnored var didSignIn: (_ userId: String, _ opensPremium: Bool) -> Void = { _, _ in }
 
     private let repository: any SignInRepositoryProtocol
     private let analytics: any Analytics
@@ -53,6 +53,14 @@ final class SignInModel {
     }
 
     func signIn(with link: SignInLink) async {
+        await signIn(opensPremium: link.opensPremium) { try await self.repository.redeem(link).tokenHash }
+    }
+
+    func signIn(with handoff: SignInHandoff) async {
+        await signIn(opensPremium: handoff.opensPremium) { handoff.tokenHash }
+    }
+
+    private func signIn(opensPremium: Bool, tokenHash: () async throws -> String) async {
         guard !isSigningIn else { return }
         isSigningIn = true
         failure = nil
@@ -61,12 +69,11 @@ final class SignInModel {
             if failure != nil { analytics.track(.mapLinkFailed) }
         }
         do {
-            let token = try await repository.redeem(link)
             // Named before the event: this device may still carry the last person's id.
-            let userId = try await startSession(token.tokenHash)
+            let userId = try await startSession(try await tokenHash())
             analytics.identify(userId)
             analytics.track(.mapLinkOpened)
-            didSignIn(link, userId)
+            didSignIn(userId, opensPremium)
         } catch APIError.signInLinkInvalid {
             failure = .invalidLink
         } catch let error as APIError where error.isOffline {

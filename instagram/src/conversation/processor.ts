@@ -2,7 +2,7 @@ import type { PaidWith, RecognitionFailure, RecognitionProps } from "../analytic
 import { NoopAnalytics, type Analytics } from "../analytics/mixpanel.ts";
 import type { Logger } from "../lib/logger.ts";
 import { GraphApiError, type InstagramProfile, type Messenger, type OutboundMessage, type ProfileReader, type SenderAction } from "../meta/graph-client.ts";
-import { composeRecognitionReply, mapLinkMessage, quotaReply, renderPlan } from "../replies/compose.ts";
+import { appLinkMessage, composeRecognitionReply, mapLinkMessage, quotaReply, renderPlan } from "../replies/compose.ts";
 import { copy, sourceKindOf, type SourceKind } from "../replies/copy.tr.ts";
 import { RECOGNITION_QUOTA, StashhApiError, TERMINAL_STATUSES, type Recognition, type RecognitionQuota, type StashhApi } from "../stashh/client.ts";
 import { commandReply } from "../webhooks/core/commands.ts";
@@ -135,7 +135,7 @@ export class MessageProcessor {
       case "link": {
         const userId = await this.resolveUser(message);
         const { url } = await this.stashh.mintSignInLink(userId);
-        return this.reply(message, [mapLinkMessage(copy.mapLink, url)]);
+        return this.reply(message, [intent.target === "app" ? appLinkMessage(url) : mapLinkMessage(copy.mapLink, url)]);
       }
       case "erase": {
         const { userId } = await this.stashh.eraseInstagramUser(message.senderId);
