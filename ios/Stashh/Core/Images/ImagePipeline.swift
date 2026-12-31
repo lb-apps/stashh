@@ -72,6 +72,11 @@ actor ImagePipeline {
         if let http = response as? HTTPURLResponse, !(200..<300).contains(http.statusCode) {
             throw URLError(.badServerResponse)
         }
+        return try decode(data, maxPixels: maxPixels)
+    }
+
+    /// A photo at the size it is needed, upright. Slow: never on the main thread.
+    nonisolated static func decode(_ data: Data, maxPixels: Int) throws -> UIImage {
         let options: [CFString: Any] = [
             kCGImageSourceCreateThumbnailFromImageAlways: true,
             kCGImageSourceCreateThumbnailWithTransform: true,

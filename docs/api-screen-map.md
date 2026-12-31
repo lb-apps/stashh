@@ -85,6 +85,7 @@ sources, since an @handle on TikTok is a TikTok handle.
 | 5. Mark the result handled (optional) | `APIEndpoint.commitRecognition(id:)` | `POST /recognitions/:id/commit` |
 | Share sheet (`StashhShare`): enqueue and save what is found (`save_places: true`) | `APIEndpoint.createRecognition(sourceURL:)` | `POST /recognitions` |
 | Analyses under way, on home (`AnalysisStore`; from the share sheet and from DMs) | `APIEndpoint.recognitions(limit:)` | `GET /recognitions?limit=` |
+| Recent scans, from the profile (`ScansScreen`): each post with the places found or why there are none | `APIEndpoint.recognitions(limit:)` | `GET /recognitions?limit=` |
 | Latest recognitions ("From your reels", "Last pulled in") | `APIEndpoint.recognitions(limit:)` | `GET /recognitions?limit=` |
 
 **Committing saves nothing.** Places reach the library only through `POST /places` (step 4), which also records the recognition as each place's `source`. Recognitions sent over Instagram DM skip steps 3–5: the worker saves everything they find to the sender's library before the task completes (`options.auto_save`).
@@ -114,7 +115,8 @@ A bought Premium has one writer: `BillingService.syncFromRevenueCat`, which read
 
 | Need | Swift builder | Route |
 |---|---|---|
-| Name, Instagram username, joined date, saved count | `APIEndpoint.me()` | `GET /me` |
+| Name, Instagram username, photo, joined date, saved count | `APIEndpoint.me()` | `GET /me` |
+| Set or remove the photo (raw image body, kept as a 640 px square JPEG) | `APIEndpoint.setPhoto(jpeg:)` / `.removePhoto()` | `PUT` / `DELETE /me/photo` |
 
 ## Web sign-in (DM link)
 

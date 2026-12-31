@@ -39,12 +39,14 @@ class FakeAuthAdmin implements AuthUserAdmin {
 function setup() {
   const identities = new InMemoryIdentities();
   const auth = new FakeAuthAdmin();
+  const files = { cleared: [] as string[], clear: async (userId: string) => void files.cleared.push(userId) };
   const service = new ChannelIdentityService(
     identities as unknown as ChannelIdentityRepository,
     auth,
     "identities.stashh.me",
+    files,
   );
-  return { identities, auth, service };
+  return { identities, auth, files, service };
 }
 
 describe("channelUserId", () => {
@@ -137,6 +139,20 @@ describe("channelProfileSchema", () => {
 });
 
 describe("ChannelIdentityService.erase", () => {
+  it("removes the person's files, and keeps the person when that fails so the erase can be retried", async () => {
+    const { auth, files, service } = setup();
+    const { userId } = await service.resolve("instagram", "6");
+    const clear = files.clear;
+    files.clear = async () => Promise.reject(new Error("storage is down"));
+    await expect(service.erase("instagram", "6")).rejects.toThrow("storage is down");
+    expect(auth.users.size).toBe(1);
+
+    files.clear = clear;
+    await service.erase("instagram", "6");
+    expect(files.cleared).toEqual([userId]);
+    expect(auth.users.size).toBe(0);
+  });
+
   it("deletes the Auth user (cascading to their data) and reports the user id and whether anything existed", async () => {
     const { auth, service } = setup();
     const { userId } = await service.resolve("instagram", "5");

@@ -107,6 +107,7 @@
 				Models/Recognition.swift,
 				Models/RequestBodies.swift,
 				Models/SignInToken.swift,
+				Models/SourceType.swift,
 				Repositories/RecognitionsRepository.swift,
 				Resources/Localizable.xcstrings,
 			);
@@ -143,6 +144,7 @@
 				Models/PlaceCategory.swift,
 				Models/PlaceList.swift,
 				Models/PlaceMeta.swift,
+				Models/SourceType.swift,
 				Resources/Localizable.xcstrings,
 			);
 			target = 7FD7F2721F6ED28D96C28BB1 /* StashhWidgets */;

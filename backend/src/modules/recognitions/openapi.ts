@@ -70,6 +70,10 @@ const recognitionSummarySchema = z
     author_username: z.string().nullable().describe("The post's author, without @; null when the source does not name one"),
     result_id: z.uuid().nullable(),
     place_count: z.number().int().describe("Places found; 0 until completed"),
+    places: z
+      .array(z.object({ name: z.string(), google_place_id: z.string().nullable() }))
+      .describe("The places found, in the post's order; empty until completed"),
+    error_code: z.enum(recognitionErrorCodes).nullable().describe("Why a failed one failed; null otherwise"),
     created_at: z.iso.datetime(),
     finished_at: z.iso.datetime().nullable(),
   })

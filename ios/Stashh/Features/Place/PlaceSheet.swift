@@ -59,7 +59,7 @@ private struct PlaceDetail: View {
                     PhotoStrip(place: place, model: model)
                     HoursSection(place: place)
                     TipsSection(tips: place.recommendations)
-                    if let source = place.source { SourceCard(source: source, category: place.categoryGroup) }
+                    if let source = place.source { SourceCard(source: source) }
                     NoteField(place: place)
                     VisitToggle(place: place)
                     RemoveButton(place: place)

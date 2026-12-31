@@ -3,6 +3,7 @@
 //  Stashh
 //
 
+import PhotosUI
 import StoreKit
 import SwiftUI
 
@@ -21,6 +22,9 @@ struct ProfileSheet: View {
                     Section { Identity(me: me) }
                         .listRowBackground(Color.clear)
                         .listRowInsets(.init(top: Spacing.huge, leading: 0, bottom: 0, trailing: 0))
+                }
+                Section {
+                    NavigationLink(value: ProfilePage.scans) { Text(.scansTitle) }
                 }
                 if let billing = account.billing { PlanSection(billing: billing) }
                 SettingsSection()
@@ -56,6 +60,12 @@ struct ProfileSheet: View {
             .toolbar {
                 CloseButton { dismiss() }
             }
+            .navigationDestination(for: ProfilePage.self) { page in
+                switch page {
+                case .scans: ScansScreen(repository: appState.recognitionsRepository)
+                case .scan(let scan): ScanScreen(scan: scan)
+                }
+            }
         }
         .task { await account.refresh() }
     }
@@ -64,6 +74,12 @@ struct ProfileSheet: View {
         dismiss()
         Task { await appState.signOut() }
     }
+}
+
+/// Pages that push onto the profile.
+enum ProfilePage: Hashable {
+    case scans
+    case scan(RecognitionSummary)
 }
 
 // MARK: - CityMap
@@ -128,20 +144,7 @@ private struct Identity: View {
         let layout = typeSize.isAccessibilitySize
             ? AnyLayout(VStackLayout(alignment: .leading, spacing: Spacing.xl)) : AnyLayout(HStackLayout(spacing: Spacing.xl))
         layout {
-            Group {
-                if let initial = name?.trimmingPrefix("@").first {
-                    Text(verbatim: String(initial).uppercased())
-                } else {
-                    Image(systemName: "person.fill")
-                }
-            }
-            .textStyle(.display1)
-            .foregroundStyle(AppColor.textOnAccent)
-            .frame(width: min(avatar, 128), height: min(avatar, 128))
-            .background(AppGradient.cobalt.glossy(), in: .circle)
-            .padding(Spacing.xxs)
-            .background { Circle().fill(AppColor.white).elevation(.thumb) }
-            .accessibilityHidden(true)
+            PhotoButton(me: me, size: min(avatar, 128))
             VStack(alignment: .leading, spacing: Spacing.hairline) {
                 sticker.padding(.bottom, Spacing.xs)
                 if let name {
@@ -170,6 +173,97 @@ private struct Identity: View {
     private func whereAndSince(city: String?) -> String {
         let joined = String(localized: .profileJoined(me.createdAt.formatted(.dateTime.month(.wide).year())))
         return [city, joined].compactMap(\.self).joined(separator: " · ")
+    }
+}
+
+/// The person's picture; a tap changes it.
+private struct PhotoButton: View {
+    let me: Me
+    let size: CGFloat
+
+    @Environment(AccountStore.self) private var account
+    @State private var isPicking = false
+    @State private var picked: PhotosPickerItem?
+    @State private var failure: LocalizedStringResource?
+
+    var body: some View {
+        Group {
+            if me.photoUrl == nil {
+                Button { isPicking = true } label: { picture }
+                    .buttonStyle(.pressable)
+            } else {
+                Menu {
+                    Button(.profileChoosePhoto, systemImage: "photo") { isPicking = true }
+                    Button(.profileRemovePhoto, systemImage: "trash", role: .destructive, action: remove)
+                } label: { picture }
+                    .buttonStyle(.plain)
+            }
+        }
+        .disabled(account.isChangingPhoto)
+        .accessibilityLabel(Text(me.photoUrl == nil ? .profileChoosePhoto : .profilePhoto))
+        .photosPicker(isPresented: $isPicking, selection: $picked, matching: .images)
+        .onChange(of: picked) { _, item in
+            guard let item else { return }
+            // The same photo can be picked again after a failure.
+            picked = nil
+            save(item)
+        }
+        .sensoryFeedback(.success, trigger: me.photoUrl)
+        .alert(
+            Text(failure ?? .errorGeneric),
+            isPresented: Binding(get: { failure != nil }, set: { if !$0 { failure = nil } })
+        ) {
+            Button(.commonDone) {}
+        }
+    }
+
+    private var picture: some View {
+        AccountAvatar(me: me)
+            .textStyle(.display1)
+            .foregroundStyle(AppColor.textOnAccent)
+            .frame(width: size, height: size)
+            .background(AppGradient.cobalt.glossy())
+            .overlay {
+                if account.isChangingPhoto {
+                    ZStack {
+                        Rectangle().fill(.ultraThinMaterial)
+                        ProgressView()
+                    }
+                    .transition(.opacity)
+                }
+            }
+            .clipShape(.circle)
+            .padding(Spacing.xxs)
+            .background { Circle().fill(AppColor.white).elevation(.thumb) }
+            .overlay(alignment: .bottomTrailing) {
+                if me.photoUrl == nil {
+                    Image(systemName: "camera.fill")
+                        .font(.footnote.weight(.semibold))
+                        .foregroundStyle(AppColor.accent)
+                        .padding(Spacing.sm)
+                        .background { Circle().fill(AppColor.white).elevation(.thumb) }
+                }
+            }
+            .animation(Motion.fade, value: account.isChangingPhoto)
+            .contentShape(.circle)
+    }
+
+    /// Goes on if the profile is closed meanwhile: the store shows the new photo wherever it is.
+    private func save(_ item: PhotosPickerItem) {
+        Task {
+            do {
+                guard let data = try await item.loadTransferable(type: Data.self) else { throw URLError(.cannotDecodeContentData) }
+                try await account.setPhoto(jpeg: AccountPhoto.jpeg(from: data))
+            } catch {
+                failure = (error as? APIError)?.userMessage ?? .errorGeneric
+            }
+        }
+    }
+
+    private func remove() {
+        Task {
+            do throws(APIError) { try await account.removePhoto() } catch { failure = error.userMessage }
+        }
     }
 }
 

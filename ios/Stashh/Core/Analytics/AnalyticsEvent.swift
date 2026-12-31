@@ -59,7 +59,7 @@ enum AnalyticsEvent: Equatable, Sendable {
     /// `library` is the app's own: the web's library has no categories.
     enum CategoryEntry: String, Sendable { case home, search, library }
     /// `widget` is the app's own.
-    enum PlaceEntry: String, Sendable { case mapPin = "map_pin", home, list, search, area, nearby, recent, category, widget }
+    enum PlaceEntry: String, Sendable { case mapPin = "map_pin", home, list, search, area, nearby, recent, category, scan, widget }
     /// `map` is the app's own.
     enum LocationSurface: String, Sendable { case profile, homePrompt = "home_prompt", map }
 }

@@ -66,10 +66,6 @@ struct PlaceSource: Codable, Sendable, Hashable {
     let authorUsername: String?
 }
 
-enum SourceType: String, Codable, Sendable {
-    case reel, post, story, tiktok
-}
-
 // MARK: - OpeningPeriod
 
 /// One Google opening period. A `nil` `close` means open around the clock.

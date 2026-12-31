@@ -113,8 +113,10 @@ final class APIClient: Sendable {
             }
         }
 
-        // Encode body if present
-        if let body = endpoint.body {
+        if let jpeg = endpoint.jpeg {
+            request.setValue("image/jpeg", forHTTPHeaderField: "Content-Type")
+            request.httpBody = jpeg
+        } else if let body = endpoint.body {
             do {
                 let encoder = JSONEncoder()
                 encoder.keyEncodingStrategy = .convertToSnakeCase

@@ -99,6 +99,8 @@ struct PlaceGrid: View {
     let places: [Place]
     let entry: AnalyticsEvent.PlaceEntry
     var known: PlaceMeta.Known?
+    /// In a sheet, which opens the place over itself; elsewhere the app does.
+    var onOpen: ((Place) -> Void)?
 
     @Environment(Router.self) private var router
     @Environment(\.dynamicTypeSize) private var typeSize
@@ -113,7 +115,9 @@ struct PlaceGrid: View {
     var body: some View {
         LazyVGrid(columns: columns, spacing: Spacing.section) {
             ForEach(places) { place in
-                PlaceTile(place: place, known: known) { router.open(place, entry: entry) }
+                PlaceTile(place: place, known: known) {
+                    if let onOpen { onOpen(place) } else { router.open(place, entry: entry) }
+                }
             }
         }
     }

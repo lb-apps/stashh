@@ -33,6 +33,8 @@ private actor Account: AccountRepositoryProtocol {
     init(premiumAfter syncs: Int) { syncsLeft = syncs }
 
     func me() async throws(APIError) -> Me { throw .unauthorized }
+    func setPhoto(jpeg: Data) async throws(APIError) -> Me { throw .unauthorized }
+    func removePhoto() async throws(APIError) -> Me { throw .unauthorized }
     func billing() async throws(APIError) -> BillingStatus { .fixture(plan: .free) }
     func syncBilling() async throws(APIError) -> BillingStatus {
         syncsLeft -= 1
