@@ -495,3 +495,17 @@ popped. UIKit's `MKMapView` has had it, animated, for years.
 - "SwiftUI has no API for it" is not "Apple has none". Look in UIKit before writing a system behaviour by hand.
 - Record a gesture while it happens. Screenshots before and after hide what goes wrong in between.
 - After moving a view to UIKit, read the accessibility tree again: MapKit named every pin "Map pin".
+
+## 2026-12-31 — A step the owner has to do on their phone is checked before it is written down
+
+**Correction:** "hayir??" (long-pressing "Haritanda aç" offers no copy); "dur haritanda ac dedigi zaman app yukluyse
+direkt app'i acsin iste olmaz mi"
+
+**What happened:** The app's sign-in rested on copying the DM's link. Instagram gives a button's link no copy, so
+nobody could have signed in. I had taken "Instagram never opens the app" as final, but a custom URL scheme does.
+
+**How to apply:**
+- Instructions about someone else's app are a claim. Test them, or say they are untested.
+- When a platform blocks the direct way (universal links), try its other ways on a real device before designing
+  around it.
+- Data missing on a Vercel preview is CORS first: the API answers `stashh.me` only.
