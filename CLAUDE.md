@@ -394,10 +394,11 @@ transcript and caption; the DM assistant: DMs and post tips). The boundary is co
 
 - **iOS:** build in Xcode. Configs in `ios/Configurations/*.xcconfig`; runtime values (API base URL, Supabase keys) in `ios/Config/*.plist` per environment (Testing/Staging/Production).
   `ios/Config/*.plist` holds real credentials and is **gitignored** — on a fresh clone, copy each `ios/Config/<Env>.plist.example` to `ios/Config/<Env>.plist` and fill in the values before building.
-- **iOS CI and TestFlight:** `.github/workflows/ios.yml`. Every iOS change runs `StashhTests`; one that lands on `develop`
-  is archived with the Production scheme and uploaded to TestFlight (build number `<run>.<attempt>`), where the internal
-  group gets it by itself. It talks to `api.stashh.me`, so an app change that needs a new endpoint waits for that endpoint's
-  release. Signing keys and config values live in the GitHub environment `TestFlight`, open to `develop` only.
+- **iOS CI and TestFlight:** `.github/workflows/ios.yml` runs `StashhTests` on every iOS change. Xcode Cloud archives
+  the Production scheme when `develop` changes under `ios/` and gives it to the internal TestFlight group; Apple signs
+  it and sets the build number. `ios/ci_scripts/ci_post_clone.sh` writes the config from the workflow's environment
+  variables (`SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`). The build talks to `api.stashh.me`, so an app change that needs
+  a new endpoint waits for that endpoint's release.
 - **Backend dev:** `cd backend && npm run dev` — API **and** recognition worker (`src/start.ts`) on `:3000`; `src/index.ts` alone starts the API without the worker, so recognitions stay queued. OpenAPI at `localhost:3000/openapi.json`. Models are called through OpenRouter (`OPENROUTER_API_KEY`). `npm start` runs the compiled `dist/` (`npm run build` first), which is what the image does.
 - **Production:** containers from the root `compose.yaml` — `docker compose up -d --build --wait` on any Docker host with `deploy/*.env` filled in. `home-server`, the Mac mini on the home LAN (`ssh home-server`), follows `master`: a release merged there is live within about a minute (`deploy/update.sh` every minute from a LaunchDaemon; Docker runs in a Lima VM). Runbook: [docs/deploy.md](docs/deploy.md). Nothing runs in production on the development Mac.
 - **Web dev:** `cd web && npm run dev` → `localhost:3001`. The backend owns `:3000`, so the web app is pinned to `:3001` in `package.json` and `.claude/launch.json`. `npm run build` / `npm run typecheck` before calling web work done.
