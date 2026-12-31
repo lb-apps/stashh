@@ -48,6 +48,17 @@ Not in scope: App Store submission (needs in-app account deletion), iPad layout,
 
 ---
 
+## On the owner's phone: rounds after stage 6 (2026-12-31)
+
+- [x] Map: earlier splitting clusters, names beside pins, the card rail; profile header map; square area cards (PR 135)
+- [x] Profile photo (backend + app) and "Recent scans" from the profile (PR 136)
+- [x] Media caches with limits, `@concurrent` requests, nothing of a session in `Cache.db` (PR 137)
+- [x] Seven languages in the String Catalog: EN, TR + ZH-Hans, HI, ES, AR, FR. Seen on the small iPhone: home, place,
+      profile in each of the five; map, filter, search, category, scans, sign-out and welcome in Arabic; filter in French.
+      Not seen in the new languages: Premium, share extension, widgets. No native speaker has read the texts.
+- [ ] Production release: profile photos and the place names in "Recent scans" need the new backend
+- [ ] Instagram DM replies are Turkish only
+
 # District page (/app)
 
 Plan written 2026-11-27; owner's go-ahead the same day ("semtlere tıklandığı zaman, semtin kendi sayfası

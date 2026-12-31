@@ -95,9 +95,12 @@ actor AreaMaps {
         return (try? Data(contentsOf: file)).flatMap(UIImage.init(data:))?.preparingForDisplay()
     }
 
+    /// MapKit writes a map's labels in the app's language.
+    private nonisolated static let language = Bundle.main.preferredLocalizations.first ?? "en"
+
     /// About 11 m: a finer centre would only miss the cache.
     private nonisolated static func key(_ sheet: Sheet, _ center: Coordinate) -> String {
-        String(format: "\(sheet.rawValue)_%.4f_%.4f", center.latitude, center.longitude)
+        String(format: "\(sheet.rawValue)_\(language)_%.4f_%.4f", center.latitude, center.longitude)
     }
 
     private static func draw(_ sheet: Sheet, _ center: Coordinate) async -> UIImage? {

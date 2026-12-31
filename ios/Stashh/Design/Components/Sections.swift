@@ -40,7 +40,7 @@ struct PageSection<Content: View>: View {
                 .textStyle(.title2)
                 .foregroundStyle(AppColor.textPrimary)
             if showsChevron {
-                Image(systemName: "chevron.right")
+                Image(systemName: "chevron.forward")
                     .font(.headline)
                     .foregroundStyle(AppColor.textTertiary)
                     .accessibilityHidden(true)

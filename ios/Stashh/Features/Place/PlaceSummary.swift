@@ -24,7 +24,7 @@ struct PlaceHeader: View {
                     .frame(width: 84, height: 84)
                     .clipShape(.rounded(Radius.cta))
                     .overlay(alignment: .bottomTrailing) {
-                        CategorySticker(category: place.categoryGroup, width: 32).offset(x: 8, y: 8)
+                        CategorySticker(category: place.categoryGroup, width: 32).offset(forward: 8, y: 8)
                     }
                 VStack(alignment: .leading, spacing: Spacing.xs) {
                     HStack(spacing: Spacing.xs) {
