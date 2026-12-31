@@ -509,3 +509,15 @@ nobody could have signed in. I had taken "Instagram never opens the app" as fina
 - When a platform blocks the direct way (universal links), try its other ways on a real device before designing
   around it.
 - Data missing on a Vercel preview is CORS first: the API answers `stashh.me` only.
+
+## 2026-12-31 — iOS: do not switch off what the system does by default
+
+**Correction:** "ben asagi kaydirrirken apple maps interaktif sheet'i uzatiyor bizde neden oyle olmuyor? Native cozumler
+isityorum"
+
+**What happened:** The place sheet had `.presentationContentInteraction(.scrolls)`, which turns off the resize that every
+sheet with two heights has. Nothing explained why.
+
+**How to apply:**
+- A modifier that opts out of a system behaviour needs a reason written beside it. Without one, delete it.
+- Check a sheet by dragging its content, not only its handle.
