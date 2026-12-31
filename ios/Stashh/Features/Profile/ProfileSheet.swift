@@ -258,11 +258,15 @@ private struct SettingsSection: View {
                 } label: { Text(.profileLanguage).foregroundStyle(AppColor.textPrimary) }
             }
             LabeledContent {
-                switch location.status {
-                case .granted, .locating: EmptyView()
-                case .unknown: Button(.profileTurnOn) { Task { _ = await location.request(from: .profile) } }
-                case .denied: Button(.commonSettings, action: openSettings)
+                Group {
+                    switch location.status {
+                    case .granted, .locating: EmptyView()
+                    case .unknown: Button(.profileTurnOn) { Task { _ = await location.request(from: .profile) } }
+                    case .denied: Button(.commonSettings, action: openSettings)
+                    }
                 }
+                .buttonStyle(.glass)
+                .foregroundStyle(AppColor.accent)
             } label: {
                 Text(.profileLocation)
                 Text(locationHint)

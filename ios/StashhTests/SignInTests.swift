@@ -16,6 +16,8 @@ struct SignInLinkTests {
         "https://stashh.me/app/a/\(code)?next=premium",
         "Haritan hazır: https://stashh.me/app/a/\(code) 🗺️",
         "stashh.me/app/a/\(code).",
+        "https://l.instagram.com/?u=https%3A%2F%2Fstashh.me%2Fapp%2Fa%2F\(code)&e=AT0x-y",
+        "https://l.instagram.com/?u=https%3A%2F%2Fstashh.me%2Fapp%2Fa%2F\(code)%3Fnext%3Dpremium&e=AT0x-y",
     ])
     func found(_ text: String) {
         #expect(SignInLink(in: text)?.code == code)
