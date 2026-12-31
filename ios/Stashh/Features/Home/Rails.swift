@@ -141,30 +141,3 @@ struct AreaTile: View {
         .accessibilityAddTraits(.isButton)
     }
 }
-
-// MARK: - AreaStreets
-
-/// The neighbourhood's streets, fading in once they are drawn.
-private struct AreaStreets: View {
-    let center: Coordinate
-    @State private var image: UIImage?
-
-    init(center: Coordinate) {
-        self.center = center
-        _image = State(initialValue: AreaMaps.cached(at: center))
-    }
-
-    var body: some View {
-        ZStack {
-            if let image {
-                Image(uiImage: image).resizable().scaledToFill().transition(.opacity)
-            }
-        }
-        .accessibilityHidden(true)
-        .task {
-            guard image == nil else { return }
-            let drawn = await AreaMaps.shared.map(at: center)
-            withAnimation(Motion.fade) { image = drawn }
-        }
-    }
-}

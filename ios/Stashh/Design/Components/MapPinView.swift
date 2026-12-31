@@ -24,6 +24,13 @@ struct MapPinView: View {
     /// At full scale.
     static let diameter = disc + 2 * ring
 
+    /// About what the selected one covers, its name below included.
+    static func chosenFrame(around center: CGPoint, nameWidth: CGFloat) -> CGRect {
+        let radius = diameter * selectedScale / 2
+        let halfWidth = max(radius, nameWidth / 2 + Spacing.sm)
+        return CGRect(x: center.x - halfWidth, y: center.y - radius, width: 2 * halfWidth, height: 2 * radius + Spacing.section)
+    }
+
     var body: some View {
         CategoryGlyph(category: category, size: 20)
             .frame(width: Self.disc, height: Self.disc)

@@ -40,6 +40,8 @@ struct LibraryMap: UIViewRepresentable {
     /// The person, with the walking circles around them.
     let here: Coordinate?
     let move: MapMove?
+    /// How much of the map's bottom is under other things. What it shows stays clear of them.
+    let coveredBottom: CGFloat
     let open: (Place) -> Void
     /// The map came to rest: its middle, and how many metres it shows from side to side.
     let rested: (Coordinate, Double) -> Void
@@ -100,6 +102,7 @@ final class LibraryMapCoordinator: NSObject {
     private var here: Coordinate?
     private var rings: [Ring] = []
 
+    private var coveredBottom: CGFloat = 0
     private var move: MapMove?
     private var waiting: MapMove?
     private var flight: MapFlight?
@@ -110,6 +113,8 @@ final class LibraryMapCoordinator: NSObject {
     private static let clusterSpan = 0.001_5
     /// Between two looks at which names fit while the map moves, in seconds.
     private static let namingPause = 0.12
+    /// The blue dot with its white ring.
+    private static let personSize = CGSize(width: 24, height: 24)
     /// Dots, as maps draw a way on foot.
     private static let footsteps: [NSNumber] = [0.1, 8]
 
@@ -145,6 +150,7 @@ final class LibraryMapCoordinator: NSObject {
     func update(to next: LibraryMap) {
         open = next.open
         rested = next.rested
+        coveredBottom = next.coveredBottom
         lay(next.places)
         select(next.selectedId)
         if next.here != here {
@@ -246,6 +252,9 @@ final class LibraryMapCoordinator: NSObject {
         var obstacles = rings.map { ring in
             CGRect(around: map.convert(ring.label.coordinate, toPointTo: map), size: RingLabelView.drawnSize)
         }
+        if let here {
+            obstacles.append(CGRect(around: map.convert(here.clLocation, toPointTo: map), size: Self.personSize))
+        }
         for annotation in map.annotations(in: map.visibleMapRect) {
             if let cluster = annotation as? MKClusterAnnotation {
                 let side = ClusterPinView.diameter
@@ -255,6 +264,10 @@ final class LibraryMapCoordinator: NSObject {
                 let side = view.diameter
                 let disc = CGRect(around: map.convert(pin.coordinate, toPointTo: map), size: CGSize(width: side, height: side))
                 views[id] = view
+                if view.isChosen {
+                    let name = nameSize(of: pin.place)
+                    obstacles.append(MapPinView.chosenFrame(around: CGPoint(x: disc.midX, y: disc.midY), nameWidth: name.width))
+                }
                 laid.append(MapLabels.Pin(id: id, disc: disc, name: view.isChosen ? nil : nameSize(of: pin.place)))
             }
         }
@@ -314,7 +327,13 @@ final class LibraryMapCoordinator: NSObject {
         stopFlight()
         switch move.kind {
         case .show(let region):
-            map.setRegion(region, animated: move.isAnimated && !reduceMotion)
+            let isAnimated = move.isAnimated && !reduceMotion
+            if coveredBottom > 0 {
+                let padding = UIEdgeInsets(top: map.safeAreaInsets.top, left: 0, bottom: coveredBottom, right: 0)
+                map.setVisibleMapRect(MKMapRect(region), edgePadding: padding, animated: isAnimated)
+            } else {
+                map.setRegion(region, animated: isAnimated)
+            }
         case .stand(let place):
             map.camera = MapFlight.overhead(place, distance: map.camera.centerCoordinateDistance).mkCamera
         case .circle(let place):

@@ -53,6 +53,8 @@ struct MapRequest: Equatable {
 
     let frame: Frame
     var filters = PlaceFilters()
+    /// Places to go through one by one, as cards along the bottom of the map.
+    var cards: [String] = []
 }
 
 // MARK: - Router

@@ -7,8 +7,8 @@ import SwiftUI
 
 // MARK: - PlacePhoto
 
-/// A place's photo over its category's gradient, which shows while the photo loads and stays when
-/// there is none. Fills the frame it is given; the caller sets the size and the shape.
+/// A place's photo: plain grey while it loads, the category's gradient and symbol where there is none.
+/// Fills the frame it is given; the caller sets the size and the shape.
 struct PlacePhoto: View {
     let url: String?
     let category: PlaceCategory
@@ -26,40 +26,52 @@ struct PlacePhoto: View {
     static func maxPixels(drawnSize: CGFloat) -> Int { Int(drawnSize * pixelsPerPoint) }
 
     var body: some View {
+        Group {
+            if let source {
+                LoadedPhoto(url: source, maxPixels: maxPixels) { art }
+                    // Another URL is another photo: it starts from its own cache entry.
+                    .id(source)
+            } else {
+                art
+            }
+        }
+        .clipped()
+        .accessibilityHidden(true)
+    }
+
+    private var art: some View {
         Rectangle()
             .fill(AppGradient.category(category))
             .background(AppColor.surfaceCard)
             .overlay {
                 CategoryGlyph(category: category, size: glyphSize).opacity(0.5)
             }
-            .overlay {
-                if let source {
-                    LoadedPhoto(url: source, maxPixels: maxPixels)
-                        // Another URL is another photo: it starts from its own cache entry.
-                        .id(source)
-                }
-            }
-            .clipped()
-            .accessibilityHidden(true)
     }
 }
 
 // MARK: - LoadedPhoto
 
-private struct LoadedPhoto: View {
+private struct LoadedPhoto<Fallback: View>: View {
     let url: URL
     let maxPixels: Int
+    /// For a photo that does not come, as without a connection.
+    let fallback: Fallback
     @State private var image: UIImage?
+    @State private var isMissing = false
 
-    init(url: URL, maxPixels: Int) {
+    init(url: URL, maxPixels: Int, @ViewBuilder fallback: () -> Fallback) {
         self.url = url
         self.maxPixels = maxPixels
+        self.fallback = fallback()
         // Already decoded: on screen in the first frame, with nothing to fade.
         _image = State(initialValue: ImagePipeline.cached(url, maxPixels: maxPixels))
     }
 
     var body: some View {
-        Color.clear
+        AppColor.fill
+            .overlay {
+                if isMissing { fallback.transition(.opacity) }
+            }
             .overlay {
                 if let image {
                     Image(uiImage: image)
@@ -70,8 +82,13 @@ private struct LoadedPhoto: View {
             }
             .task {
                 guard image == nil else { return }
-                guard let loaded = try? await ImagePipeline.shared.image(for: url, maxPixels: maxPixels) else { return }
-                withAnimation(Motion.fade) { image = loaded }
+                let loaded = try? await ImagePipeline.shared.image(for: url, maxPixels: maxPixels)
+                // Scrolled away before it came: it is asked for again on return.
+                guard !Task.isCancelled else { return }
+                withAnimation(Motion.fade) {
+                    image = loaded
+                    isMissing = loaded == nil
+                }
             }
     }
 }

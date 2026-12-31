@@ -6,36 +6,52 @@
 import MapKit
 import UIKit
 
-/// Small still maps of neighbourhoods, drawn once by MapKit and kept while the app runs.
-///
-/// MapKit has no way to leave its own labels out, and the cards write the name themselves. So a map
-/// is drawn several times larger than it is shown: the streets, parks and sea stay, and the labels
-/// become too small to read.
+/// Still maps of neighbourhoods and cities, drawn once by MapKit and kept while the app runs.
 actor AreaMaps {
 
     static let shared = AreaMaps()
 
     private nonisolated(unsafe) static let cache = NSCache<NSString, UIImage>()
 
-    /// Square, as every card is, so an area is drawn once whatever screen shows it.
-    private static let drawn = CGSize(width: 960, height: 960)
-    private static let kept = CGSize(width: 600, height: 600)
-    /// How much of the neighbourhood is in it, from side to side, in metres.
-    private static let width = 1_600.0
+    enum Sheet: String {
+        /// Behind a neighbourhood's name on its card: square, so it is drawn once whatever screen shows it.
+        ///
+        /// MapKit has no way to leave its own labels out, and the cards write the name themselves. So it
+        /// is drawn several times larger than it is shown: the streets, parks and sea stay, and the
+        /// labels become too small to read.
+        case neighbourhood
+        /// Across the top of the profile, with its labels: a phone's width and a little more.
+        case city
+
+        fileprivate var drawn: CGSize {
+            switch self {
+            case .neighbourhood: CGSize(width: 960, height: 960)
+            case .city: CGSize(width: 440, height: 300)
+            }
+        }
+        /// `nil` for the screen's own: MapKit turns down any larger one.
+        fileprivate var displayScale: CGFloat? { self == .neighbourhood ? 1 : nil }
+        /// The size it is kept at, where that is less than it is drawn at.
+        fileprivate var kept: CGSize? { self == .neighbourhood ? CGSize(width: 600, height: 600) : nil }
+        /// How much ground is in it from side to side, in metres.
+        fileprivate var width: Double { self == .city ? 16_000 : 1_600 }
+        fileprivate var height: Double { width * drawn.height / drawn.width }
+    }
+
     /// A point further from the middle than this many times the typical distance is a stray.
     private static let stray = 3.0
 
     private var inFlight: [String: Task<UIImage?, Never>] = [:]
 
-    nonisolated static func cached(at center: Coordinate) -> UIImage? {
-        cache.object(forKey: key(center) as NSString)
+    nonisolated static func cached(_ sheet: Sheet, at center: Coordinate) -> UIImage? {
+        cache.object(forKey: key(sheet, center) as NSString)
     }
 
-    func map(at center: Coordinate) async -> UIImage? {
-        let key = Self.key(center)
-        if let image = Self.cached(at: center) { return image }
+    func map(_ sheet: Sheet, at center: Coordinate) async -> UIImage? {
+        let key = Self.key(sheet, center)
+        if let image = Self.cached(sheet, at: center) { return image }
         if let task = inFlight[key] { return await task.value }
-        let task = Task { await Self.draw(center) }
+        let task = Task { await Self.draw(sheet, center) }
         inFlight[key] = task
         defer { inFlight[key] = nil }
         let image = await task.value
@@ -44,27 +60,28 @@ actor AreaMaps {
     }
 
     /// About 11 m: a finer centre would only miss the cache.
-    private nonisolated static func key(_ center: Coordinate) -> String {
-        String(format: "%.4f,%.4f", center.latitude, center.longitude)
+    private nonisolated static func key(_ sheet: Sheet, _ center: Coordinate) -> String {
+        String(format: "\(sheet.rawValue) %.4f,%.4f", center.latitude, center.longitude)
     }
 
-    private static func draw(_ center: Coordinate) async -> UIImage? {
+    private static func draw(_ sheet: Sheet, _ center: Coordinate) async -> UIImage? {
         let options = MKMapSnapshotter.Options()
         options.region = MKCoordinateRegion(
-            center: center.clLocation, latitudinalMeters: width, longitudinalMeters: width
+            center: center.clLocation, latitudinalMeters: sheet.height, longitudinalMeters: sheet.width
         )
-        options.size = drawn
+        options.size = sheet.drawn
         let configuration = MKStandardMapConfiguration()
         configuration.pointOfInterestFilter = .excludingAll
         options.preferredConfiguration = configuration
         options.traitCollection = await MainActor.run {
             UITraitCollection { traits in
                 traits.userInterfaceStyle = .light
-                traits.displayScale = 1
+                traits.displayScale = sheet.displayScale ?? UITraitCollection.current.displayScale
             }
         }
-        let snapshot = try? await MKMapSnapshotter(options: options).start()
-        return await snapshot?.image.byPreparingThumbnail(ofSize: kept)
+        guard let image = try? await MKMapSnapshotter(options: options).start().image else { return nil }
+        guard let kept = sheet.kept else { return image }
+        return await image.byPreparingThumbnail(ofSize: kept)
     }
 
     /// The middle of where the points gather. One far out, such as a place filed under the wrong

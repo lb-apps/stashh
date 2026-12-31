@@ -99,7 +99,7 @@ private struct NearYouSection: View {
     var body: some View {
         if let origin = location.coordinate {
             let nearest = Array(library.places.nearestFirst(to: origin).prefix(Self.limit))
-            PageSection(title: .homeNearYou, onMore: showOnMap, isEdgeToEdge: true) {
+            PageSection(title: .homeNearYou, onMore: { showOnMap(nearest) }, isEdgeToEdge: true) {
                 PlaceRail(places: nearest, entry: .home)
             }
         } else {
@@ -107,9 +107,9 @@ private struct NearYouSection: View {
         }
     }
 
-    private func showOnMap() {
+    private func showOnMap(_ nearest: [Place]) {
         analytics.track(.nearbyMapOpened(placeCount: library.places.count { $0.location != nil }, hasLocation: location.coordinate != nil))
-        router.showOnMap(MapRequest(frame: .nearby))
+        router.showOnMap(MapRequest(frame: .nearby, cards: nearest.map(\.id)))
     }
 }
 

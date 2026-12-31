@@ -51,10 +51,10 @@ struct PlaceTile: View {
 /// On a rail: one and a half to a screen, a 4:3 photo with the sticker straddling its bottom edge.
 struct PlaceCard: View {
     let place: Place
+    var photoHeight: CGFloat = 160
     let action: () -> Void
 
     static let width: CGFloat = 214
-    private static let photoHeight: CGFloat = 160
 
     @Environment(\.locale) private var locale
     @Environment(LocationStore.self) private var location
@@ -63,7 +63,7 @@ struct PlaceCard: View {
         Button(action: action) {
             VStack(alignment: .leading, spacing: 0) {
                 PlacePhoto(url: place.thumbnailUrl, category: place.categoryGroup, drawnSize: Self.width)
-                    .frame(width: Self.width, height: Self.photoHeight)
+                    .frame(width: Self.width, height: photoHeight)
                     .overlay(alignment: .topLeading) {
                         OpenChip(place: place).padding(Spacing.md)
                     }
@@ -77,7 +77,7 @@ struct PlaceCard: View {
             }
             .overlay(alignment: .topLeading) {
                 CategorySticker(category: place.categoryGroup, width: 36)
-                    .offset(x: Spacing.lg, y: Self.photoHeight - 19)
+                    .offset(x: Spacing.lg, y: photoHeight - 19)
             }
             .frame(width: Self.width)
             .background(AppColor.surfaceCard)
