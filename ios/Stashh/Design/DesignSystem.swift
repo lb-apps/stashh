@@ -79,6 +79,8 @@ enum AppColor {
 
     static let openTint = Color(hex: 0xDFF7E5)
     static let star = Color(hex: 0xF5B301)
+    /// Something chosen among others, as a set filter: lighter than a button, so the two are not mixed up.
+    static let selection = cobalt100
     /// Beside multicolour symbols, which are drawn in the system's colours.
     static let money = Color(.systemGreen)
 
@@ -193,6 +195,8 @@ struct TextStyle: Sendable, Hashable {
 
     /// A place's name on the map, the size maps write names in.
     static let mapName = TextStyle(size: 13, lineHeight: 15, weight: .semibold, scalesWith: .footnote)
+    /// Its category, under it.
+    static let mapCategory = TextStyle(size: 12, lineHeight: 14, weight: .semibold, scalesWith: .caption)
 
     /// Ratings, distances, counts beside text.
     static let numeralCaption = TextStyle(size: 15, lineHeight: 20, weight: .semibold, scalesWith: .subheadline)
@@ -365,6 +369,10 @@ enum Motion {
     static let pop = Animation.spring(duration: popDuration, bounce: popBounce)
     /// Larger moves: sheets of content, morphs.
     static let soft = Animation.spring(duration: 0.42, bounce: 0.14)
+    /// The system's sheets come and go on this spring (measured on iOS 27). What moves with them uses it too.
+    static let sheet = Spring(duration: 0.35, bounce: 0)
+    /// By now a sheet is where it was going.
+    static let sheetDuration = 0.5
     /// What spring motion becomes when Reduce Motion is on.
     static let fade = Animation.easeOut(duration: fadeDuration)
 

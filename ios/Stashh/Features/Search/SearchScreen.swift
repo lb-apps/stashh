@@ -24,19 +24,19 @@ struct SearchScreen: View {
         let results = query.allSatisfy(\.isWhitespace) ? nil : SearchResults(query: query, library: library, origin: location.coordinate)
         ScrollView {
             if let results {
-                if results.isEmpty {
-                    ContentUnavailableView.search(text: query)
-                        .padding(.top, Spacing.giant)
-                        .transition(arrival)
-                } else {
-                    SearchGroups(results: results, query: $query)
-                }
+                SearchGroups(results: results, query: $query)
             } else {
                 PageSection(title: .homeTypes) {
                     CategoryGrid(categories: library.index.categories) { router.open($0, entry: .search) }
                 }
                 .padding(.vertical, Spacing.xl)
                 .transition(arrival)
+            }
+        }
+        // Over the page, not in it: centred in what the keyboard and the bars leave.
+        .overlay {
+            if results?.isEmpty == true {
+                ContentUnavailableView.search(text: query).transition(arrival)
             }
         }
         // Groups come and go, and what stays slides to its new place.

@@ -13,6 +13,7 @@ extension Place {
         name: String = "Place",
         district: String? = nil,
         city: String? = nil,
+        country: String? = nil,
         location: Coordinate? = nil,
         category: PlaceCategory = .food,
         rating: Double? = nil,
@@ -23,14 +24,15 @@ extension Place {
         notes: String? = nil,
         savedAt: Date = Date(timeIntervalSince1970: 0),
         visitedAt: Date? = nil,
-        listIds: [String] = []
+        listIds: [String] = [],
+        tips: [VenueRecommendation] = []
     ) -> Place {
         Place(
             id: id, googlePlaceId: googlePlaceId, name: name, address: nil, shortFormattedAddress: nil, city: city,
-            district: district, country: nil, location: location, category: nil, categoryGroup: category,
+            district: district, country: country, location: location, category: nil, categoryGroup: category,
             rating: rating, ratingCount: nil, priceLevel: priceLevel, thumbnailUrl: nil, websiteUrl: nil,
             phoneNumber: nil, googleMapsUri: nil, businessStatus: businessStatus, instagramUsername: nil,
-            openingHours: hours, utcOffsetMinutes: utcOffsetMinutes, recommendations: [], notes: notes,
+            openingHours: hours, utcOffsetMinutes: utcOffsetMinutes, recommendations: tips, notes: notes,
             savedAt: savedAt, visitedAt: visitedAt, listIds: listIds, source: nil, distanceM: nil
         )
     }

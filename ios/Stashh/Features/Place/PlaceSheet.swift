@@ -27,6 +27,7 @@ struct PlaceSheet: View {
                 Color.clear.onAppear { dismiss() }
             }
         }
+        .onAppear(perform: router.placeAppeared)
         .presentationDetents([.medium, .large], selection: $router.placeDetent)
         .presentationDragIndicator(.visible)
         .presentationBackgroundInteraction(isOverMap ? .enabled(upThrough: .medium) : .disabled)

@@ -540,3 +540,18 @@ sheet with two heights has. Nothing explained why.
 **How to apply:**
 - Text laid over a map gets one line and a fixed largest width, with "…".
 - A photo on its way is a plain grey. The category's colour and icon stand in only where there is no photo at all.
+
+## 2027-01-01 — iOS: what moves together is one movement
+
+**Correction:** "haritada mekana tiklamak ve mekandayken bos yere tiklama, harita ve sheet animasyonlari ayni hizda ve
+surede senkron olmali", and "Apple boyle bir app yapsa nasil olurdu sorusunun cevabini veriyoruz"
+
+**How to apply:**
+- Measure the system's animation (a display link on the presentation layer) and run ours on the same spring, started
+  by the same event. A curve that merely looks close drifts apart.
+- A list grouped by a field that Google may leave out drops places silently. Check the data by country, not with
+  İstanbul alone.
+- Install each new build on the simulator the owner is watching, not only on the one used for tests.
+- An empty state goes where the framework's page puts it (`.overlay` on the scrolling container) and is looked at with
+  the keyboard up, with and without bars. "Klavye search bar gibi seyler safe areayi degistiriyor ama seninki
+  mumkun olan alanda kendisini ortalamiyor."

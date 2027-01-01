@@ -6,7 +6,7 @@
 import SwiftUI
 
 /// A page's filters as a row of native menus. Glass, as the system draws its controls; one that
-/// is set turns cobalt and says its value.
+/// is set takes the colour of a selection and says its value.
 struct FilterBar: View {
     @Binding var filters: GridFilters
     let options: GridFilters.Options
@@ -20,7 +20,7 @@ struct FilterBar: View {
             HStack(spacing: Spacing.sm) {
                 if options.openNow {
                     Button(action: toggleOpenNow) {
-                        FilterChipLabel(title: Text(.filterOpenNow), symbol: .openNow, isOn: filters.openNow, hasMenu: false)
+                        FilterChipLabel(title: Text(.filterOpenNow), symbol: .openNow, hasMenu: false)
                     }
                         .filterChip(isOn: filters.openNow)
                         .accessibilityAddTraits(filters.openNow ? .isSelected : [])
@@ -28,6 +28,8 @@ struct FilterBar: View {
                 if known != .category, !options.categories.isEmpty {
                     FilterMenu(title: .filterCategory, symbol: .category, options: options.categories, chosen: $filters.categories) {
                         String(localized: $0.label)
+                    } icon: {
+                        MenuIcon(name: $0.symbol, color: AppColor.pin($0))
                     }
                 }
                 if known != .area, !options.districts.isEmpty {
@@ -43,14 +45,17 @@ struct FilterBar: View {
                 if options.rating {
                     Menu {
                         Picker(selection: $filters.minRating) {
-                            Text(.filterAnyRating).tag(Double?.none)
-                            ForEach(GridFilters.ratingFloors, id: \.self) { Text(floor($0)).tag(Double?.some($0)) }
+                            Label { Text(.filterAnyRating) } icon: { MenuIcon(name: "star", color: AppColor.star) }
+                                .tag(Double?.none)
+                            ForEach(GridFilters.ratingFloors, id: \.self) { rating in
+                                Label { Text(floor(rating)) } icon: { MenuIcon(name: "star.fill", color: AppColor.star) }
+                                    .tag(Double?.some(rating))
+                            }
                         } label: { Text(.filterRating) }
                     } label: {
                         FilterChipLabel(
                             title: filters.minRating.map { Text(floor($0)) } ?? Text(.filterRating),
-                            symbol: .rating,
-                            isOn: filters.minRating != nil
+                            symbol: .rating
                         )
                     }
                     .filterChip(isOn: filters.minRating != nil)
@@ -58,13 +63,14 @@ struct FilterBar: View {
                 if options.visit {
                     Menu {
                         Picker(selection: $filters.visit) {
-                            ForEach(VisitFilter.allCases) { Text($0.label).tag($0) }
+                            ForEach(VisitFilter.allCases) { visit in
+                                Label { Text(visit.label) } icon: { visit.menuIcon }.tag(visit)
+                            }
                         } label: { Text(.filterVisit) }
                     } label: {
                         FilterChipLabel(
                             title: Text(filters.visit == .all ? .filterVisit : filters.visit.label),
-                            symbol: .visit,
-                            isOn: filters.visit != .all
+                            symbol: .visit
                         )
                     }
                     .filterChip(isOn: filters.visit != .all)

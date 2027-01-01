@@ -29,7 +29,7 @@ struct MapScreen: View {
 
     /// The place whose half-height card is up. Under the full card nobody sees the map.
     private var visited: Place? {
-        guard router.tab == .map, router.placeDetent == .medium else { return nil }
+        guard router.tab == .map, router.isPlaceUp, router.placeDetent == .medium else { return nil }
         return router.openPlaceId.flatMap(library.place)
     }
 
@@ -40,7 +40,9 @@ struct MapScreen: View {
             here: location.coordinate,
             move: model.move,
             coveredBottom: railTop.map { max(0, mapHeight - $0) } ?? 0,
+            showsTips: router.tab == .map && router.sheet == nil,
             open: { router.open($0, entry: .mapPin) },
+            tappedGround: router.closePlace,
             rested: { model.rested(at: $0, metersAcross: $1) }
         )
         .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).maxY } action: { mapHeight = $0 }

@@ -37,6 +37,16 @@ Search), plus a share extension, widgets, Mixpanel and Premium. Branch `feat/ios
 - [ ] 15. TestFlight from `develop`: Xcode Cloud, not GitHub Actions (the owner, 2026-12-31), so no API key or certificate
       is kept anywhere. GitHub Actions still tests every iOS change. Left: the workflow itself (made once in Xcode), its
       two environment variables, the internal group, the first build on the phone.
+      App Store Connect has no app record yet: the name "Stashh" is taken there (2027-01-01), so the owner picks the
+      store name first. Bundle id `io.littlebigapps.stashh`, SKU `stashh-ios`, English (U.S.).
+- [ ] 16. Owner's round (2027-01-01): icons in the filter menus and no "Clear" row; a colour for what is selected; tips
+      that come up over a still map; map and card as one movement, a tap on the map closes the card; closer
+      neighbourhood maps; cities where Google names no district (all of Greece), with a country filter and search.
+      Left: the owner's pick of the selection colour (light cobalt is in); the web's neighbourhoods miss the same
+      cities (`web/lib/stashh/selectors.ts`, `neighborhoods`).
+- [ ] 17. Every accessibility feature Apple offers, across the app (owner, 2027-01-01): own branch after 16.
+- [ ] 18. Apple's AI in iOS 26 and 27 that suits Stashh (owner, 2027-01-01): research and present first, build only what
+      the owner picks.
 
 Stage 1 checked: 42 unit tests; `StashhAPITests` for auth, library, lists and places against the local backend
 (recognitions left out: they cost a real analysis); every screen in the simulator, TR and EN, iPhone 18 Pro and

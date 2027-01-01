@@ -66,6 +66,44 @@ struct OrderTests {
         #expect(places.areas(by: \.district).map(\.count) == [2, 1])
     }
 
+    @Test("A place without a district counts for its city")
+    func cityAsArea() {
+        let athens = Place.fixture(city: "Athina", country: "Greece", location: kadikoy)
+        let index = LibraryIndex(places: [athens, .fixture(district: "Moda", city: "İstanbul", country: "Türkiye", location: kadikoy)])
+        #expect(Set(index.neighbourhoods.map(\.name)) == ["Athina", "Moda"])
+        #expect(index.places(inArea: "Athina") == [athens])
+    }
+
+    @Test("Areas are found by name, city or country, in the person's language, give or take a letter", arguments: [
+        ("moda", ["Moda"]), ("istanbul", ["Moda"]), ("yunan", ["Athina"]), ("Greece", ["Athina"]),
+        ("Atina", ["Athina"]), ("atin", ["Athina"]), ("zzzz", []), ("  ", ["Athina", "Moda"]), ("mod", ["Moda"]), ("mxd", []),
+    ] as [(String, Set<String>)])
+    func areaSearch(query: String, names: Set<String>) {
+        let found = twoCountries.matching(query) { CountryName.localized($0, in: Locale(identifier: "tr")) }
+        #expect(Set(found.map(\.name)) == names)
+    }
+
+    @Test("Areas narrow to a country")
+    func areaCountries() {
+        #expect(Set(twoCountries.countries()) == ["Greece", "Türkiye"])
+        #expect(twoCountries.matching("", in: ["Greece"], countryName: \.self).map(\.name) == ["Athina"])
+        #expect(twoCountries.matching("moda", in: ["Greece"], countryName: \.self).isEmpty)
+    }
+
+    private var twoCountries: [Area] {
+        [
+            Place.fixture(city: "Athina", country: "Greece", location: kadikoy),
+            .fixture(district: "Moda", city: "İstanbul", country: "Türkiye", location: kadikoy),
+        ].areas(by: \.area)
+    }
+
+    @Test("Countries are said in the person's language, unknown ones as stored")
+    func countryNames() {
+        #expect(CountryName.localized("Greece", in: Locale(identifier: "tr")) == "Yunanistan")
+        #expect(CountryName.localized("Türkiye", in: Locale(identifier: "fr")) == "Turquie")
+        #expect(CountryName.localized("Nowhere", in: Locale(identifier: "tr")) == "Nowhere")
+    }
+
     @Test("Distances read as people say them", arguments: [
         (4.0, "0 m"), (348.0, "350 m"), (970.0, "970 m"), (997.0, "1 km"), (2_140.0, "2,1 km"), (17_300.0, "17 km"),
     ])

@@ -52,6 +52,31 @@ extension String {
     }
 }
 
+extension String {
+    /// Whether a name is the one typed, whole or in part, give or take a letter: places are stored under
+    /// their local names, so "Atina" has to find "Athina".
+    func isNamed(like query: String) -> Bool {
+        let key = query.trimmingCharacters(in: .whitespacesAndNewlines).foldedForSearch
+        let name = foldedForSearch
+        if name.contains(key) { return true }
+        // Shorter words are a letter away from too much.
+        guard key.count >= 4 else { return false }
+        return name.split(whereSeparator: \.isWhitespace).contains { word in
+            (key.count - 1...key.count + 1).contains { word.prefix($0).isOneLetterAway(from: key) }
+        }
+    }
+}
+
+private extension Substring {
+    /// One letter more, less or different.
+    func isOneLetterAway(from other: String) -> Bool {
+        let (short, long) = count <= other.count ? (Array(self), Array(other)) : (Array(other), Array(self))
+        guard long.count - short.count <= 1 else { return false }
+        let same = zip(short, long).prefix { $0 == $1 }.count
+        return short.dropFirst(long.count == short.count ? same + 1 : same) == long.dropFirst(same + 1)
+    }
+}
+
 extension Sequence where Element == Place {
     func matching(_ query: String, categoryName: (PlaceCategory) -> String) -> [Place] {
         let query = query.trimmingCharacters(in: .whitespacesAndNewlines).foldedForSearch
@@ -83,10 +108,37 @@ extension Sequence where Element == Place {
 
     /// Areas that can be drawn on a map: at least one of their places has a location.
     func areas(by area: (Place) -> String?) -> [Area] {
-        let points = Dictionary(grouping: self, by: area).mapValues { $0.compactMap(\.location) }
+        let places = Dictionary(grouping: self, by: area)
         return counted(by: area).compactMap { name, count in
-            guard let points = points[name], !points.isEmpty else { return nil }
-            return Area(name: name, count: count, points: points)
+            guard let places = places[name] else { return nil }
+            let points = places.compactMap(\.location)
+            guard !points.isEmpty else { return nil }
+            return Area(
+                name: name, count: count, points: points,
+                country: places.counted(by: \.country).first?.key, cities: Set(places.compactMap(\.city))
+            )
+        }
+    }
+}
+
+extension Sequence where Element == Area {
+    /// The countries they are in, the one with the most of them first.
+    func countries() -> [String] {
+        var counts: [String: (order: Int, count: Int)] = [:]
+        for country in compactMap(\.country) {
+            let order = counts.count
+            counts[country, default: (order, 0)].count += 1
+        }
+        return counts.sorted { ($1.value.count, $0.value.order) < ($0.value.count, $1.value.order) }.map(\.key)
+    }
+
+    /// By their own name, their city's or their country's, whichever the person types.
+    func matching(_ query: String, in countries: Set<String> = [], countryName: (String) -> String) -> [Area] {
+        filter { area in
+            guard countries.isEmpty || area.country.map(countries.contains) == true else { return false }
+            guard !query.allSatisfy(\.isWhitespace) else { return true }
+            let names = [area.name, area.country, area.country.map(countryName)].compactMap(\.self) + area.cities
+            return names.contains { $0.isNamed(like: query) }
         }
     }
 }

@@ -11,5 +11,9 @@ struct Area: Identifiable, Hashable, Sendable {
     let count: Int
     /// At least one.
     let points: [Coordinate]
+    /// As it is stored, in English; `nil` where Google names none.
+    let country: String?
+    /// The cities its places are in.
+    let cities: Set<String>
     var id: String { name }
 }

@@ -15,19 +15,21 @@ struct MapPlaceName: View {
     static let gap: CGFloat = Spacing.xxs
     /// A longer name ends in an ellipsis.
     static let maxWidth: CGFloat = 120
+    /// Between the name and its category.
+    private static let lineGap: CGFloat = Spacing.hairline
     private static let edge: CGFloat = 2
     /// Larger text would leave room for no names at all.
     private static let largestType = (swiftUI: DynamicTypeSize.xxLarge, uiKit: UIContentSizeCategory.extraExtraLarge)
 
     var body: some View {
-        VStack(alignment: side == .leading ? .trailing : .leading, spacing: 0) {
+        VStack(alignment: side == .leading ? .trailing : .leading, spacing: Self.lineGap) {
             Text(name)
                 .textStyle(.mapName)
                 .foregroundStyle(AppColor.textPrimary)
                 .lineLimit(1)
                 .dieCut(edge: Self.edge)
             Text(category.label)
-                .textStyle(.nano.weight(.semibold))
+                .textStyle(.mapCategory)
                 .foregroundStyle(AppColor.textSecondary)
                 .lineLimit(1)
                 .dieCut(edge: Self.edge)
@@ -42,8 +44,8 @@ struct MapPlaceName: View {
     static func size(name: String, category: PlaceCategory, type: UIContentSizeCategory) -> CGSize {
         let traits = UITraitCollection(preferredContentSizeCategory: min(type, largestType.uiKit))
         let title = measure(name, .mapName, .footnote, traits)
-        let subtitle = measure(String(localized: category.label), .nano, .caption2, traits)
-        return CGSize(width: min(max(title.width, subtitle.width), maxWidth), height: title.height + subtitle.height)
+        let subtitle = measure(String(localized: category.label), .mapCategory, .caption1, traits)
+        return CGSize(width: min(max(title.width, subtitle.width), maxWidth), height: title.height + lineGap + subtitle.height)
     }
 
     private static func measure(

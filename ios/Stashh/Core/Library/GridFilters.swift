@@ -8,6 +8,7 @@ import Foundation
 /// What a page of places (a category's, the newest saves) can be narrowed by. Empty is "any".
 struct GridFilters: Equatable, Sendable {
     var categories: Set<PlaceCategory> = []
+    /// Neighbourhoods, and cities where there are none.
     var districts: Set<String> = []
     var openNow = false
     var prices: Set<Int> = []
@@ -22,7 +23,7 @@ struct GridFilters: Equatable, Sendable {
         guard isActive else { return places }
         return places.filter { place in
             (categories.isEmpty || categories.contains(place.categoryGroup))
-                && (districts.isEmpty || place.district.map(districts.contains) == true)
+                && (districts.isEmpty || place.area.map(districts.contains) == true)
                 && (!openNow || place.isOpen(at: now) == true)
                 && (prices.isEmpty || place.priceLevel.map(prices.contains) == true)
                 && (minRating.map { floor in (place.rating ?? 0) >= floor } ?? true)
@@ -46,7 +47,7 @@ struct GridFilters: Equatable, Sendable {
             let categories = places.categories().map(\.category)
             self.categories = categories.count > 1 ? categories : []
 
-            let districts = places.counted(by: \.district)
+            let districts = places.counted(by: \.area)
             let located = districts.reduce(0) { $0 + $1.count }
             self.districts = districts.count > 1 || narrows(located) ? districts.map(\.key) : []
 

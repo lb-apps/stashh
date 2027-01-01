@@ -13,6 +13,7 @@ final class LibraryMapCoordinator: NSObject {
     private weak var map: LibraryMapView?
     private var open: (Place) -> Void = { _ in }
     private var rested: (Coordinate, Double) -> Void = { _, _ in }
+    private var tappedGround: () -> Void = {}
 
     private var pins: [String: PlaceAnnotation] = [:]
     /// Added and not on screen yet; pins that only leave a cluster do not land again.
@@ -34,6 +35,11 @@ final class LibraryMapCoordinator: NSObject {
     private var flight: MapFlight?
     private var link: CADisplayLink?
     private var clock = (last: 0.0, elapsed: 0.0)
+    /// What the finger on the map has just ended.
+    private var interrupted: MapFlight.Destination?
+
+    private let tips = MapTipShow()
+    private var showsTips = false
 
     /// Closer than one place's own map: places in one street have to come apart.
     private static let clusterSpan = 0.001_5
@@ -71,11 +77,17 @@ final class LibraryMapCoordinator: NSObject {
         touch.cancelsTouchesInView = false
         touch.delegate = self
         map.addGestureRecognizer(touch)
+
+        let tap = UITapGestureRecognizer(target: self, action: #selector(tapped))
+        tap.cancelsTouchesInView = false
+        tap.delegate = self
+        map.addGestureRecognizer(tap)
     }
 
     func update(to next: LibraryMap) {
         open = next.open
         rested = next.rested
+        tappedGround = next.tappedGround
         coveredBottom = next.coveredBottom
         lay(next.places)
         select(next.selectedId)
@@ -88,6 +100,15 @@ final class LibraryMapCoordinator: NSObject {
             move = next.move
             if let move { perform(move) }
         }
+        if next.showsTips != showsTips {
+            showsTips = next.showsTips
+            if showsTips { startTips() } else { stopTips() }
+        }
+    }
+
+    func stop() {
+        stopFlight()
+        stopTips()
     }
 
     // MARK: Pins
@@ -249,7 +270,8 @@ final class LibraryMapCoordinator: NSObject {
             waiting = move
             return
         }
-        let circled = flight?.destination
+        let circled = flight?.destination ?? interrupted
+        interrupted = nil
         stopFlight()
         switch move.kind {
         case .show(let region):
@@ -275,7 +297,8 @@ final class LibraryMapCoordinator: NSObject {
 
     private func fly(to destination: MapFlight.Destination, from map: MKMapView) {
         flight = MapFlight(to: destination, from: MapCamera(map.camera))
-        clock = (last: 0, elapsed: 0)
+        // From this moment on, not from the first frame: the sheet is already on its way.
+        clock = (last: CACurrentMediaTime(), elapsed: 0)
         let link = CADisplayLink(target: self, selector: #selector(flyOn))
         link.add(to: .main, forMode: .common)
         self.link = link
@@ -284,20 +307,20 @@ final class LibraryMapCoordinator: NSObject {
     @objc private func flyOn(_ link: CADisplayLink) {
         guard let map, let flight else { return stopFlight() }
         // After a pause, as when the app was away, the flight goes on from where it was.
-        let step = clock.last == 0 ? 0 : min(link.targetTimestamp - clock.last, 0.1)
+        let step = min(max(0, link.targetTimestamp - clock.last), 0.1)
         let before = clock.elapsed
         clock = (last: link.targetTimestamp, elapsed: before + step)
         map.camera = flight.camera(after: clock.elapsed).mkCamera
         if flight.isOver(after: clock.elapsed) {
             stopFlight()
             rest()
-        } else if before < flight.duration, clock.elapsed >= flight.duration, case .around(let place) = flight.destination {
+        } else if before < MapFlight.duration, clock.elapsed >= MapFlight.duration, case .around(let place) = flight.destination {
             // The map never rests while it circles a place, but it has arrived.
             rested(place, MapCamera(map.camera).metersAcross(aspect: aspect(of: map)))
         }
     }
 
-    func stopFlight() {
+    private func stopFlight() {
         link?.invalidate()
         link = nil
         flight = nil
@@ -306,11 +329,70 @@ final class LibraryMapCoordinator: NSObject {
     private func rest() {
         guard let map, !map.bounds.isEmpty else { return }
         rested(Coordinate(map.centerCoordinate), MapCamera(map.camera).metersAcross(aspect: aspect(of: map)))
+        startTips()
     }
 
     /// Whoever touches the map takes over.
     @objc private func touched(_ touch: UIGestureRecognizer) {
-        if touch.state == .began { stopFlight() }
+        switch touch.state {
+        case .began:
+            interrupted = flight?.destination
+            stopFlight()
+        case .changed:
+            // Dragged: the map is no longer about that place.
+            interrupted = nil
+        default:
+            break
+        }
+    }
+
+    /// On the map itself, not on something that lies on it.
+    @objc private func tapped(_ tap: UITapGestureRecognizer) {
+        tappedGround()
+    }
+
+    // MARK: Tips
+
+    private func startTips() {
+        guard showsTips else { return }
+        tips.start(
+            among: { [weak self] in self?.talkative ?? [] },
+            show: { [weak self] in self?.say($0) }
+        )
+    }
+
+    private func stopTips() {
+        tips.stop()
+    }
+
+    /// The places on screen with a tip, and room for it above them.
+    private var talkative: [Place] {
+        guard let map, !map.bounds.isEmpty else { return [] }
+        let room = tipRoom(in: map)
+        return map.annotations(in: map.visibleMapRect).compactMap { annotation in
+            guard
+                let pin = annotation as? PlaceAnnotation, !pin.place.recommendations.isEmpty,
+                let view = map.view(for: pin) as? PlacePinView, view.cluster == nil, !view.isChosen,
+                view.hasRoomForTip(at: map.convert(pin.coordinate, toPointTo: map), in: room)
+            else { return nil }
+            return pin.place
+        }
+    }
+
+    private func say(_ tip: MapTip) -> (() -> Void)? {
+        guard let map, let pin = pins[tip.placeId], let view = map.view(for: pin) as? PlacePinView else { return nil }
+        view.say(tip.tip, at: map.convert(pin.coordinate, toPointTo: map), in: tipRoom(in: map), reduceMotion: reduceMotion)
+        return { [weak self, weak view] in view?.hush(reduceMotion: self?.reduceMotion ?? false) }
+    }
+
+    /// The part of the map with nothing over it: below the weather, above what lies along the bottom.
+    private func tipRoom(in map: MKMapView) -> CGRect {
+        let top = map.safeAreaInsets.top + Spacing.hitMin + 2 * Spacing.gutter
+        let bottom = max(coveredBottom, map.safeAreaInsets.bottom)
+        return CGRect(
+            x: Spacing.gutter, y: top,
+            width: max(0, map.bounds.width - 2 * Spacing.gutter), height: max(0, map.bounds.height - top - bottom)
+        )
     }
 
     private func open(_ cluster: MKClusterAnnotation) {
@@ -385,6 +467,7 @@ extension LibraryMapCoordinator: MKMapViewDelegate {
     }
 
     func mapViewDidChangeVisibleRegion(_ map: MKMapView) {
+        stopTips()
         layPinScale()
         layRings()
         if CACurrentMediaTime() - namedAt > Self.namingPause { layNames() }
@@ -402,6 +485,16 @@ extension LibraryMapCoordinator: UIGestureRecognizerDelegate {
     func gestureRecognizer(
         _ gesture: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer
     ) -> Bool { true }
+
+    func gestureRecognizer(_ gesture: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
+        guard gesture is UITapGestureRecognizer else { return true }
+        var view = touch.view
+        while let next = view, next !== map {
+            if next is MKAnnotationView || next is UIControl { return false }
+            view = next.superview
+        }
+        return true
+    }
 }
 
 private extension CGRect {

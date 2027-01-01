@@ -30,8 +30,12 @@ struct SearchResults {
         places = library.places.matching(query) { names[$0] ?? "" }.nearestFirst(to: origin)
         lists = library.lists.filter { hit($0.title) }
         categories = library.index.categories.filter { hit(names[$0.category] ?? "") }
-        neighbourhoods = library.index.neighbourhoods.filter { hit($0.name) }
-        // The city already typed in full has nothing left to narrow.
-        cities = library.index.cities.filter { hit($0.name) && $0.name.foldedForSearch != key }
+        neighbourhoods = library.index.neighbourhoods.filter { $0.name.isNamed(like: key) }
+        let areas = Set(neighbourhoods.map(\.name))
+        // The city already typed in full has nothing left to narrow, and one that is its own
+        // neighbourhood is in the group above.
+        cities = library.index.cities.filter {
+            $0.name.isNamed(like: key) && $0.name.foldedForSearch != key && !areas.contains($0.name)
+        }
     }
 }
