@@ -11,34 +11,34 @@ struct PlacesPage<Header: View>: View {
     let entry: AnalyticsEvent.PlaceEntry
     var known: PlaceMeta.Known?
     var listId: String?
-    /// What the page says when it has no places at all.
-    var emptyMessage: LocalizedStringResource = .filterNoMatch
     @ViewBuilder let header: Header
 
     @State private var filters = GridFilters()
+    /// The page's height between the bars.
+    @State private var room: CGFloat = 0
 
     var body: some View {
         let now = Date.now
         let shown = filters.apply(to: places, now: now)
         ScrollView {
-            LazyVStack(alignment: .leading, spacing: Spacing.xl) {
+            VStack(alignment: .leading, spacing: Spacing.xl) {
                 header
                 if !places.isEmpty {
                     FilterBar(filters: $filters, options: GridFilters.Options(places: places, now: now), known: known)
                 }
                 if shown.isEmpty {
-                    Text(places.isEmpty ? emptyMessage : .filterNoMatch)
-                        .textStyle(.body)
-                        .foregroundStyle(AppColor.textSecondary)
-                        .padding(.horizontal, Spacing.gutter)
-                        .padding(.vertical, Spacing.section)
+                    // Fills what the header leaves of the page, and so sits in the middle of it.
+                    NoPlacesView(isFiltered: !places.isEmpty)
+                        .frame(maxHeight: .infinity)
                 } else {
                     PlaceGrid(places: shown, entry: entry, known: known, listId: listId)
                         .padding(.horizontal, Spacing.gutter)
+                        .padding(.bottom, Spacing.section)
                 }
             }
-            .padding(.bottom, Spacing.section)
+            .frame(minHeight: room, alignment: .top)
         }
+        .onGeometryChange(for: CGFloat.self, of: \.size.height) { room = $0 }
         .animation(Motion.soft, value: shown.map(\.id))
         .sensoryFeedback(.selection, trigger: filters)
         .pageBackground()

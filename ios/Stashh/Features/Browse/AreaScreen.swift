@@ -15,7 +15,7 @@ struct AreaScreen: View {
     private static let mapHeight: CGFloat = 340
 
     var body: some View {
-        let places = library.index.places(inDistrict: name).nearestFirst(to: location.coordinate)
+        let places = library.index.places(inArea: name).nearestFirst(to: location.coordinate)
         PlacesPage(places: places, entry: .area, known: .area) {
             AreaMap(places: places)
                 .frame(height: Self.mapHeight)

@@ -18,7 +18,10 @@ struct LibraryMap: UIViewRepresentable {
     let move: MapMove?
     /// How much of the map's bottom is under other things. What it shows stays clear of them.
     let coveredBottom: CGFloat
+    /// Tips from the videos may come up over the places while the map is still.
+    let showsTips: Bool
     let open: (Place) -> Void
+    let tappedGround: () -> Void
     /// The map came to rest: its middle, and how many metres it shows from side to side.
     let rested: (Coordinate, Double) -> Void
 
@@ -38,6 +41,6 @@ struct LibraryMap: UIViewRepresentable {
     }
 
     static func dismantleUIView(_ map: LibraryMapView, coordinator: LibraryMapCoordinator) {
-        coordinator.stopFlight()
+        coordinator.stop()
     }
 }

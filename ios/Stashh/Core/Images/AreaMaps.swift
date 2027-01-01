@@ -37,8 +37,9 @@ actor AreaMaps {
         fileprivate var displayScale: CGFloat? { self == .neighbourhood ? 1 : nil }
         /// The size it is kept at, where that is less than it is drawn at.
         fileprivate var kept: CGSize? { self == .neighbourhood ? CGSize(width: 600, height: 600) : nil }
-        /// How much ground is in it from side to side, in metres.
-        fileprivate var width: Double { self == .city ? 16_000 : 1_600 }
+        /// How much ground is in it from side to side, in metres. A neighbourhood shows a few of its
+        /// streets, not all of them.
+        fileprivate var width: Double { self == .city ? 16_000 : 600 }
         fileprivate var height: Double { width * drawn.height / drawn.width }
     }
 
@@ -102,7 +103,7 @@ actor AreaMaps {
     private nonisolated static func key(_ sheet: Sheet, _ center: Coordinate) -> String {
         let degrees = FloatingPointFormatStyle<Double>(locale: Locale(identifier: "en_US_POSIX"))
             .precision(.fractionLength(4)).grouping(.never)
-        return "\(sheet.rawValue)_\(language)_\(center.latitude.formatted(degrees))_\(center.longitude.formatted(degrees))"
+        return "\(sheet.rawValue)_\(Int(sheet.width))m_\(language)_\(center.latitude.formatted(degrees))_\(center.longitude.formatted(degrees))"
     }
 
     private static func draw(_ sheet: Sheet, _ center: Coordinate) async -> UIImage? {

@@ -14,6 +14,8 @@ struct FilterMenu<Value: Hashable>: View {
     let name: (Value) -> String
     /// Where the name does not read aloud well, as "₺₺".
     var spokenName: ((Value) -> String)?
+    /// Where each option has a look of its own.
+    var icon: ((Value) -> MenuIcon)?
 
     private var summary: Text {
         let names = options.filter(chosen.contains).map(name)
@@ -26,20 +28,13 @@ struct FilterMenu<Value: Hashable>: View {
             ForEach(options, id: \.self) { option in
                 Toggle(isOn: $chosen[contains: option]) {
                     Text(name(option)).accessibilityLabel(spokenName?(option) ?? name(option))
+                    icon?(option)
                 }
             }
-            if !chosen.isEmpty {
-                Divider()
-                Button(.filterClear, systemImage: "xmark", action: clear)
-            }
         } label: {
-            FilterChipLabel(title: summary, symbol: symbol, isOn: !chosen.isEmpty)
+            FilterChipLabel(title: summary, symbol: symbol)
         }
         .menuActionDismissBehavior(.disabled)
         .filterChip(isOn: !chosen.isEmpty)
-    }
-
-    private func clear() {
-        chosen = []
     }
 }

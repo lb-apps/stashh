@@ -14,7 +14,11 @@ final class Router {
     var discoverPath: [Route] = []
     var listsPath: [Route] = []
     var searchPath: [Route] = []
-    var sheet: SheetRoute?
+    var sheet: SheetRoute? {
+        didSet { if openPlaceId == nil { isPlaceUp = false } }
+    }
+    /// The place's sheet has started to come up. Building it takes a moment after `sheet` is set.
+    private(set) var isPlaceUp = false
     /// Taken by the map once it is on screen.
     var mapRequest: MapRequest?
 
@@ -35,6 +39,14 @@ final class Router {
     func open(_ place: Place, entry: AnalyticsEvent.PlaceEntry) {
         prepare(entry: entry)
         sheet = .place(place.id)
+    }
+
+    func placeAppeared() {
+        isPlaceUp = openPlaceId != nil
+    }
+
+    func closePlace() {
+        if openPlaceId != nil { sheet = nil }
     }
 
     /// For a place that opens over a sheet, which presents it itself.

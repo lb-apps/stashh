@@ -9,7 +9,8 @@ import SwiftUI
 /// Where the map's camera is at every moment of its way to a place, which it then circles like a
 /// drone, or back to a flat map with north up.
 ///
-/// The place ends up above the half-height card: the camera looks at a point in front of it.
+/// The place ends up above the half-height card: the camera looks at a point in front of it. Card and
+/// camera are one movement, so the camera flies on the card's own spring.
 struct MapFlight {
 
     enum Destination: Equatable {
@@ -20,8 +21,8 @@ struct MapFlight {
 
     let destination: Destination
     let start: MapCamera
-    /// Seconds until the camera is there; longer for a longer way.
-    let duration: Double
+    /// Seconds until the camera is there.
+    static let duration = Motion.sheetDuration
 
     /// Close enough for the streets and the buildings around the place.
     static let distance = 1_400.0
@@ -36,28 +37,24 @@ struct MapFlight {
     init(to destination: Destination, from start: MapCamera) {
         self.destination = destination
         self.start = start
-        duration = switch destination {
-        case .around: min(2.2, 1 + 0.2 * max(0, log2(start.distance / Self.distance)))
-        case .level: 0.6
-        }
     }
 
     /// Circling a place goes on until somebody ends it.
     func isOver(after seconds: Double) -> Bool {
-        if case .level = destination { seconds >= duration } else { false }
+        if case .level = destination { seconds >= Self.duration } else { false }
     }
 
     func camera(after seconds: Double) -> MapCamera {
         switch destination {
         case .around(let place):
-            guard seconds > duration else { return approach(to: place, progress: seconds / duration) }
+            guard seconds > Self.duration else { return approach(to: place, progress: seconds / Self.duration) }
             var camera = approach(to: place, progress: 1)
-            camera.heading += 360 * (seconds - duration) / Self.lap
+            camera.heading += 360 * (seconds - Self.duration) / Self.lap
             camera.centerCoordinate = place.clLocation
             camera.centerCoordinate = Self.center(for: camera, share: 1)
             return camera
         case .level(let place):
-            return levelled(over: place, progress: min(1, seconds / duration))
+            return levelled(over: place, progress: min(1, seconds / Self.duration))
         }
     }
 
@@ -82,7 +79,7 @@ struct MapFlight {
             centerCoordinate: place.clLocation,
             distance: distance,
             // Turning starts with the approach, so there is no moment where one ends and the other begins.
-            heading: start.heading + 360 * progress * duration / Self.lap,
+            heading: start.heading + 360 * progress * Self.duration / Self.lap,
             pitch: min(start.pitch + (Self.pitch - start.pitch) * eased, max(start.pitch, Self.pitch * tilt))
         )
         camera.centerCoordinate = Self.center(for: camera, share: eased)
@@ -108,7 +105,7 @@ struct MapFlight {
     }
 
     private static func ease(_ progress: Double) -> Double {
-        progress * progress * (3 - 2 * progress)
+        Motion.sheet.value(target: 1, time: progress * duration) / Motion.sheet.value(target: 1, time: duration)
     }
 
     /// Where a camera pointed at a place has to look for the place to rise above the middle.
