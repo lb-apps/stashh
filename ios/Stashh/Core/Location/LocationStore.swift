@@ -5,6 +5,7 @@
 
 import CoreLocation
 import Observation
+import os
 
 /// Where the person is, for distances and "near you". Asks only when they ask for it, and follows
 /// them only while the app is open.
@@ -27,6 +28,8 @@ final class LocationStore {
     private static let significantMove = 40.0
     /// How long an answer waits to learn where the person is.
     private static let patience = Duration.seconds(6)
+    /// A fix older than this is where they were, not where they are.
+    private static let freshness: TimeInterval = 60
 
     private var updates: Task<Void, Never>?
     private let analytics: any Analytics
@@ -79,18 +82,12 @@ final class LocationStore {
     var isAllowed: Bool { Self.status(for: CLLocationManager().authorizationStatus) == .granted }
 
     /// Where the person is now, for an answer given while the app is not open. Never prompts.
+    /// What was known before the app went to sleep does not count: they may be in another city.
     func fix() async -> Coordinate? {
-        if let coordinate { return coordinate }
+        if updates != nil, let coordinate { return coordinate }
         guard isAllowed else { return nil }
-        let isFollowing = updates != nil
-        follow()
-        defer { if !isFollowing { pause() } }
-        let found = Observations { [weak self] in self?.coordinate }
         return await withTaskGroup(of: Coordinate?.self) { group in
-            group.addTask {
-                for await coordinate in found { if let coordinate { return coordinate } }
-                return nil
-            }
+            group.addTask { await self.nextFix() }
             group.addTask {
                 try? await Task.sleep(for: Self.patience)
                 return nil
@@ -98,6 +95,21 @@ final class LocationStore {
             defer { group.cancelAll() }
             return await group.next() ?? nil
         }
+    }
+
+    private func nextFix() async -> Coordinate? {
+        do {
+            for try await update in CLLocationUpdate.liveUpdates(.default) {
+                receive(update)
+                if status == .denied { return nil }
+                if let location = update.location, -location.timestamp.timeIntervalSinceNow < Self.freshness {
+                    return coordinate
+                }
+            }
+        } catch {
+            Log.location.error("No location for an answer: \(error, privacy: .public)")
+        }
+        return nil
     }
 
     private func follow() {
