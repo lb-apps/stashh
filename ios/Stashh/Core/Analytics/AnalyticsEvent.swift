@@ -52,12 +52,13 @@ enum AnalyticsEvent: Equatable, Sendable {
     enum CTASurface: String, Sendable { case signedOut = "signed_out", invalidLink = "invalid_link" }
     enum ListCreationEntry: String, Sendable { case place, empty }
     /// `search` is the app's own: the web counts such a list as opened from home.
-    enum ListEntry: String, Sendable { case home, lists, search }
+    /// `system` is the app's own: Spotlight, Siri and Shortcuts.
+    enum ListEntry: String, Sendable { case home, lists, search, system }
     enum AreaEntry: String, Sendable { case home, areas, search }
     /// `library` is the app's own: the web's library has no categories.
     enum CategoryEntry: String, Sendable { case home, search }
-    /// `widget` is the app's own.
-    enum PlaceEntry: String, Sendable { case mapPin = "map_pin", home, list, search, area, nearby, recent, category, scan, widget }
+    /// `widget` and `system` (Spotlight, Siri and Shortcuts) are the app's own.
+    enum PlaceEntry: String, Sendable { case mapPin = "map_pin", home, list, search, area, nearby, recent, category, scan, widget, system }
     /// `map` is the app's own.
     enum LocationSurface: String, Sendable { case profile, homePrompt = "home_prompt", map }
 }

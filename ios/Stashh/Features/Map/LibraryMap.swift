@@ -20,6 +20,8 @@ struct LibraryMap: UIViewRepresentable {
     let coveredBottom: CGFloat
     /// Tips from the videos may come up over the places while the map is still.
     let showsTips: Bool
+    /// A tip in the person's language.
+    let words: (VenueRecommendation) -> String
     let open: (Place) -> Void
     let tappedGround: () -> Void
     /// The map came to rest: its middle, and how many metres it shows from side to side.

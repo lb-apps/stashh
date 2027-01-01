@@ -19,7 +19,7 @@ struct RecentPlacesView: View {
             } else if let place = places.first {
                 NewestPlace(place: place).widgetURL(place.url)
             }
-        case .empty, .needsLocation:
+        case .empty, .needsLocation, .nothingNearby:
             WidgetNotice(symbol: "square.and.arrow.up", text: .widgetEmpty)
         }
     }

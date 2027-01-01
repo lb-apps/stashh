@@ -11,7 +11,10 @@ import SwiftUI
 @Observable
 final class Router {
     var tab: AppTab = .discover
-    var discoverPath: [Route] = []
+    var discoverPath: [Route] = [] {
+        // Back from the map takes the card that lies over it along.
+        didSet { if oldValue.last == .nearby, discoverPath.last != .nearby { closePlace() } }
+    }
     var listsPath: [Route] = []
     var searchPath: [Route] = []
     var sheet: SheetRoute? {
@@ -28,6 +31,12 @@ final class Router {
     /// The place whose sheet is up, for the pin that stands for it.
     var openPlaceId: String? {
         if case .place(let id) = sheet { id } else { nil }
+    }
+
+    /// The map the person is looking at: a place opens over it without covering it for touches.
+    var mapInFront: MapPage? {
+        if tab == .map { return .library }
+        return tab == .discover && discoverPath.last == .nearby ? .nearby : nil
     }
 
     private let analytics: any Analytics

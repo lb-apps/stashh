@@ -3,6 +3,7 @@
 //  Stashh
 //
 
+import AppIntents
 import Foundation
 import Observation
 import WidgetKit
@@ -39,9 +40,14 @@ final class AppState {
     let location: LocationStore
     let weather: WeatherStore
     let router: Router
+    let tips = TipTranslations()
 
     /// Whose library is open.
     private var person: String?
+    private let spotlight = SpotlightIndex()
+    private var session: Task<Void, Never>?
+    /// Keep what is made from the library in step with it.
+    private var followers: Task<Void, Never>?
 
     // MARK: Init
 
@@ -88,9 +94,19 @@ final class AppState {
 
     // MARK: - Session
 
+    var isSignedIn: Bool {
+        if case .signedIn = authManager.state { true } else { false }
+    }
+
+    /// Starts following the session, once: with the first screen, or before one when Siri or
+    /// Spotlight wakes the app behind what the person is doing.
+    func start() {
+        session = session ?? Task { await run() }
+    }
+
     /// Follows the session for the life of the app: a person's library opens when they sign in and
     /// is wiped when they leave, or when someone else's link signs in over them.
-    func run() async {
+    private func run() async {
         URLCache.keepNothingOnDisk()
         #if DEBUG
         await authManager.debugAutoSignInIfNeeded()
@@ -101,7 +117,11 @@ final class AppState {
                 signIn.reset()
                 account.clear()
                 analyses.clear()
+                followers?.cancel()
+                await followers?.value
                 await library.close()
+                await tips.clear()
+                await spotlight.clear()
                 await ImagePipeline.shared.clear()
                 await AreaMaps.shared.clear()
             }
@@ -113,6 +133,32 @@ final class AppState {
             Task { await library.open(userId: userId) }
             Task { await account.refresh() }
             analyses.follow()
+            followers = Task { await followLibrary() }
+        }
+    }
+
+    private func followLibrary() async {
+        async let tips: Void = translateTips()
+        async let search: Void = fillSpotlight()
+        _ = await (tips, search)
+    }
+
+    private func translateTips() async {
+        let places = Observations { [library] in library.phase == .ready ? library.places : nil }
+        for await places in places {
+            if let places { await tips.translate(places) }
+        }
+    }
+
+    private func fillSpotlight() async {
+        let content = Observations { [library] in
+            library.phase == .ready ? (places: library.places, lists: library.lists) : nil
+        }
+        for await content in content {
+            guard let content else { continue }
+            await spotlight.update(places: content.places, lists: content.lists)
+            // The names Siri listens for.
+            StashhShortcuts.updateAppShortcutParameters()
         }
     }
 
@@ -126,7 +172,7 @@ final class AppState {
     /// A link that opened the app: a widget's place, or the DM's sign-in link.
     func open(_ url: URL) async {
         if let link = PlaceLink(url: url) {
-            await show(link)
+            await show(placeId: link.placeId, entry: .widget)
         } else if let link = SignInLink(url: url) {
             await signIn.signIn(with: link)
         } else if let handoff = SignInHandoff(url: url) {
@@ -134,14 +180,26 @@ final class AppState {
         }
     }
 
-    /// Shows a widget's place once the library is there: the tap may be what launched the app.
-    private func show(_ link: PlaceLink) async {
+    /// The library once it is there, for what may have launched the app: a widget, Spotlight, Siri.
+    /// Empty when nobody is signed in.
+    func openLibrary() async -> LibraryStore {
+        start()
         let settled = Observations { [library, authManager] in
             library.phase != .loading || authManager.state == .signedOut
         }
         for await isSettled in settled where isSettled { break }
-        guard let place = library.place(link.placeId) else { return }
-        router.open(place, entry: .widget)
+        return library
+    }
+
+    func show(placeId: String, entry: AnalyticsEvent.PlaceEntry) async {
+        guard let place = await openLibrary().place(placeId) else { return }
+        router.open(place, entry: entry)
+    }
+
+    func show(listId: String) async {
+        guard let list = await openLibrary().list(listId) else { return }
+        router.sheet = nil
+        router.open(list, entry: .system)
     }
 
     /// What `?next=premium` asks for, once this person's plan is known. Someone who has Premium

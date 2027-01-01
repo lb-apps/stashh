@@ -5,7 +5,8 @@
 
 import SwiftUI
 
-/// Which part of the map this is, its sky and its temperature; a tap opens the next hours.
+/// Which part of the map this is, its sky and its temperature; a tap opens the next hours. Its glass is
+/// the map's to give: in a navigation bar the system does.
 struct WeatherButton: View {
     let weather: LocalWeather
     let areaName: String?
@@ -30,9 +31,6 @@ struct WeatherButton: View {
             }
             .frame(minHeight: Spacing.section)
         }
-        .buttonStyle(.glass)
-        .buttonBorderShape(.capsule)
-        .controlSize(.large)
         // Larger would cover the map and cut the name; a touch and hold shows it at full size.
         .dynamicTypeSize(...DynamicTypeSize.accessibility1)
         .accessibilityShowsLargeContentViewer()

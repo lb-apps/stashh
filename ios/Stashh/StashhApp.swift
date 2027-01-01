@@ -3,12 +3,19 @@
 //  Stashh
 //
 
+import AppIntents
 import SwiftUI
 
 @main
 struct StashhApp: App {
 
-    @State private var appState = AppState()
+    @State private var appState: AppState
+
+    init() {
+        let appState = AppState()
+        _appState = State(initialValue: appState)
+        AppDependencyManager.shared.add(dependency: appState)
+    }
 
     var body: some Scene {
         WindowGroup {
@@ -20,6 +27,7 @@ struct StashhApp: App {
                 .environment(appState.location)
                 .environment(appState.weather)
                 .environment(appState.router)
+                .environment(appState.tips)
                 .environment(\.analytics, appState.analytics)
                 .tint(AppColor.accent)
         }

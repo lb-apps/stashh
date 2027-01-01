@@ -76,6 +76,7 @@ user id in both projects.
   confirms a write, by `LocationStore` when the person first answers the system's question.
 - **Tell the two apart** by `mp_lib` (`swift` for the app, `web` for the web) or `$os`.
 - **Values only the app sends:** `place_viewed.entry` = `widget`, `scan` (a post in Recent scans); `list_viewed.entry` = `search`, `lists` (the Lists tab);
+  both `entry`s = `system` (opened from Spotlight, Siri or Shortcuts);
   `location_permission_answered.surface` = `map`.
 - **Premium:** the web's `paywall_*`, `premium_*` and `subscription_manage_opened` events, with
   `premium_purchased.store` = `app_store`. `credits_earned` is the web's only: the app does not
@@ -197,7 +198,7 @@ the store's record. Funnels end in `premium_purchased`; revenue reports read
 | `list_viewed` | list opened from home or library | `entry`, `place_count` |
 | `area_viewed` | neighbourhood page opened | `entry`: home, areas (the all-neighbourhoods page), search, library; `place_count` |
 | `category_viewed` | category page opened | `entry`: home, search; `category`; `place_count` |
-| `nearby_map_opened` | home's Near you, "Show on map" | `place_count` (places the map frames, after filters); `has_location` |
+| `nearby_map_opened` | home's Near you, "Show on map" | `place_count` (places the map frames, after filters; in the app those within 2 km); `has_location` |
 | `place_added_to_list` | saved place filed into a list | — |
 | `place_viewed` | place card opened | `entry`: map_pin, home, list, library, search, area, nearby (Near you on the map), recent (all saves, newest first), category |
 | `place_visited` | "been there" toggled | `is_visited` |

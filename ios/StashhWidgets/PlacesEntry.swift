@@ -11,6 +11,8 @@ struct PlacesEntry: TimelineEntry {
         /// Nothing saved, or nobody signed in.
         case empty
         case needsLocation
+        /// Places are saved, none of them within a walk.
+        case nothingNearby
     }
 
     let date: Date

@@ -15,6 +15,7 @@ struct BrowseStack<Root: View>: View {
             root.navigationDestination(for: Route.self) { route in
                 switch route {
                 case .recent: RecentScreen()
+                case .nearby: NearbyMapScreen()
                 case .areas: AreasScreen()
                 case .list(let id): ListScreen(listId: id)
                 case .category(let category): CategoryScreen(category: category)

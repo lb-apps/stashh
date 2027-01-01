@@ -5,21 +5,23 @@
 
 import SwiftUI
 
-/// On a rail: one and a half to a screen, a 4:3 photo with the sticker straddling its bottom edge.
+/// On a rail: a photo with the sticker straddling its bottom edge, one and a half to a screen unless told
+/// how wide.
 struct PlaceCard: View {
     let place: Place
+    var width: CGFloat?
     var photoHeight: CGFloat = 160
     let action: () -> Void
 
     /// Wider for accessibility text, which would leave a few letters to a line.
-    static func width(at typeSize: DynamicTypeSize) -> CGFloat { typeSize.isAccessibilitySize ? 300 : 214 }
+    private var usualWidth: CGFloat { typeSize.isAccessibilitySize ? 300 : 214 }
 
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.locale) private var locale
     @Environment(LocationStore.self) private var location
 
     var body: some View {
-        let width = Self.width(at: typeSize)
+        let width = width ?? usualWidth
         Button(action: action) {
             VStack(alignment: .leading, spacing: 0) {
                 PlacePhoto(url: place.thumbnailUrl, category: place.categoryGroup, drawnSize: width)
@@ -38,7 +40,7 @@ struct PlaceCard: View {
             }
             .overlay(alignment: .topLeading) {
                 CategorySticker(category: place.categoryGroup, width: 36)
-                    .offset(forward: Spacing.lg, y: photoHeight - 19)
+                    .offset(x: Spacing.lg, y: photoHeight - 19)
             }
             .frame(width: width)
             .background(AppColor.surfaceCard)

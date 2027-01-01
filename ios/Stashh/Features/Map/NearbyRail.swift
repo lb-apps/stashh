@@ -12,35 +12,37 @@ struct NearbyRail: View {
     @Binding var front: String?
     let open: (Place) -> Void
 
-    /// Lower than on home: the map keeps most of the screen.
-    private static let photoHeight: CGFloat = 104
+    /// What shows of the cards on either side.
+    private static let peek: CGFloat = 20
+    /// On an iPhone on its side a card does not need the whole width.
+    private static let widest: CGFloat = 340
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Environment(\.dynamicTypeSize) private var typeSize
     @State private var width: CGFloat = 0
+
+    private var cardWidth: CGFloat { min(Self.widest, max(0, width - 2 * (Self.peek + Spacing.lg))) }
 
     var body: some View {
         ScrollView(.horizontal) {
             LazyHStack(alignment: .top, spacing: Spacing.lg) {
                 ForEach(places) { place in
-                    PlaceCard(place: place, photoHeight: Self.photoHeight) { open(place) }
+                    PlaceCard(place: place, width: cardWidth, photoHeight: cardWidth * 9 / 16) { open(place) }
                         .scrollTransition(.interactive, axis: .horizontal) { [reduceMotion] content, phase in
                             content.scaleEffect(phase.isIdentity || reduceMotion ? 1 : 0.94)
                         }
                 }
             }
             .scrollTargetLayout()
-            // Room for the cards' shadows, which the rail would clip.
-            .padding(.vertical, Spacing.xl)
         }
         .scrollTargetBehavior(.viewAligned)
         .scrollPosition(id: $front)
         // The first and the last card reach the middle too.
-        .contentMargins(.horizontal, max(Spacing.gutter, (width - PlaceCard.width(at: typeSize)) / 2), for: .scrollContent)
+        .contentMargins(.horizontal, max(0, (width - cardWidth) / 2), for: .scrollContent)
         .scrollIndicators(.hidden)
+        // The cards' shadows reach past the rail.
+        .scrollClipDisabled()
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
         .fixedSize(horizontal: false, vertical: true)
-        .padding(.vertical, -Spacing.xl)
         .sensoryFeedback(.selection, trigger: front) { old, new in old != nil && new != nil }
     }
 }

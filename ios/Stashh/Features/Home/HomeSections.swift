@@ -28,7 +28,7 @@ struct HomeSections: View {
 
                 ListsSection()
 
-                PageSection(title: .homeTypes, isEdgeToEdge: true) {
+                PageSection(title: .homeTypes, isEdgeToEdge: true, isAmongLinks: true) {
                     CategoryRail(categories: index.categories) { router.open($0, entry: .home) }
                 }
 

@@ -5,8 +5,8 @@
 
 import SwiftUI
 
-/// The nearest places as cards, or the button that asks where the person is: nearest first would
-/// otherwise only repeat the newest saves.
+/// The places within a walk as cards; none, and there is no section. Without a position, the button that
+/// asks for it.
 struct NearYouSection: View {
     private static let limit = 8
 
@@ -17,17 +17,19 @@ struct NearYouSection: View {
 
     var body: some View {
         if let origin = location.coordinate {
-            let nearest = Array(library.places.nearestFirst(to: origin).prefix(Self.limit))
-            PageSection(title: .homeNearYou, onMore: { showOnMap(nearest) }, isEdgeToEdge: true) {
-                PlaceRail(places: nearest, entry: .home)
+            let nearby = library.places.nearby(origin)
+            if !nearby.isEmpty {
+                PageSection(title: .homeNearYou, onMore: { openMap(of: nearby) }, isEdgeToEdge: true) {
+                    PlaceRail(places: Array(nearby.prefix(Self.limit)), entry: .home)
+                }
             }
         } else {
-            PageSection(title: .homeNearYou) { LocationPrompt() }
+            PageSection(title: .homeNearYou, isAmongLinks: true) { LocationPrompt() }
         }
     }
 
-    private func showOnMap(_ nearest: [Place]) {
-        analytics.track(.nearbyMapOpened(placeCount: library.places.count { $0.location != nil }, hasLocation: location.coordinate != nil))
-        router.showOnMap(MapRequest(frame: .nearby, cards: nearest.map(\.id)))
+    private func openMap(of nearby: [Place]) {
+        analytics.track(.nearbyMapOpened(placeCount: nearby.count, hasLocation: true))
+        router.push(.nearby)
     }
 }

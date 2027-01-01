@@ -23,7 +23,7 @@ struct CategoryBanner: View {
                 CategoryGlyph(category: category, size: Self.backdropSize)
                     .opacity(0.14)
                     .rotationEffect(.degrees(-14))
-                    .offset(forward: Self.backdropSize * 0.24, y: -Spacing.lg)
+                    .offset(x: Self.backdropSize * 0.24, y: -Spacing.lg)
             }
             .overlay(alignment: .bottomTrailing) {
                 if !typeSize.isAccessibilitySize {

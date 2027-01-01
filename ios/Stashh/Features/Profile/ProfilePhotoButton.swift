@@ -23,7 +23,7 @@ struct ProfilePhotoButton: View {
                     .buttonStyle(.pressable)
             } else {
                 Menu {
-                    Button(.profileChoosePhoto, systemImage: "photo", action: pick)
+                    Button(.profileChoosePhoto, systemImage: "photo", action: pick).menuSymbols()
                     Button(.profileRemovePhoto, systemImage: "trash", role: .destructive, action: remove)
                 } label: { ProfilePicture(me: me, size: size, isChanging: account.isChangingPhoto) }
                     .buttonStyle(.plain)

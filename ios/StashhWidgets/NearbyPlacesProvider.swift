@@ -27,7 +27,10 @@ struct NearbyPlacesProvider: TimelineProvider {
         guard !saved.isEmpty else { return PlacesEntry(date: .now, content: .empty) }
         guard let here = await WidgetLocation().current() else { return PlacesEntry(date: .now, content: .needsLocation) }
 
-        let nearest = saved.nearestFirst(to: here).prefix(family.placeCount).map { place in
+        let nearby = saved.nearby(here)
+        guard !nearby.isEmpty else { return PlacesEntry(date: .now, content: .nothingNearby) }
+
+        let nearest = nearby.prefix(family.placeCount).map { place in
             (place: place, detail: PlaceMeta.distance(from: here, to: place.location, locale: .current))
         }
         // The lock screen draws no photo.

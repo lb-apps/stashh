@@ -51,8 +51,17 @@ Search), plus a share extension, widgets, Mixpanel and Premium. Branch `feat/ios
       VoiceOver and Voice Control by ear on a phone. Left for the owner: dark mode (the app is light only) and an
       Assistive Access scene (which few things a simplified Stashh would show).
 - [x] 17b. A list's cover is the photos of its first three places (owner, 2027-01-01); it was one photo and two blanks.
-- [ ] 18. Apple's AI in iOS 26 and 27 that suits Stashh (owner, 2027-01-01): researched, presented; build only what
-      the owner picks.
+- [x] 18. Apple's AI in iOS 26 and 27 that suits Stashh (owner, 2027-01-01): the owner picked the first three. Tips in
+      the person's language, translated on the phone, the original one tap away; places and lists in Spotlight;
+      Siri and Shortcuts: what is near me (a card with "been there"), open a place, open a list. Checked in the
+      simulator: a Spotlight result opens its place from a closed app, the card, its tick and its location from a
+      closed app, 133 unit tests. Not checked: the translations themselves (the simulator has none) and Siri by
+      voice, in any language; both need the phone. Waiting: the new Siri of iOS 27, search by description.
+- [x] 18b. Filter menus as iOS draws them: one-colour symbols, the system's own tick (owner, 2027-01-01).
+- [x] 18c. "Near you" is what is within a walk, 2 km (owner, 2027-01-01); with nothing that close the section is not
+      there. Its title opens a page of its own (`Route.nearby`): no tab bar, the system's back button, the weather in
+      the bar on the right, large cards. The Map tab is the library's map alone. Titles on home have the same room
+      under them, with or without a chevron. The widget and Siri keep to the same 2 km, and say so when nothing is that close.
 
 Stage 1 checked: 42 unit tests; `StashhAPITests` for auth, library, lists and places against the local backend
 (recognitions left out: they cost a real analysis); every screen in the simulator, TR and EN, iPhone 18 Pro and
