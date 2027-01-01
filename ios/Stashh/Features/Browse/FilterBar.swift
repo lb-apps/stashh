@@ -20,7 +20,7 @@ struct FilterBar: View {
             HStack(spacing: Spacing.sm) {
                 if options.openNow {
                     Button(action: toggleOpenNow) {
-                        FilterChipLabel(title: Text(.filterOpenNow), symbol: .openNow, hasMenu: false)
+                        FilterChipLabel(title: Text(.filterOpenNow), symbol: .openNow, hasMenu: false, isOn: filters.openNow)
                     }
                         .filterChip(isOn: filters.openNow)
                         .accessibilityAddTraits(filters.openNow ? .isSelected : [])

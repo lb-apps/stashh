@@ -18,15 +18,8 @@ struct PlaceGrid: View {
     @Environment(Router.self) private var router
     @Environment(\.dynamicTypeSize) private var typeSize
 
-    private var columns: [GridItem] {
-        Array(
-            repeating: GridItem(.flexible(), spacing: Spacing.xl, alignment: .top),
-            count: typeSize.isAccessibilitySize ? 1 : 2
-        )
-    }
-
     var body: some View {
-        LazyVGrid(columns: columns, spacing: Spacing.section) {
+        LazyVGrid(columns: .pair(spacing: Spacing.xl, alignment: .top, at: typeSize), spacing: Spacing.section) {
             ForEach(places) { place in
                 PlaceTile(place: place, known: known) {
                     if let onOpen { onOpen(place) } else { router.open(place, entry: entry) }

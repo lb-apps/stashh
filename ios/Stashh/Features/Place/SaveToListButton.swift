@@ -14,7 +14,7 @@ struct SaveToListButton: View {
             Label(.placeSaveToList, systemImage: isSaved ? "bookmark.fill" : "bookmark")
                 .contentTransition(.symbolEffect(.replace))
                 .textStyle(.label)
-                .lineLimit(1)
+                .singleLine()
         }
         .buttonStyle(.glass)
     }

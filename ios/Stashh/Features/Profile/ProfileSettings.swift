@@ -20,7 +20,7 @@ struct ProfileSettings: View {
         Section {
             Button(action: openSettings) {
                 LabeledContent {
-                    Text(language)
+                    Text(language).foregroundStyle(AppColor.textSecondary)
                 } label: { Text(.profileLanguage).foregroundStyle(AppColor.textPrimary) }
             }
             LabeledContent {
@@ -35,7 +35,7 @@ struct ProfileSettings: View {
                 .foregroundStyle(AppColor.accent)
             } label: {
                 Text(.profileLocation)
-                Text(locationHint)
+                Text(locationHint).foregroundStyle(AppColor.textSecondary)
             }
         } header: { Text(.profileSettings) }
     }

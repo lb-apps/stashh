@@ -11,16 +11,19 @@ struct PlaceCard: View {
     var photoHeight: CGFloat = 160
     let action: () -> Void
 
-    static let width: CGFloat = 214
+    /// Wider for accessibility text, which would leave a few letters to a line.
+    static func width(at typeSize: DynamicTypeSize) -> CGFloat { typeSize.isAccessibilitySize ? 300 : 214 }
 
+    @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.locale) private var locale
     @Environment(LocationStore.self) private var location
 
     var body: some View {
+        let width = Self.width(at: typeSize)
         Button(action: action) {
             VStack(alignment: .leading, spacing: 0) {
-                PlacePhoto(url: place.thumbnailUrl, category: place.categoryGroup, drawnSize: Self.width)
-                    .frame(width: Self.width, height: photoHeight)
+                PlacePhoto(url: place.thumbnailUrl, category: place.categoryGroup, drawnSize: width)
+                    .frame(width: width, height: photoHeight)
                     .overlay(alignment: .topLeading) {
                         OpenChip(place: place).padding(Spacing.md)
                     }
@@ -28,6 +31,7 @@ struct PlaceCard: View {
                     name: place.name,
                     meta: PlaceMeta(place, origin: location.coordinate, locale: locale)
                 )
+                .accessibilitySortPriority(1)
                 .padding(.horizontal, Spacing.xl)
                 .padding(.top, Spacing.xxl)
                 .padding(.bottom, Spacing.xl)
@@ -36,7 +40,7 @@ struct PlaceCard: View {
                 CategorySticker(category: place.categoryGroup, width: 36)
                     .offset(forward: Spacing.lg, y: photoHeight - 19)
             }
-            .frame(width: Self.width)
+            .frame(width: width)
             .background(AppColor.surfaceCard)
             .clipShape(.rounded(Radius.card))
             .background {
@@ -46,5 +50,7 @@ struct PlaceCard: View {
         .buttonStyle(.pressable)
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isButton)
+        // To say, the name is enough; VoiceOver reads the rest after it.
+        .accessibilityInputLabels([Text(place.name)])
     }
 }

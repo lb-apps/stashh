@@ -34,10 +34,13 @@ struct PlaceTile: View {
                     name: place.name,
                     meta: PlaceMeta(place, origin: location.coordinate, locale: locale, known: known)
                 )
+                .accessibilitySortPriority(1)
             }
         }
         .buttonStyle(.pressable)
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isButton)
+        // To say, the name is enough; VoiceOver reads the rest after it.
+        .accessibilityInputLabels([Text(place.name)])
     }
 }

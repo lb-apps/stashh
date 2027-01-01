@@ -10,7 +10,7 @@ struct AreasScreen: View {
     @Environment(LibraryStore.self) private var library
     @Environment(Router.self) private var router
     @Environment(\.locale) private var locale
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     @State private var query = ""
     @State private var countries: Set<String> = []
@@ -21,7 +21,7 @@ struct AreasScreen: View {
         // A country whose last place was just deleted no longer narrows anything.
         let areas = all.matching(query, in: countries.intersection(choices), countryName: countryName)
         ScrollView {
-            LazyVGrid(columns: [GridItem(spacing: Spacing.rowGap), GridItem()], spacing: Spacing.rowGap) {
+            LazyVGrid(columns: .pair(spacing: Spacing.rowGap, at: typeSize), spacing: Spacing.rowGap) {
                 ForEach(areas) { area in
                     AreaTile(area: area) { router.open(area, entry: .areas) }
                 }
@@ -41,7 +41,8 @@ struct AreasScreen: View {
                     .padding(.top, Spacing.xs)
             }
         }
-        .animation(Motion.respecting(reduceMotion: reduceMotion, Motion.soft), value: areas)
+        .animation(Motion.soft, value: areas)
+        .announces(areas.isEmpty ? String(localized: .filterNothingMatches) : nil, on: areas)
         .navigationTitle(Text(.homeNeighbourhoods))
         .toolbarTitleDisplayMode(.large)
         .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: Text(.areasSearchPrompt))

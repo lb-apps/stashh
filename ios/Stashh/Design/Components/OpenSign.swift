@@ -14,7 +14,7 @@ struct OpenSign: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var isSwinging = false
 
-    private var ink: Color { isOpen ? AppColor.textOpen : AppColor.textSecondary }
+    private var ink: Color { isOpen ? AppColor.textOpen : AppColor.textClosed }
 
     var body: some View {
         VStack(spacing: -Spacing.hairline) {

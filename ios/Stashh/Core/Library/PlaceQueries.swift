@@ -41,6 +41,16 @@ extension Coordinate {
     }
 }
 
+extension Sequence where Element == Place {
+    /// The three that stand for a list: the first ones with a photo, then the first without.
+    func forCover() -> [Place] {
+        let (with, without) = reduce(into: ([Place](), [Place]())) { sides, place in
+            if place.thumbnailUrl != nil { sides.0.append(place) } else { sides.1.append(place) }
+        }
+        return Array((with + without).prefix(3))
+    }
+}
+
 // MARK: - Search
 
 extension String {

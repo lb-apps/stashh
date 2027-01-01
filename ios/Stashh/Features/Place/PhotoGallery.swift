@@ -25,6 +25,7 @@ struct PhotoGallery: View {
                             .accessibilityElement()
                             .accessibilityAddTraits(.isImage)
                             .accessibilityLabel(Text(.placePhotoNumber(index + 1, model.photoCount)))
+                            .accessibilityZoomAction { presenter.zoom($0.direction) }
                     }
                 }
                 .scrollTargetLayout()

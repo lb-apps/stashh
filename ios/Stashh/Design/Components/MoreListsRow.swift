@@ -17,6 +17,10 @@ struct MoreListsRow: View {
                     .foregroundStyle(AppColor.textPrimary)
                     .frame(width: 42, height: 42)
                     .background(AppColor.fill, in: .rounded(Radius.sm))
+            } left: {
+                AppColor.fill
+            } right: {
+                AppColor.fillStrong
             }
         } text: {
             Text(.homeSeeAll)

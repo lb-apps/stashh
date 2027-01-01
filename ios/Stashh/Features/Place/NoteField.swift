@@ -32,7 +32,10 @@ struct NoteField: View {
                 .focused($isFocused)
                 .accessibilityLabel(Text(.placeYourNote))
         } label: {
-            Text(.placeYourNote).textStyle(.headline).foregroundStyle(AppColor.textPrimary)
+            Text(.placeYourNote)
+                .textStyle(.headline)
+                .foregroundStyle(AppColor.textPrimary)
+                .accessibilityAddTraits(.isHeader)
         }
         .padding(.horizontal, Spacing.gutter)
         .onChange(of: draft) { _, text in

@@ -45,5 +45,6 @@ struct AreaTile: View {
         .buttonStyle(.pressable)
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isButton)
+        .accessibilityInputLabels([Text(area.name)])
     }
 }

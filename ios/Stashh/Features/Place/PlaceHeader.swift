@@ -10,11 +10,15 @@ struct PlaceHeader: View {
 
     @Environment(\.locale) private var locale
     @Environment(LocationStore.self) private var location
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         let meta = PlaceMeta(place, origin: location.coordinate, locale: locale)
+        let layout = typeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: Spacing.xl))
+            : AnyLayout(HStackLayout(spacing: Spacing.xl))
         VStack(alignment: .leading, spacing: Spacing.lg) {
-            HStack(alignment: .center, spacing: Spacing.xl) {
+            layout {
                 PlacePhoto(url: place.thumbnailUrl, category: place.categoryGroup, drawnSize: 84, glyphSize: 32)
                     .frame(width: 84, height: 84)
                     .clipShape(.rounded(Radius.cta))
@@ -28,7 +32,7 @@ struct PlaceHeader: View {
                             Label(.placeVisited, systemImage: "checkmark")
                                 .labelIconToTitleSpacing(Spacing.xxs)
                                 .foregroundStyle(AppColor.textOpen)
-                                .transition(.scale(scale: Motion.enterScale).combined(with: .opacity))
+                                .transition(.enter)
                         }
                     }
                     .textStyle(.micro)

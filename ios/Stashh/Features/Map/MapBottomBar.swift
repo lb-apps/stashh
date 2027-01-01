@@ -22,7 +22,7 @@ struct MapBottomBar: View {
             HStack(alignment: .bottom) {
                 if !nearby.isEmpty {
                     MapButton(title: .commonClose, symbol: "xmark", action: closeNearby)
-                        .transition(.scale(scale: Motion.enterScale).combined(with: .opacity))
+                        .transition(.enter)
                 }
                 Spacer()
                 MapControls(isFiltered: model.filters.isActive, openFilter: openFilter, showPerson: showPerson)

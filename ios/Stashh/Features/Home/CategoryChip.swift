@@ -13,6 +13,7 @@ struct CategoryChip: View {
     let action: () -> Void
 
     @ScaledMetric(relativeTo: .body) private var orbSize = 28.0
+    @Environment(\.accessibilityDifferentiateWithoutColor) private var needsMark
 
     var body: some View {
         Button(action: action) {
@@ -21,6 +22,9 @@ struct CategoryChip: View {
                 Text(category.label)
                     .textStyle(.label)
                     .foregroundStyle(isSelected ? AppColor.textOnAccent : AppColor.textPrimary)
+                if isSelected, needsMark {
+                    Image(systemName: "checkmark").font(.footnote.bold()).foregroundStyle(AppColor.textOnAccent).accessibilityHidden(true)
+                }
             }
             .padding(.vertical, Spacing.sm)
             .padding(.leading, Spacing.sm)

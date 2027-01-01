@@ -71,6 +71,13 @@ final class GalleryPresenter {
         controller?.dismiss(animated: true)
     }
 
+    /// What a pinch does, for VoiceOver.
+    func zoom(_ direction: AccessibilityZoomGestureAction.Direction) {
+        guard let scroll = frontPhoto?.superview as? UIScrollView else { return }
+        let scale = direction == .zoomIn ? scroll.zoomScale * 2 : scroll.zoomScale / 2
+        scroll.setZoomScale(min(max(scale, scroll.minimumZoomScale), scroll.maximumZoomScale), animated: true)
+    }
+
     // MARK: Drag
 
     func dragChanged(_ translation: CGPoint, from start: CGPoint, in size: CGSize) {

@@ -14,6 +14,8 @@ struct RegularSticker: View {
     var body: some View {
         Text(.profileRegular(district))
             .textStyle(.caption.weight(.heavy))
+            // Large text takes a second line instead of an ellipsis.
+            .fixedSize(horizontal: false, vertical: true)
             .foregroundStyle(AppColor.textPrimary)
             .padding(.horizontal, Spacing.lg)
             .padding(.vertical, Spacing.xs)
@@ -22,7 +24,7 @@ struct RegularSticker: View {
             .scaleEffect(isOn || reduceMotion ? 1 : 1.6)
             .opacity(isOn ? 1 : 0)
             .onAppear {
-                withAnimation(Motion.respecting(reduceMotion: reduceMotion, Motion.pop).delay(0.35)) { isOn = true }
+                withAnimation(Motion.pop.delay(0.35)) { isOn = true }
             }
             .sensoryFeedback(.impact(weight: .light), trigger: isOn)
     }

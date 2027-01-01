@@ -21,6 +21,11 @@ struct SearchResults {
         places.isEmpty && lists.isEmpty && categories.isEmpty && neighbourhoods.isEmpty && cities.isEmpty
     }
 
+    /// What VoiceOver says while the person is still in the search field.
+    var spoken: String? {
+        isEmpty || !places.isEmpty ? places.spokenCount : nil
+    }
+
     @MainActor
     init(query: String, library: LibraryStore, origin: Coordinate?) {
         let key = query.trimmingCharacters(in: .whitespacesAndNewlines).foldedForSearch

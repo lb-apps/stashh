@@ -55,7 +55,7 @@ struct MapPinView: View {
                 if isSelected, let name {
                     PinLabel(name: name)
                         .offset(y: Spacing.sectionLarge)
-                        .transition(.scale(scale: Motion.enterScale, anchor: .top).combined(with: .opacity))
+                        .transition(.enter(from: .top))
                 }
             }
     }

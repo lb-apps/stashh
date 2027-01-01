@@ -21,7 +21,7 @@ struct PlaceRail: View {
                         .scrollTransition(.interactive, axis: .horizontal) { [reduceMotion] content, phase in
                             content.scaleEffect(phase.isIdentity || reduceMotion ? 1 : 0.94)
                         }
-                        .transition(reduceMotion ? .opacity : .scale(scale: Motion.enterScale).combined(with: .opacity))
+                        .transition(.enter)
                 }
             }
             .scrollTargetLayout()

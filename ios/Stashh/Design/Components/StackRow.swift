@@ -10,15 +10,20 @@ struct StackRow<Stack: View, Label: View>: View {
     @ViewBuilder let stack: Stack
     @ViewBuilder let text: Label
 
-    private static var stackWidth: CGFloat { 92 }
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    private static var stackWidth: CGFloat { 96 }
 
     var body: some View {
         Button(action: action) {
-            HStack(spacing: Spacing.lg) {
+            let layout = typeSize.isAccessibilitySize
+                ? AnyLayout(VStackLayout(alignment: .leading, spacing: Spacing.lg))
+                : AnyLayout(HStackLayout(spacing: Spacing.lg))
+            layout {
                 stack.frame(width: Self.stackWidth)
                 VStack(alignment: .leading, spacing: Spacing.hairline) { text }
-                    .lineLimit(1)
-                Spacer(minLength: 0)
+                    .singleLine()
+                    .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
         .buttonStyle(.pressable)

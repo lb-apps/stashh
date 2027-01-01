@@ -159,6 +159,27 @@ struct FilterTests {
     }
 }
 
+@Suite("List covers")
+struct ListCoverTests {
+    private func place(_ id: String, photo: Bool) -> Place {
+        .fixture(id: id, thumbnailUrl: photo ? "https://example.com/\(id).jpg" : nil)
+    }
+
+    @Test("The first three places stand for a list, in their order")
+    func firstThree() {
+        let places = ["a", "b", "c", "d"].map { place($0, photo: true) }
+        #expect(places.forCover().map(\.id) == ["a", "b", "c"])
+    }
+
+    @Test("One without a photo gives its turn to one that has it, and is used when nothing else is left")
+    func photosFirst() {
+        let places = [place("a", photo: false), place("b", photo: true), place("c", photo: false), place("d", photo: true)]
+        #expect(places.forCover().map(\.id) == ["b", "d", "a"])
+        #expect([place("a", photo: false)].forCover().map(\.id) == ["a"])
+        #expect([Place]().forCover().isEmpty)
+    }
+}
+
 @Suite("Map pins")
 struct PinScaleTests {
     @Test("Pins shrink with the zoom, within bounds")

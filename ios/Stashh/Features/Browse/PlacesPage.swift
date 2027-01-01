@@ -41,6 +41,7 @@ struct PlacesPage<Header: View>: View {
         .onGeometryChange(for: CGFloat.self, of: \.size.height) { room = $0 }
         .animation(Motion.soft, value: shown.map(\.id))
         .sensoryFeedback(.selection, trigger: filters)
+        .announces(filters.isActive ? shown.spokenCount : nil, on: filters)
         .pageBackground()
     }
 }

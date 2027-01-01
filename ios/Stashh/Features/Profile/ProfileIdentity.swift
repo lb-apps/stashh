@@ -30,7 +30,7 @@ struct ProfileIdentity: View {
                     RegularSticker(district: home.name).padding(.bottom, Spacing.xs)
                 }
                 if let name {
-                    Text(name).textStyle(.title1.weight(.heavy)).foregroundStyle(AppColor.textPrimary).lineLimit(1)
+                    Text(name).textStyle(.title1.weight(.heavy)).foregroundStyle(AppColor.textPrimary).singleLine()
                         .minimumScaleFactor(0.7)
                 }
                 if me.displayName != nil, let handle = me.instagramUsername {

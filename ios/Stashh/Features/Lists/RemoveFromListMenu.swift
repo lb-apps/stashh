@@ -18,6 +18,12 @@ struct RemoveFromListMenu: ViewModifier {
                 Button(.listRemovePlace, systemImage: "bookmark.slash") { remove(from: listId) }
             }
         }
+        // The same without the touch and hold, for VoiceOver, Switch Control and Voice Control.
+        .accessibilityActions {
+            if let listId {
+                Button(.listRemovePlace) { remove(from: listId) }
+            }
+        }
     }
 
     private func remove(from listId: String) {
