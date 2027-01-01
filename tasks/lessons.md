@@ -555,3 +555,12 @@ surede senkron olmali", and "Apple boyle bir app yapsa nasil olurdu sorusunun ce
 - An empty state goes where the framework's page puts it (`.overlay` on the scrolling container) and is looked at with
   the keyboard up, with and without bars. "Klavye search bar gibi seyler safe areayi degistiriyor ama seninki
   mumkun olan alanda kendisini ortalamiyor."
+
+## 2027-01-01 — iOS: a picture of a thing shows the thing
+
+**Correction:** "listeler icin yapilan thumbnail, listenin icindeki ilk 3 mekanin thumbnail'indan olusmali ama sanki
+eksik sende"
+
+**How to apply:**
+- A cover with room for three shows three real photos; blank cards stand only for places that are not there.
+- Large text is looked at, not assumed: a one-line limit that is right at the normal size cuts every name at the largest.

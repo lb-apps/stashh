@@ -33,7 +33,7 @@ struct StickerPile: View {
                     .offset(x: sticker.x, y: hasLanded || reduceMotion ? sticker.y : -260)
                     .opacity(hasLanded ? 1 : 0)
                     .animation(
-                        Motion.respecting(reduceMotion: reduceMotion, .spring(duration: 0.6, bounce: 0.38)).delay(Double(position) * 0.09),
+                        Motion.spring(duration: 0.6, bounce: 0.38).delay(Double(position) * 0.09),
                         value: hasLanded
                     )
             }

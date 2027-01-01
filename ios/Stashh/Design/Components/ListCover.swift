@@ -5,23 +5,41 @@
 
 import SwiftUI
 
-/// The newest place's photo on top, two cards fanned out behind it.
+/// The photos of a list's first three places, fanned out. A list with fewer has blank cards instead.
 struct ListCover: View {
     let list: PlaceList
+    /// Newest first.
     let places: [Place]
+
+    private static let front: CGFloat = 58
+    private static let back: CGFloat = 52
 
     private var category: PlaceCategory { list.coverCategory ?? places.first?.categoryGroup ?? .other }
 
     var body: some View {
-        FannedCards(back: 58, fan: 14, radius: 16) {
+        let shown = places.forCover()
+        FannedCards(back: Self.back, fan: 19, radius: 15) {
             PlacePhoto(
-                url: places.first { $0.thumbnailUrl != nil }?.thumbnailUrl,
-                category: category,
-                drawnSize: 62,
+                url: shown.first?.thumbnailUrl,
+                category: shown.first?.categoryGroup ?? category,
+                drawnSize: Self.front,
                 glyphSize: 24
             )
-            .frame(width: 62, height: 62)
-            .clipShape(.rounded(17))
+            .frame(width: Self.front, height: Self.front)
+            .clipShape(.rounded(16))
+        } left: {
+            card(shown.dropFirst().first, blank: AppColor.fill)
+        } right: {
+            card(shown.dropFirst(2).first, blank: AppColor.fillStrong)
+        }
+    }
+
+    @ViewBuilder
+    private func card(_ place: Place?, blank: Color) -> some View {
+        if let place {
+            PlacePhoto(url: place.thumbnailUrl, category: place.categoryGroup, drawnSize: Self.back, glyphSize: 20)
+        } else {
+            blank
         }
     }
 }

@@ -17,7 +17,7 @@ struct ScanRow: View {
                     .textStyle(scan.placeCount > 0 ? .label : .body)
                     .foregroundStyle(scan.placeCount > 0 ? AppColor.textPrimary : AppColor.textSecondary)
                     .lineLimit(scan.placeCount > 0 ? 2 : nil)
-                Text(byline).runsWithTheScreen().textStyle(.caption).foregroundStyle(AppColor.textSecondary).lineLimit(1)
+                Text(byline).runsWithTheScreen().textStyle(.caption).foregroundStyle(AppColor.textSecondary).singleLine()
             }
         }
         .accessibilityElement(children: .combine)

@@ -45,7 +45,7 @@ struct StickerCloud: View {
                         y: proxy.size.height * (0.5 + sticker.y)
                     )
                     .animation(
-                        Motion.respecting(reduceMotion: reduceMotion, Motion.pop).delay(reduceMotion ? 0 : Double(index) * 0.07),
+                        Motion.pop.delay(reduceMotion ? 0 : Double(index) * 0.07),
                         value: isIn
                     )
             }

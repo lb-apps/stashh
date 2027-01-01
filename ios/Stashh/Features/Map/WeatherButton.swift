@@ -33,10 +33,14 @@ struct WeatherButton: View {
         .buttonStyle(.glass)
         .buttonBorderShape(.capsule)
         .controlSize(.large)
+        // Larger would cover the map and cut the name; a touch and hold shows it at full size.
+        .dynamicTypeSize(...DynamicTypeSize.accessibility1)
+        .accessibilityShowsLargeContentViewer()
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(.weatherTitle))
         .accessibilityValue(Text([areaName, weather.condition, weather.temperature.asWeather].compactMap(\.self), format: .list(type: .and, width: .narrow)))
         .accessibilityAddTraits(.isButton)
+        .accessibilityInputLabels([areaName.map { Text($0) }, Text(.weatherTitle)].compactMap(\.self))
         .popover(isPresented: $isOpen, arrowEdge: .top) {
             WeatherDetail(weather: weather).presentationCompactAdaptation(.popover)
         }

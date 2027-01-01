@@ -14,7 +14,6 @@ struct ShareView: View {
     let model: ShareModel
     let onFinish: () -> Void
 
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.accessibilityVoiceOverEnabled) private var isVoiceOverOn
 
     var body: some View {
@@ -25,7 +24,7 @@ struct ShareView: View {
         .foregroundStyle(AppColor.textOnAccent)
         .frame(maxWidth: .infinity)
         .background(AppGradient.cobalt, ignoresSafeAreaEdges: .all)
-        .animation(Motion.respecting(reduceMotion: reduceMotion, Motion.pop), value: model.phase)
+        .animation(Motion.pop, value: model.phase)
         .sensoryFeedback(trigger: model.phase) { _, phase in
             switch phase {
             case .sending: nil

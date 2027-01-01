@@ -12,11 +12,11 @@ struct AnalysisCards: View {
     var body: some View {
         VStack(spacing: Spacing.lg) {
             ForEach(analyses.running) { analysis in
-                RunningCard(analysis: analysis).transition(.scale(scale: Motion.enterScale).combined(with: .opacity))
+                RunningCard(analysis: analysis).transition(.enter)
             }
             ForEach(analyses.failures) { failure in
                 FailureCard(failure: failure) { analyses.dismiss(failure) }
-                    .transition(.scale(scale: Motion.enterScale).combined(with: .opacity))
+                    .transition(.enter)
             }
         }
         .padding(.horizontal, Spacing.gutter)

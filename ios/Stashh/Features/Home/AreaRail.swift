@@ -7,16 +7,18 @@ import SwiftUI
 
 /// Neighbourhoods as small maps, the one with the most saves first.
 struct AreaRail: View {
-    private static let tileWidth: CGFloat = 168
-
     let areas: [Area]
     let onPick: (Area) -> Void
+
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    private var tileWidth: CGFloat { typeSize.isAccessibilitySize ? 280 : 168 }
 
     var body: some View {
         ScrollView(.horizontal) {
             LazyHStack(spacing: Spacing.rowGap) {
                 ForEach(areas) { area in
-                    AreaTile(area: area) { onPick(area) }.frame(width: Self.tileWidth)
+                    AreaTile(area: area) { onPick(area) }.frame(width: tileWidth)
                 }
             }
             .scrollTargetLayout()

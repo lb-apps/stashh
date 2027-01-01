@@ -16,6 +16,8 @@ struct HomeView: View {
             .animation(Motion.soft, value: analyses.running.map(\.id))
             .animation(Motion.soft, value: analyses.failures)
             .sensoryFeedback(.success, trigger: analyses.landings)
+            .announces(analyses.landings > 0 ? String(localized: .analysisLanded) : nil, on: analyses.landings)
+            .announces(analyses.failures.last.map { String(localized: $0.reason.message) }, on: analyses.failures)
             .navigationTitle(Text(.tabDiscover))
             .toolbarTitleDisplayMode(.inlineLarge)
             .toolbar {

@@ -5,7 +5,7 @@
 
 import SwiftUI
 
-/// A list as a pile of its places: the newest one's photo on top, two cards fanned out behind it.
+/// A list as a pile of its places: the photos of its first three, fanned out.
 struct ListStackRow: View {
     let list: PlaceList
     /// Newest first.
@@ -26,5 +26,6 @@ struct ListStackRow: View {
                 .textStyle(.caption)
                 .foregroundStyle(AppColor.textSecondary)
         }
+        .accessibilityInputLabels([Text(list.title)])
     }
 }

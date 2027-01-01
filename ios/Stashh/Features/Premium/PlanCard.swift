@@ -58,6 +58,7 @@ struct PlanCard: View {
         .animation(Motion.pop, value: isChosen)
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(isChosen ? [.isButton, .isSelected] : .isButton)
+        .accessibilityInputLabels([Text(period == .yearly ? .premiumYearly : .premiumMonthly)])
     }
 
     private var detail: LocalizedStringResource {

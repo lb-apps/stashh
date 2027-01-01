@@ -27,6 +27,12 @@ private extension Color {
             opacity: opacity
         )
     }
+
+    /// `increased` is drawn while Increase Contrast is on.
+    init(hex: UInt32, increased: UInt32) {
+        let (normal, high) = (UIColor(Color(hex: hex)), UIColor(Color(hex: increased)))
+        self.init(uiColor: UIColor { $0.accessibilityContrast == .high ? high : normal })
+    }
 }
 
 enum AppColor {
@@ -62,25 +68,25 @@ enum AppColor {
     static let textPrimary = Color(.label)
     /// The system grey as "Increase Contrast" draws it, for everyone: `secondaryLabel` is under 4:1
     /// on white, this is over 4.5:1 on every surface.
-    static let textSecondary = Color(
-        uiColor: .systemGray.resolvedColor(with: UITraitCollection(accessibilityContrast: .high))
-    )
+    static let textSecondary = Color(hex: 0x6C6C70, increased: 0x3A3A3C)
     /// Marks beside text, never words.
     static let textTertiary = Color(.systemGray)
     static let textOnAccent = white
-    static let textDanger = Color(hex: 0xA9302A)
-    static let textOpen = Color(hex: 0x0E693F)
+    static let textDanger = Color(hex: 0xA9302A, increased: 0x7A1C18)
+    static let textOpen = Color(hex: 0x0E693F, increased: 0x07452A)
+    /// On the closed sign, a darker grey than the page.
+    static let textClosed = Color(hex: 0x515156, increased: 0x2C2C2E)
 
     // MARK: Interactive
 
-    static let accent = cobalt500
+    static let accent = Color(hex: 0x0138FF, increased: 0x0125AC)
 
     // MARK: Status
 
     static let openTint = Color(hex: 0xDFF7E5)
-    static let star = Color(hex: 0xF5B301)
+    static let star = Color(hex: 0xF5B301, increased: 0x8F5A00)
     /// Something chosen among others, as a set filter: lighter than a button, so the two are not mixed up.
-    static let selection = cobalt100
+    static let selection = Color(hex: 0xD9E4FF, increased: 0x9DB8FF)
     /// Beside multicolour symbols, which are drawn in the system's colours.
     static let money = Color(.systemGreen)
 
@@ -92,18 +98,19 @@ enum AppColor {
 
     // MARK: Category pins
 
+    /// White symbols lie on these; the increased ones are at least 4.5:1 with them.
     static func pin(_ category: PlaceCategory) -> Color {
         switch category {
-        case .coffee: Color(hex: 0xA8541B)
-        case .food: Color(hex: 0xE4572E)
-        case .bar: Color(hex: 0x7A2FF2)
-        case .rooftop: Color(hex: 0x0EA5E9)
-        case .sweets: Color(hex: 0xFF2D9B)
-        case .bakery: Color(hex: 0xC98A00)
-        case .wine: Color(hex: 0x8E2A4A)
-        case .park: Color(hex: 0x2E9E5B)
-        case .view: Color(hex: 0x4B7BA8)
-        case .market: Color(hex: 0x6E7B2E)
+        case .coffee: Color(hex: 0xA8541B, increased: 0x7D3C11)
+        case .food: Color(hex: 0xE4572E, increased: 0xB0360F)
+        case .bar: Color(hex: 0x7A2FF2, increased: 0x5A17C4)
+        case .rooftop: Color(hex: 0x0EA5E9, increased: 0x056A99)
+        case .sweets: Color(hex: 0xFF2D9B, increased: 0xC20A6C)
+        case .bakery: Color(hex: 0xC98A00, increased: 0x855B00)
+        case .wine: Color(hex: 0x8E2A4A, increased: 0x6B1A34)
+        case .park: Color(hex: 0x2E9E5B, increased: 0x1B6E3C)
+        case .view: Color(hex: 0x4B7BA8, increased: 0x325A80)
+        case .market: Color(hex: 0x6E7B2E, increased: 0x525D1E)
         case .other: cobalt500
         }
     }
@@ -362,13 +369,14 @@ extension ShapeStyle {
 
 // MARK: - Motion
 
+/// The springs are the plain fade while the person has Reduce Motion on, so no view has to ask.
 enum Motion {
     /// Press feedback.
-    static let press = Animation.spring(duration: 0.22, bounce: 0.2)
+    static var press: Animation { spring(duration: 0.22, bounce: 0.2) }
     /// The default: quick, with a slight overshoot.
-    static let pop = Animation.spring(duration: popDuration, bounce: popBounce)
+    static var pop: Animation { spring(duration: popDuration, bounce: popBounce) }
     /// Larger moves: sheets of content, morphs.
-    static let soft = Animation.spring(duration: 0.42, bounce: 0.14)
+    static var soft: Animation { spring(duration: 0.42, bounce: 0.14) }
     /// The system's sheets come and go on this spring (measured on iOS 27). What moves with them uses it too.
     static let sheet = Spring(duration: 0.35, bounce: 0)
     /// By now a sheet is where it was going.
@@ -385,7 +393,7 @@ enum Motion {
     static let pressScaleTight: CGFloat = 0.94
     static let enterScale: CGFloat = 0.92
 
-    static func respecting(reduceMotion: Bool, _ animation: Animation) -> Animation {
-        reduceMotion ? fade : animation
+    static func spring(duration: TimeInterval, bounce: Double) -> Animation {
+        UIAccessibility.isReduceMotionEnabled ? fade : .spring(duration: duration, bounce: bounce)
     }
 }

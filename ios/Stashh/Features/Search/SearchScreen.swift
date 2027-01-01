@@ -40,7 +40,8 @@ struct SearchScreen: View {
             }
         }
         // Groups come and go, and what stays slides to its new place.
-        .animation(Motion.respecting(reduceMotion: reduceMotion, Motion.soft), value: results?.shown)
+        .animation(Motion.soft, value: results?.shown)
+        .announces(results?.spoken, on: results?.shown)
         .navigationTitle(Text(.tabSearch))
         // Said outright: left to itself, the field of a search tab moves between iOS 26 and 27.
         .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: Text(.searchPrompt))

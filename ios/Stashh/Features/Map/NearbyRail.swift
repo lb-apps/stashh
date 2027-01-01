@@ -16,6 +16,7 @@ struct NearbyRail: View {
     private static let photoHeight: CGFloat = 104
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.dynamicTypeSize) private var typeSize
     @State private var width: CGFloat = 0
 
     var body: some View {
@@ -35,7 +36,7 @@ struct NearbyRail: View {
         .scrollTargetBehavior(.viewAligned)
         .scrollPosition(id: $front)
         // The first and the last card reach the middle too.
-        .contentMargins(.horizontal, max(Spacing.gutter, (width - PlaceCard.width) / 2), for: .scrollContent)
+        .contentMargins(.horizontal, max(Spacing.gutter, (width - PlaceCard.width(at: typeSize)) / 2), for: .scrollContent)
         .scrollIndicators(.hidden)
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
         .fixedSize(horizontal: false, vertical: true)

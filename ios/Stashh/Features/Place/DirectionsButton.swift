@@ -17,7 +17,7 @@ struct DirectionsButton: View {
         Button(action: openDirections) {
             Label(.placeDirections, systemImage: "arrow.triangle.turn.up.right.diamond.fill")
                 .textStyle(.label)
-                .lineLimit(1)
+                .singleLine()
         }
         .buttonStyle(.glassProminent)
     }

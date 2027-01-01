@@ -13,6 +13,11 @@ struct MapControls: View {
 
     @Environment(LocationStore.self) private var location
 
+    private var locationSymbol: String {
+        if location.status == .denied { return "location.slash" }
+        return location.coordinate == nil ? "location" : "location.fill"
+    }
+
     var body: some View {
         GlassEffectContainer(spacing: Spacing.lg) {
             VStack(spacing: Spacing.lg) {
@@ -24,7 +29,7 @@ struct MapControls: View {
                 )
                 MapButton(
                     title: .mapRecenter,
-                    symbol: location.status == .denied ? "location.slash" : "location.fill",
+                    symbol: locationSymbol,
                     tint: location.coordinate == nil ? AppColor.textPrimary : AppColor.accent,
                     isBusy: location.status == .locating,
                     action: showPerson

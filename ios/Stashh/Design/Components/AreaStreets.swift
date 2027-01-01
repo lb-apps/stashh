@@ -21,7 +21,11 @@ struct AreaStreets: View {
         Color.clear
             .overlay {
                 if let image {
-                    Image(uiImage: image).resizable().scaledToFill().transition(.opacity)
+                    Image(uiImage: image)
+                        .resizable()
+                        .scaledToFill()
+                        .accessibilityIgnoresInvertColors()
+                        .transition(.opacity)
                 }
             }
             .clipped()

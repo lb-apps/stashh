@@ -67,15 +67,15 @@ struct MapScreen: View {
                     .padding(Spacing.gutter)
                     // The compass is in the other corner.
                     .padding(.trailing, Spacing.hitMin)
-                    .transition(.scale(scale: Motion.enterScale).combined(with: .opacity))
+                    .transition(.enter)
             }
         }
-        .animation(Motion.respecting(reduceMotion: reduceMotion, Motion.pop), value: weather.current)
+        .animation(Motion.pop, value: weather.current)
         .animation(Motion.fade, value: weather.areaName)
         .overlay(alignment: .bottom) {
             MapBottomBar(model: model, nearby: nearby, railTop: $railTop)
         }
-        .animation(Motion.respecting(reduceMotion: reduceMotion, Motion.soft), value: nearby.isEmpty)
+        .animation(Motion.soft, value: nearby.isEmpty)
         .sensoryFeedback(.selection, trigger: router.openPlaceId) { _, id in id != nil }
     }
 

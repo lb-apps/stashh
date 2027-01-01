@@ -25,12 +25,13 @@ extension Place {
         savedAt: Date = Date(timeIntervalSince1970: 0),
         visitedAt: Date? = nil,
         listIds: [String] = [],
+        thumbnailUrl: String? = nil,
         tips: [VenueRecommendation] = []
     ) -> Place {
         Place(
             id: id, googlePlaceId: googlePlaceId, name: name, address: nil, shortFormattedAddress: nil, city: city,
             district: district, country: country, location: location, category: nil, categoryGroup: category,
-            rating: rating, ratingCount: nil, priceLevel: priceLevel, thumbnailUrl: nil, websiteUrl: nil,
+            rating: rating, ratingCount: nil, priceLevel: priceLevel, thumbnailUrl: thumbnailUrl, websiteUrl: nil,
             phoneNumber: nil, googleMapsUri: nil, businessStatus: businessStatus, instagramUsername: nil,
             openingHours: hours, utcOffsetMinutes: utcOffsetMinutes, recommendations: tips, notes: notes,
             savedAt: savedAt, visitedAt: visitedAt, listIds: listIds, source: nil, distanceM: nil

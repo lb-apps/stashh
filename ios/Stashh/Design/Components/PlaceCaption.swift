@@ -26,7 +26,7 @@ struct PlaceCaption: View {
             }
             .padding(.top, Spacing.hairline)
         }
-        .lineLimit(1)
+        .singleLine()
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 }

@@ -34,6 +34,7 @@ final class ZoomingScrollView: UIScrollView, UIScrollViewDelegate {
         showsHorizontalScrollIndicator = false
         contentInsetAdjustmentBehavior = .never
         decelerationRate = .fast
+        imageView.accessibilityIgnoresInvertColors = true
         addSubview(imageView)
         let doubleTap = UITapGestureRecognizer(target: self, action: #selector(toggleZoom))
         doubleTap.numberOfTapsRequired = 2

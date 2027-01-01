@@ -14,6 +14,8 @@ struct PlanSection: View {
             LabeledContent {
                 if let expires = billing.planExpiresAt {
                     Text(.profilePlanUntil(expires.formatted(date: .long, time: .omitted)))
+                        // The system's own grey for values is under 4.5:1.
+                        .foregroundStyle(AppColor.textSecondary)
                 }
             } label: {
                 Text(billing.plan == .premium ? .profilePlanPremium : .profilePlanFree).fontWeight(.semibold)

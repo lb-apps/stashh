@@ -14,7 +14,6 @@ struct PremiumSheet: View {
     @Environment(AccountStore.self) private var account
     @Environment(\.analytics) private var analytics
     @Environment(\.dismiss) private var dismiss
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var model: PaywallModel
 
     init(source: AnalyticsEvent.PaywallSource, model: PaywallModel) {
@@ -48,7 +47,7 @@ struct PremiumSheet: View {
             .toolbar { CloseButton { dismiss() } }
             .pageBackground()
         }
-        .animation(Motion.respecting(reduceMotion: reduceMotion, Motion.soft), value: model.activity)
+        .animation(Motion.soft, value: model.activity)
         .animation(Motion.fade, value: model.notice)
         .sensoryFeedback(.success, trigger: isDone) { _, isDone in isDone }
         .sensoryFeedback(.selection, trigger: model.period)

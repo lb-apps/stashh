@@ -32,6 +32,7 @@ struct RemotePhoto<Fallback: View>: View {
                     Image(uiImage: image)
                         .resizable()
                         .scaledToFill()
+                        .accessibilityIgnoresInvertColors()
                         .transition(.opacity)
                 }
             }

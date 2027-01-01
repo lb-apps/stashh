@@ -25,5 +25,7 @@ struct MapButton: View {
         .buttonStyle(.glass)
         .buttonBorderShape(.circle)
         .controlSize(.large)
+        // Its symbol keeps its size over the map: at large text a touch and hold shows it large.
+        .accessibilityShowsLargeContentViewer()
     }
 }

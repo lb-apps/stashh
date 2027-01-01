@@ -44,8 +44,14 @@ Search), plus a share extension, widgets, Mixpanel and Premium. Branch `feat/ios
       neighbourhood maps; cities where Google names no district (all of Greece), with a country filter and search.
       Left: the owner's pick of the selection colour (light cobalt is in); the web's neighbourhoods miss the same
       cities (`web/lib/stashh/selectors.ts`, `neighborhoods`).
-- [ ] 17. Every accessibility feature Apple offers, across the app (owner, 2027-01-01): own branch after 16.
-- [ ] 18. Apple's AI in iOS 26 and 27 that suits Stashh (owner, 2027-01-01): research and present first, build only what
+- [x] 17. Every accessibility feature Apple offers, across the app (owner, 2027-01-01): Reduce Motion, Increase Contrast,
+      Bold Text and Reduce Transparency answered centrally; large text lays rows and grids out again; Voice Control
+      names, VoiceOver announcements and actions, a tick for Differentiate Without Colour, photos under Smart Invert.
+      Walked with Xcode's accessibility audit at the largest text, with the settings on, and in Arabic. Not checked:
+      VoiceOver and Voice Control by ear on a phone. Left for the owner: dark mode (the app is light only) and an
+      Assistive Access scene (which few things a simplified Stashh would show).
+- [x] 17b. A list's cover is the photos of its first three places (owner, 2027-01-01); it was one photo and two blanks.
+- [ ] 18. Apple's AI in iOS 26 and 27 that suits Stashh (owner, 2027-01-01): researched, presented; build only what
       the owner picks.
 
 Stage 1 checked: 42 unit tests; `StashhAPITests` for auth, library, lists and places against the local backend
