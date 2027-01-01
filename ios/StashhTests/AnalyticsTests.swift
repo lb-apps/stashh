@@ -93,6 +93,20 @@ struct RouterTests {
         #expect(router.discoverPath.isEmpty)
     }
 
+    @Test("Going back from the map of what is near closes the place over it")
+    func backFromNearbyMap() {
+        let router = Router(analytics: RecordingAnalytics())
+        #expect(router.mapInFront == nil)
+        router.push(.nearby)
+        #expect(router.mapInFront == .nearby)
+        router.open(Place.fixture(id: "a"), entry: .nearby)
+        router.discoverPath = []
+        #expect(router.openPlaceId == nil)
+        #expect(router.mapInFront == nil)
+        router.tab = .map
+        #expect(router.mapInFront == .library)
+    }
+
     @Test("Another pin changes the place in the sheet that is up")
     func samePlaceSheet() {
         let router = Router(analytics: RecordingAnalytics())

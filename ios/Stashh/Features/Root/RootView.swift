@@ -23,7 +23,7 @@ struct RootView: View {
             }
         }
         .animation(Motion.fade, value: appState.authManager.state)
-        .task { await appState.run() }
+        .onAppear(perform: appState.start)
         .onOpenURL { url in Task { await appState.open(url) } }
         .onChange(of: scenePhase) { _, phase in
             switch phase {

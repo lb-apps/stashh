@@ -564,3 +564,17 @@ eksik sende"
 **How to apply:**
 - A cover with room for three shows three real photos; blank cards stand only for places that are not there.
 - Large text is looked at, not assumed: a one-line limit that is right at the normal size cuts every name at the largest.
+
+## 2027-01-01 — iOS: a design remark is about the screen it was made on
+
+**Correction:** "hayir profil sayfasi icin dememistim ya onu geri al", "ben sadece ana sayfa icin demistim", then
+"yakinimda dedigimiz kartlar cok guzel havada duruyordu onu geri getir", and "bu context menudeki ikonlar renkli
+olmasin, monochrom standart; kendin sola checkmark ekleme"
+
+**How to apply:**
+- Change the screen the owner is looking at, and nothing else. Name the other screens it could apply to; do not touch
+  them.
+- When the remark does not match what is on the screen (home's sections had no background of their own), say so and ask,
+  before changing something that only comes near it.
+- Inset grouped boxes on profile and the floating white cards of "Near you" are liked: they stay.
+- Colour in a symbol belongs to chips and pins. In a menu the system decides, tick included.

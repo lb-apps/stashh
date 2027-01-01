@@ -15,7 +15,7 @@ struct SheetContent: View {
     var body: some View {
         switch route {
         case .place(let id):
-            PlaceSheet(placeId: id, isOverMap: router.tab == .map)
+            PlaceSheet(placeId: id, isOverMap: router.mapInFront != nil)
         case .newList:
             NavigationStack { ListFormView(mode: .create(placeId: nil)) }
         case .editList(let id):

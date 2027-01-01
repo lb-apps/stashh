@@ -16,11 +16,6 @@ final class MapViewModel {
     /// The middle of the part of the map in view, unless that is too much of the world to be one place.
     private(set) var lookedAt: Coordinate?
 
-    /// The cards along the bottom, in the order they came: walking on does not shuffle them.
-    private(set) var nearby: [String] = []
-    /// The card in the middle, whose place the map is at.
-    var front: String?
-
     private var isVisiting = false
 
     /// Around one place, a neighbourhood wide.
@@ -34,29 +29,18 @@ final class MapViewModel {
         lookedAt = metersAcross < Self.onePlaceMeters ? center : nil
     }
 
-    // MARK: Nearby cards
-
-    func browse(_ places: [String]) {
-        nearby = places
-        front = places.first
-    }
-
-    /// To the place of the card in the middle; for the first one, with the person in the picture.
-    func lookAtFront(_ place: Coordinate, person: Coordinate?) {
-        if front == nearby.first, let person {
-            frame([person, place])
-        } else {
-            move = MapMove(.show(MKCoordinateRegion(
-                center: place.clLocation, latitudinalMeters: Self.placeMeters, longitudinalMeters: Self.placeMeters
-            )), isAnimated: true)
-        }
-    }
-
     // MARK: Moves
 
     func focus(on coordinate: Coordinate) {
         move = MapMove(.show(MKCoordinateRegion(
             center: coordinate.clLocation, latitudinalMeters: Self.nearbyMeters, longitudinalMeters: Self.nearbyMeters
+        )), isAnimated: true)
+    }
+
+    /// Goes close to a place, its street around it.
+    func approach(_ place: Coordinate) {
+        move = MapMove(.show(MKCoordinateRegion(
+            center: place.clLocation, latitudinalMeters: Self.placeMeters, longitudinalMeters: Self.placeMeters
         )), isAnimated: true)
     }
 

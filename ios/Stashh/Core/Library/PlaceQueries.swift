@@ -26,9 +26,18 @@ extension Sequence where Element == Place {
             .sorted { $0.1 < $1.1 }
             .map(\.0)
     }
+
+    /// Within a walk, nearest first.
+    func nearby(_ origin: Coordinate) -> [Place] {
+        filter { $0.location.map(origin.distance(to:)).map { $0 <= Coordinate.walkMeters } ?? false }
+            .nearestFirst(to: origin)
+    }
 }
 
 extension Coordinate {
+    /// As far as "near you" goes: about 25 minutes on foot.
+    static let walkMeters = 2_000.0
+
     /// Great-circle distance in metres.
     func distance(to other: Coordinate) -> Double {
         let earth = 6_371_000.0

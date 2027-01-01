@@ -49,6 +49,19 @@ struct OrderTests {
         #expect(places.nearestFirst(to: kadikoy).map(\.id) == ["here", "far", "none"])
     }
 
+    @Test("Near you is what is within two kilometres, nearest first")
+    func nearby() {
+        let here = Coordinate(latitude: 40.99, longitude: 29.03)
+        // A hundredth of a degree north is 1.1 km.
+        let places = [
+            Place.fixture(id: "edge", location: Coordinate(latitude: 41.007, longitude: 29.03)),
+            Place.fixture(id: "past", location: Coordinate(latitude: 41.009, longitude: 29.03)),
+            Place.fixture(id: "none"),
+            Place.fixture(id: "near", location: Coordinate(latitude: 40.991, longitude: 29.03)),
+        ]
+        #expect(places.nearby(here).map(\.id) == ["near", "edge"])
+    }
+
     @Test("Kadıköy to Taksim is about six kilometres")
     func distance() {
         #expect(abs(kadikoy.distance(to: taksim) - 6_270) < 100)

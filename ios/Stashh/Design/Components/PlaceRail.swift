@@ -25,12 +25,11 @@ struct PlaceRail: View {
                 }
             }
             .scrollTargetLayout()
-            // Room for the cards' shadows, which the rail would clip.
-            .padding(.vertical, Spacing.xl)
         }
         .scrollTargetBehavior(.viewAligned)
         .contentMargins(.horizontal, Spacing.gutter, for: .scrollContent)
         .scrollIndicators(.hidden)
-        .padding(.vertical, -Spacing.xl)
+        // The cards' shadows reach past the rail.
+        .scrollClipDisabled()
     }
 }

@@ -28,9 +28,7 @@ struct FilterBar: View {
                 if known != .category, !options.categories.isEmpty {
                     FilterMenu(title: .filterCategory, symbol: .category, options: options.categories, chosen: $filters.categories) {
                         String(localized: $0.label)
-                    } icon: {
-                        MenuIcon(name: $0.symbol, color: AppColor.pin($0))
-                    }
+                    } symbolName: { $0.symbol }
                 }
                 if known != .area, !options.districts.isEmpty {
                     FilterMenu(title: .filterDistrict, symbol: .district, options: options.districts, chosen: $filters.districts) { $0 }
@@ -45,13 +43,12 @@ struct FilterBar: View {
                 if options.rating {
                     Menu {
                         Picker(selection: $filters.minRating) {
-                            Label { Text(.filterAnyRating) } icon: { MenuIcon(name: "star", color: AppColor.star) }
-                                .tag(Double?.none)
+                            Label(.filterAnyRating, systemImage: "star").tag(Double?.none)
                             ForEach(GridFilters.ratingFloors, id: \.self) { rating in
-                                Label { Text(floor(rating)) } icon: { MenuIcon(name: "star.fill", color: AppColor.star) }
-                                    .tag(Double?.some(rating))
+                                Label(floor(rating), systemImage: "star.fill").tag(Double?.some(rating))
                             }
                         } label: { Text(.filterRating) }
+                        .menuSymbols()
                     } label: {
                         FilterChipLabel(
                             title: filters.minRating.map { Text(floor($0)) } ?? Text(.filterRating),
@@ -64,9 +61,10 @@ struct FilterBar: View {
                     Menu {
                         Picker(selection: $filters.visit) {
                             ForEach(VisitFilter.allCases) { visit in
-                                Label { Text(visit.label) } icon: { visit.menuIcon }.tag(visit)
+                                Label(visit.label, systemImage: visit.symbol).tag(visit)
                             }
                         } label: { Text(.filterVisit) }
+                        .menuSymbols()
                     } label: {
                         FilterChipLabel(
                             title: Text(filters.visit == .all ? .filterVisit : filters.visit.label),

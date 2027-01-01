@@ -14,7 +14,7 @@ struct ListsSection: View {
 
     var body: some View {
         let lists = library.lists
-        PageSection(title: .homeYourLists, onMore: lists.isEmpty ? nil : { router.showLists() }) {
+        PageSection(title: .homeYourLists, onMore: lists.isEmpty ? nil : { router.showLists() }, isAmongLinks: true) {
             VStack(spacing: Spacing.xl) {
                 ForEach(lists.prefix(Self.limit)) { list in
                     ListStackRow(list: list, places: library.index.places(inList: list.id)) {

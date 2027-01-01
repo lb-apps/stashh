@@ -30,7 +30,11 @@ final class LibraryMapCoordinator: NSObject {
     private var rings: [Ring] = []
 
     private var coveredBottom: CGFloat = 0
+    /// The map's own, without the safe area the system adds: read back later, it would be added again.
+    private var margins = UIEdgeInsets.zero
     private var move: MapMove?
+    /// What the map was framed on, until somebody takes it elsewhere.
+    private var framed: MKCoordinateRegion?
     private var waiting: MapMove?
     private var flight: MapFlight?
     private var link: CADisplayLink?
@@ -40,6 +44,7 @@ final class LibraryMapCoordinator: NSObject {
 
     private let tips = MapTipShow()
     private var showsTips = false
+    private var words: (VenueRecommendation) -> String = \.summary
 
     /// Closer than one place's own map: places in one street have to come apart.
     private static let clusterSpan = 0.001_5
@@ -59,6 +64,7 @@ final class LibraryMapCoordinator: NSObject {
     func attach(to map: LibraryMapView) {
         self.map = map
         map.delegate = self
+        margins = map.layoutMargins
         let style = MKStandardMapConfiguration(elevationStyle: .flat, emphasisStyle: .muted)
         style.pointOfInterestFilter = .excludingAll
         map.preferredConfiguration = style
@@ -70,6 +76,11 @@ final class LibraryMapCoordinator: NSObject {
             guard let self, let move = waiting else { return }
             waiting = nil
             perform(move)
+        }
+        map.barsMoved = { [weak self] in
+            guard let self, let map = self.map else { return }
+            layMargins()
+            if let framed { map.setRegion(framed, animated: false) }
         }
 
         let touch = UILongPressGestureRecognizer(target: self, action: #selector(touched))
@@ -86,9 +97,13 @@ final class LibraryMapCoordinator: NSObject {
 
     func update(to next: LibraryMap) {
         open = next.open
+        words = next.words
         rested = next.rested
         tappedGround = next.tappedGround
-        coveredBottom = next.coveredBottom
+        if next.coveredBottom != coveredBottom {
+            coveredBottom = next.coveredBottom
+            layMargins()
+        }
         lay(next.places)
         select(next.selectedId)
         if next.here != here {
@@ -104,6 +119,14 @@ final class LibraryMapCoordinator: NSObject {
             showsTips = next.showsTips
             if showsTips { startTips() } else { stopTips() }
         }
+    }
+
+    /// MapKit fits what it shows into its margins, and keeps its name and the legal link inside them.
+    private func layMargins() {
+        guard let map else { return }
+        var next = margins
+        next.bottom += max(0, coveredBottom - map.safeAreaInsets.bottom)
+        map.layoutMargins = next
     }
 
     func stop() {
@@ -273,15 +296,11 @@ final class LibraryMapCoordinator: NSObject {
         let circled = flight?.destination ?? interrupted
         interrupted = nil
         stopFlight()
+        framed = nil
         switch move.kind {
         case .show(let region):
-            let isAnimated = move.isAnimated && !reduceMotion
-            if coveredBottom > 0 {
-                let padding = UIEdgeInsets(top: map.safeAreaInsets.top, left: 0, bottom: coveredBottom, right: 0)
-                map.setVisibleMapRect(MKMapRect(region), edgePadding: padding, animated: isAnimated)
-            } else {
-                map.setRegion(region, animated: isAnimated)
-            }
+            if !move.isAnimated { framed = region }
+            map.setRegion(region, animated: move.isAnimated && !reduceMotion)
         case .stand(let place):
             map.camera = MapFlight.overhead(place, distance: map.camera.centerCoordinateDistance).mkCamera
         case .circle(let place):
@@ -336,6 +355,7 @@ final class LibraryMapCoordinator: NSObject {
     @objc private func touched(_ touch: UIGestureRecognizer) {
         switch touch.state {
         case .began:
+            framed = nil
             interrupted = flight?.destination
             stopFlight()
         case .changed:
@@ -381,7 +401,7 @@ final class LibraryMapCoordinator: NSObject {
 
     private func say(_ tip: MapTip) -> (() -> Void)? {
         guard let map, let pin = pins[tip.placeId], let view = map.view(for: pin) as? PlacePinView else { return nil }
-        view.say(tip.tip, at: map.convert(pin.coordinate, toPointTo: map), in: tipRoom(in: map), reduceMotion: reduceMotion)
+        view.say(words(tip.tip), symbol: tip.tip.kind.symbol, at: map.convert(pin.coordinate, toPointTo: map), in: tipRoom(in: map), reduceMotion: reduceMotion)
         return { [weak self, weak view] in view?.hush(reduceMotion: self?.reduceMotion ?? false) }
     }
 

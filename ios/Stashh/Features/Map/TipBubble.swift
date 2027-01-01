@@ -7,7 +7,9 @@ import SwiftUI
 
 /// A tip from the video, over the place it is about.
 struct TipBubble: View {
-    let tip: VenueRecommendation
+    let text: String
+    /// What kind of tip it is.
+    let symbol: String
     let category: PlaceCategory
     var tailX: CGFloat = 0
     var open: () -> Void = {}
@@ -17,8 +19,8 @@ struct TipBubble: View {
     var body: some View {
         Button(action: open) {
             HStack(alignment: .firstTextBaseline, spacing: Spacing.xs) {
-                Image(systemName: tip.kind.symbol).foregroundStyle(AppColor.pin(category))
-                Text(tip.summary)
+                Image(systemName: symbol).foregroundStyle(AppColor.pin(category))
+                Text(text)
                     .foregroundStyle(AppColor.textPrimary)
                     .multilineTextAlignment(.leading)
                     .lineLimit(3)

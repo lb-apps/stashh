@@ -1,0 +1,214 @@
+{
+  "sourceLanguage": "en",
+  "strings": {
+    "What's near me in ${applicationName}": {
+      "localizations": {
+        "en": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "What's near me in ${applicationName}",
+              "Show ${applicationName} places near me",
+              "Nearby ${applicationName} places"
+            ]
+          }
+        },
+        "tr": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "${applicationName} yakınımda ne var",
+              "Yakınımdaki ${applicationName} mekanlarını göster",
+              "${applicationName} ile yakınımdaki mekanlar"
+            ]
+          }
+        },
+        "zh-Hans": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "${applicationName}我附近有什么",
+              "显示我附近的${applicationName}地点",
+              "附近的${applicationName}地点"
+            ]
+          }
+        },
+        "hi": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "${applicationName} में मेरे पास क्या है",
+              "मेरे पास की ${applicationName} जगहें दिखाओ",
+              "आस-पास की ${applicationName} जगहें"
+            ]
+          }
+        },
+        "es": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "Qué hay cerca de mí en ${applicationName}",
+              "Muestra lugares de ${applicationName} cerca de mí",
+              "Lugares de ${applicationName} cercanos"
+            ]
+          }
+        },
+        "ar": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "ما القريب مني في ${applicationName}",
+              "اعرض أماكن ${applicationName} القريبة مني",
+              "أماكن ${applicationName} القريبة"
+            ]
+          }
+        },
+        "fr": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "Qu'y a-t-il près de moi dans ${applicationName}",
+              "Montre les lieux ${applicationName} près de moi",
+              "Lieux ${applicationName} à proximité"
+            ]
+          }
+        }
+      }
+    },
+    "Open ${target} in ${applicationName}": {
+      "localizations": {
+        "en": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "Open ${target} in ${applicationName}",
+              "Show ${target} in ${applicationName}"
+            ]
+          }
+        },
+        "tr": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "${applicationName} ${target} aç",
+              "${applicationName} içinde ${target} göster"
+            ]
+          }
+        },
+        "zh-Hans": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "在${applicationName}中打开${target}",
+              "在${applicationName}中显示${target}"
+            ]
+          }
+        },
+        "hi": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "${applicationName} में ${target} खोलो",
+              "${applicationName} में ${target} दिखाओ"
+            ]
+          }
+        },
+        "es": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "Abre ${target} en ${applicationName}",
+              "Muestra ${target} en ${applicationName}"
+            ]
+          }
+        },
+        "ar": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "افتح ${target} في ${applicationName}",
+              "اعرض ${target} في ${applicationName}"
+            ]
+          }
+        },
+        "fr": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "Ouvre ${target} dans ${applicationName}",
+              "Montre ${target} dans ${applicationName}"
+            ]
+          }
+        }
+      }
+    },
+    "Open my ${target} list in ${applicationName}": {
+      "localizations": {
+        "en": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "Open my ${target} list in ${applicationName}",
+              "Show my ${target} list in ${applicationName}"
+            ]
+          }
+        },
+        "tr": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "${applicationName} ${target} listemi aç",
+              "${applicationName} içinde ${target} listemi göster"
+            ]
+          }
+        },
+        "zh-Hans": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "在${applicationName}中打开我的${target}列表",
+              "在${applicationName}中显示我的${target}列表"
+            ]
+          }
+        },
+        "hi": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "${applicationName} में मेरी ${target} सूची खोलो",
+              "${applicationName} में मेरी ${target} सूची दिखाओ"
+            ]
+          }
+        },
+        "es": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "Abre mi lista ${target} en ${applicationName}",
+              "Muestra mi lista ${target} en ${applicationName}"
+            ]
+          }
+        },
+        "ar": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "افتح قائمتي ${target} في ${applicationName}",
+              "اعرض قائمتي ${target} في ${applicationName}"
+            ]
+          }
+        },
+        "fr": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "Ouvre ma liste ${target} dans ${applicationName}",
+              "Montre ma liste ${target} dans ${applicationName}"
+            ]
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}

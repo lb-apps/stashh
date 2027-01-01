@@ -66,15 +66,15 @@ final class PlacePinView: HostingAnnotationView {
             && center.y - tailEnd - Self.tipHeight >= room.minY && center.y <= room.maxY
     }
 
-    func say(_ tip: VenueRecommendation, at center: CGPoint, in room: CGRect, reduceMotion: Bool) {
+    func say(_ text: String, symbol: String, at center: CGPoint, in room: CGRect, reduceMotion: Bool) {
         bubble?.removeFromSuperview()
         let category = pin.place?.categoryGroup ?? .other
-        let size = UIHostingController(rootView: TipBubble(tip: tip, category: category))
+        let size = UIHostingController(rootView: TipBubble(text: text, symbol: symbol, category: category))
             .sizeThatFits(in: CGSize(width: min(TipBubble.maxWidth, room.width), height: .greatestFiniteMagnitude))
         let left = min(max(center.x - size.width / 2, room.minX), room.maxX - size.width)
         let tailX = center.x - left
         let bubble = UIHostingConfiguration {
-            TipBubble(tip: tip, category: category, tailX: tailX) { [weak self] in self?.open() }
+            TipBubble(text: text, symbol: symbol, category: category, tailX: tailX) { [weak self] in self?.open() }
         }
         .margins(.all, 0)
         .makeContentView()

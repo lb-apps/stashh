@@ -25,6 +25,8 @@ final class LocationStore {
 
     /// Moves smaller than this change no distance worth redrawing.
     private static let significantMove = 40.0
+    /// How long an answer waits to learn where the person is.
+    private static let patience = Duration.seconds(6)
 
     private var updates: Task<Void, Never>?
     private let analytics: any Analytics
@@ -72,6 +74,30 @@ final class LocationStore {
         if isFirstAnswer { analytics.track(.locationPermissionAnswered(isGranted: isGranted, surface: surface)) }
         if isGranted { follow() }
         return isGranted
+    }
+
+    var isAllowed: Bool { Self.status(for: CLLocationManager().authorizationStatus) == .granted }
+
+    /// Where the person is now, for an answer given while the app is not open. Never prompts.
+    func fix() async -> Coordinate? {
+        if let coordinate { return coordinate }
+        guard isAllowed else { return nil }
+        let isFollowing = updates != nil
+        follow()
+        defer { if !isFollowing { pause() } }
+        let found = Observations { [weak self] in self?.coordinate }
+        return await withTaskGroup(of: Coordinate?.self) { group in
+            group.addTask {
+                for await coordinate in found { if let coordinate { return coordinate } }
+                return nil
+            }
+            group.addTask {
+                try? await Task.sleep(for: Self.patience)
+                return nil
+            }
+            defer { group.cancelAll() }
+            return await group.next() ?? nil
+        }
     }
 
     private func follow() {

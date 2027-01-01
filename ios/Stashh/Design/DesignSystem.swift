@@ -260,25 +260,6 @@ extension String {
     var asHandle: String { "\u{2066}@\(self)\u{2069}" }
 }
 
-// MARK: - Offset
-
-private struct ForwardOffset: ViewModifier {
-    let forward: CGFloat
-    let y: CGFloat
-    @Environment(\.layoutDirection) private var layoutDirection
-
-    func body(content: Content) -> some View {
-        content.offset(x: layoutDirection == .rightToLeft ? -forward : forward, y: y)
-    }
-}
-
-extension View {
-    /// `offset(x:y:)` that follows the reading direction: SwiftUI mirrors alignments, not offsets.
-    func offset(forward: CGFloat, y: CGFloat = 0) -> some View {
-        modifier(ForwardOffset(forward: forward, y: y))
-    }
-}
-
 // MARK: - Spacing
 
 enum Spacing {

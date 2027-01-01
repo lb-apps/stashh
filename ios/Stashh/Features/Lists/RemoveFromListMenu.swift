@@ -15,7 +15,7 @@ struct RemoveFromListMenu: ViewModifier {
     func body(content: Content) -> some View {
         content.contextMenu {
             if let listId {
-                Button(.listRemovePlace, systemImage: "bookmark.slash") { remove(from: listId) }
+                Button(.listRemovePlace, systemImage: "bookmark.slash") { remove(from: listId) }.menuSymbols()
             }
         }
         // The same without the touch and hold, for VoiceOver, Switch Control and Voice Control.
