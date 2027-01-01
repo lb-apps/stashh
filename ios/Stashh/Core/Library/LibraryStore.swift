@@ -177,6 +177,24 @@ final class LibraryStore {
         return added
     }
 
+    /// Takes a place out of one list; it stays in the library and in the others.
+    @discardableResult
+    func remove(_ placeId: String, fromList listId: String) async -> Bool {
+        guard let place = place(placeId), place.listIds.contains(listId) else { return true }
+        changeCount(of: listId, by: -1)
+        let removed = await edit(placeId) { $0.listIds.removeAll { $0 == listId } } undo: { place, _ in
+            if !place.listIds.contains(listId) { place.listIds.append(listId) }
+        } send: { [listsRepository] in
+            do {
+                try await listsRepository.removePlace(listId: listId, placeId: placeId)
+            } catch APIError.listPlaceNotFound {
+                // Someone else (the DM, another device) took it out first: what was asked is true.
+            }
+        }
+        if !removed { changeCount(of: listId, by: 1) }
+        return removed
+    }
+
     /// Takes a place off the map and out of every list.
     @discardableResult
     func remove(_ placeId: String) async -> Bool {

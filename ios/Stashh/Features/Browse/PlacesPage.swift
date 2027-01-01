@@ -10,6 +10,7 @@ struct PlacesPage<Header: View>: View {
     let places: [Place]
     let entry: AnalyticsEvent.PlaceEntry
     var known: PlaceMeta.Known?
+    var listId: String?
     /// What the page says when it has no places at all.
     var emptyMessage: LocalizedStringResource = .filterNoMatch
     @ViewBuilder let header: Header
@@ -32,7 +33,7 @@ struct PlacesPage<Header: View>: View {
                         .padding(.horizontal, Spacing.gutter)
                         .padding(.vertical, Spacing.section)
                 } else {
-                    PlaceGrid(places: shown, entry: entry, known: known)
+                    PlaceGrid(places: shown, entry: entry, known: known, listId: listId)
                         .padding(.horizontal, Spacing.gutter)
                 }
             }
