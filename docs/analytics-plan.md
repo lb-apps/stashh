@@ -75,8 +75,8 @@ user id in both projects.
 - **Fired** by `Router` when a place, list, area or category opens, by `LibraryStore` once the backend
   confirms a write, by `LocationStore` when the person first answers the system's question.
 - **Tell the two apart** by `mp_lib` (`swift` for the app, `web` for the web) or `$os`.
-- **Values only the app sends:** `place_viewed.entry` = `widget`, `scan` (a post in Recent scans); `list_viewed.entry` = `search`;
-  `category_viewed.entry` = `library`; `location_permission_answered.surface` = `map`.
+- **Values only the app sends:** `place_viewed.entry` = `widget`, `scan` (a post in Recent scans); `list_viewed.entry` = `search`, `lists` (the Lists tab);
+  `location_permission_answered.surface` = `map`.
 - **Premium:** the web's `paywall_*`, `premium_*` and `subscription_manage_opened` events, with
   `premium_purchased.store` = `app_store`. `credits_earned` is the web's only: the app does not
   announce a reward yet.

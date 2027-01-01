@@ -6,5 +6,5 @@
 import SwiftUI
 
 enum AppTab: Hashable {
-    case discover, map, search
+    case discover, map, lists, search
 }

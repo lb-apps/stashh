@@ -12,6 +12,7 @@ import SwiftUI
 final class Router {
     var tab: AppTab = .discover
     var discoverPath: [Route] = []
+    var listsPath: [Route] = []
     var searchPath: [Route] = []
     var sheet: SheetRoute?
     /// Taken by the map once it is on screen.
@@ -60,12 +61,20 @@ final class Router {
     /// Pushes onto the stack in front. The map has none: its pages open in Discover.
     func push(_ route: Route) {
         switch tab {
+        case .lists:
+            listsPath.append(route)
         case .search:
             searchPath.append(route)
         case .discover, .map:
             tab = .discover
             discoverPath.append(route)
         }
+    }
+
+    /// Every list, whatever page of that tab was open before.
+    func showLists() {
+        listsPath = []
+        tab = .lists
     }
 
     func showOnMap(_ request: MapRequest) {
@@ -77,6 +86,7 @@ final class Router {
     func reset() {
         tab = .discover
         discoverPath = []
+        listsPath = []
         searchPath = []
         sheet = nil
         mapRequest = nil

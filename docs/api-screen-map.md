@@ -23,7 +23,7 @@ With these the web app loads the library once (`GET /places?limit=100`, followin
 
 The Google fields are served as stored and refreshed behind the response when they are old: `GET /places`, `GET /places/nearby` and `GET /lists/:id/places` refresh the basics of the page they return (name, status, category, address, location; after 7 days); `GET /places/:id` also refreshes rating, hours, phone and website (after 90 days). Each kind stays inside a monthly limit of Google calls (`GOOGLE_MONTHLY_LIMIT_*`); the next read shows the fresh values, and no read waits for Google. Visiting and editing do not refresh.
 
-## Discover, Map and Search (iOS tabs, web home)
+## Discover, Map, Lists and Search (iOS tabs, web home)
 
 | Need | Swift builder | Route |
 |---|---|---|

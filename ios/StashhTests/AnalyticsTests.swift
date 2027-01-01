@@ -72,13 +72,25 @@ struct RouterTests {
         #expect(analytics.calls == [.track(.listViewed(entry: .search, placeCount: 3)), .track(.placeViewed(entry: .list))])
     }
 
-    @Test("A place opens halfway from every tab", arguments: [AppTab.discover, .map, .search])
+    @Test("A place opens halfway from every tab", arguments: [AppTab.discover, .map, .lists, .search])
     func opensHalfway(tab: AppTab) {
         let router = Router(analytics: RecordingAnalytics())
         router.tab = tab
         router.placeDetent = .large
         router.open(Place.fixture(id: "a"), entry: .home)
         #expect(router.placeDetent == .medium)
+    }
+
+    @Test("Every list shows on its tab, and a list opened there stays there")
+    func lists() {
+        let router = Router(analytics: RecordingAnalytics())
+        router.listsPath = [.list("old")]
+        router.showLists()
+        #expect(router.tab == .lists)
+        #expect(router.listsPath.isEmpty)
+        router.open(PlaceList.fixture(id: "l", placeCount: 3), entry: .lists)
+        #expect(router.listsPath == [.list("l")])
+        #expect(router.discoverPath.isEmpty)
     }
 
     @Test("Another pin changes the place in the sheet that is up")

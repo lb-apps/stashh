@@ -79,6 +79,8 @@ enum AppColor {
 
     static let openTint = Color(hex: 0xDFF7E5)
     static let star = Color(hex: 0xF5B301)
+    /// Beside multicolour symbols, which are drawn in the system's colours.
+    static let money = Color(.systemGreen)
 
     // MARK: Art only — stickers and objects, never controls
 

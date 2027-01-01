@@ -21,6 +21,9 @@ struct MainTabView: View {
             Tab(.tabMap, systemImage: "map.fill", value: .map) {
                 MapScreen()
             }
+            Tab(.tabLists, systemImage: "square.stack.fill", value: .lists) {
+                BrowseStack(path: $router.listsPath) { ListsScreen() }
+            }
             Tab(.tabSearch, systemImage: "magnifyingglass", value: AppTab.search, role: .search) {
                 BrowseStack(path: $router.searchPath) { SearchScreen() }
             }

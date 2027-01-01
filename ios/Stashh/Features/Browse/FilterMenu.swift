@@ -8,6 +8,7 @@ import SwiftUI
 /// A filter that takes any number of values. Its chip says the first one and how many more.
 struct FilterMenu<Value: Hashable>: View {
     let title: LocalizedStringResource
+    let symbol: FilterSymbol
     let options: [Value]
     @Binding var chosen: Set<Value>
     let name: (Value) -> String
@@ -32,7 +33,7 @@ struct FilterMenu<Value: Hashable>: View {
                 Button(.filterClear, systemImage: "xmark", action: clear)
             }
         } label: {
-            FilterChipLabel(title: summary)
+            FilterChipLabel(title: summary, symbol: symbol, isOn: !chosen.isEmpty)
         }
         .menuActionDismissBehavior(.disabled)
         .filterChip(isOn: !chosen.isEmpty)
