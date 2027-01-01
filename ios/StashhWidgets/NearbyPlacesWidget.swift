@@ -6,7 +6,7 @@
 import SwiftUI
 import WidgetKit
 
-/// The saved places closest to the person: three on the home screen, the nearest on the lock screen.
+/// The saved places within a walk, nearest first: three on the home screen, the nearest on the lock screen.
 struct NearbyPlacesWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: "NearbyPlaces", provider: NearbyPlacesProvider()) { entry in

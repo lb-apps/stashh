@@ -24,7 +24,8 @@ struct NearbyPlacesIntent: AppIntent {
             throw app.location.isAllowed ? IntentFailure.locationNotFound : .needsLocation
         }
 
-        let nearest = Array(places.nearestFirst(to: here).prefix(Self.shown))
+        let nearest = Array(places.nearby(here).prefix(Self.shown))
+        guard !nearest.isEmpty else { throw IntentFailure.nothingNearby }
         let distance = PlaceMeta.distance(from: here, to: nearest[0].location, locale: .current) ?? ""
         return .result(
             dialog: IntentDialog(.intentNearest(nearest[0].name, distance)),

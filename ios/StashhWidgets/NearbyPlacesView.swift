@@ -23,6 +23,8 @@ struct NearbyPlacesView: View {
             WidgetNotice(symbol: "square.and.arrow.up", text: .widgetEmpty)
         case .needsLocation:
             WidgetNotice(symbol: "location.fill", text: .widgetLocationOff)
+        case .nothingNearby:
+            WidgetNotice(symbol: "figure.walk", text: .nearbyNone)
         }
     }
 }

@@ -11,6 +11,7 @@ enum IntentFailure: Error, CustomLocalizedStringResourceConvertible {
     case needsLocation
     case locationNotFound
     case nothingSaved
+    case nothingNearby
     case notSaved
 
     var localizedStringResource: LocalizedStringResource {
@@ -19,6 +20,7 @@ enum IntentFailure: Error, CustomLocalizedStringResourceConvertible {
         case .needsLocation: .intentNeedsLocation
         case .locationNotFound: .intentLocationNotFound
         case .nothingSaved: .widgetEmpty
+        case .nothingNearby: .nearbyNone
         case .notSaved: .intentNotSaved
         }
     }

@@ -61,7 +61,7 @@ Search), plus a share extension, widgets, Mixpanel and Premium. Branch `feat/ios
 - [x] 18c. "Near you" is what is within a walk, 2 km (owner, 2027-01-01); with nothing that close the section is not
       there. Its title opens a page of its own (`Route.nearby`): no tab bar, the system's back button, the weather in
       the bar on the right, large cards. The Map tab is the library's map alone. Titles on home have the same room
-      under them, with or without a chevron. The widget and Siri still name the nearest, however far.
+      under them, with or without a chevron. The widget and Siri keep to the same 2 km, and say so when nothing is that close.
 
 Stage 1 checked: 42 unit tests; `StashhAPITests` for auth, library, lists and places against the local backend
 (recognitions left out: they cost a real analysis); every screen in the simulator, TR and EN, iPhone 18 Pro and
