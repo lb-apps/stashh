@@ -14,7 +14,7 @@ struct ListsSection: View {
 
     var body: some View {
         let lists = library.lists
-        PageSection(title: .homeYourLists, onMore: lists.isEmpty ? nil : { router.push(.library) }) {
+        PageSection(title: .homeYourLists, onMore: lists.isEmpty ? nil : { router.showLists() }) {
             VStack(spacing: Spacing.xl) {
                 ForEach(lists.prefix(Self.limit)) { list in
                     ListStackRow(list: list, places: library.index.places(inList: list.id)) {
@@ -22,7 +22,7 @@ struct ListsSection: View {
                     }
                 }
                 if lists.count > Self.limit {
-                    MoreListsRow { router.push(.library) }
+                    MoreListsRow(action: router.showLists)
                 }
                 StarterButton(title: .homeCreateList, symbol: "plus") { router.sheet = .newList }
             }

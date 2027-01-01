@@ -63,6 +63,9 @@ Not in scope: App Store submission (needs in-app account deletion), iPad layout,
       alert, one filter menu, no hand-made bindings, home city worked out once in `LibraryIndex`
 - [x] Take a place out of a list: touch and hold on the list page, or untick the list in "Save to a list". The app's
       list error codes now match the backend's (a place the DM had already filed showed an error)
+- [x] Filter chips carry an SF Symbol in its own colours on the left, white once the filter is set
+- [x] Lists tab. Home's "Your lists" opens it; the old "My places" page is gone (home already has the
+      categories and neighbourhoods it repeated)
 - [x] Production release (PR 140): profile photos and the place names in "Recent scans" need the new backend
 - [ ] Instagram DM replies are Turkish only
 
