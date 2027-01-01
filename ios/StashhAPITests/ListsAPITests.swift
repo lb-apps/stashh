@@ -135,9 +135,17 @@ struct ListsAPITests {
     @Test("Remove place from list succeeds")
     func removePlaceFromList() async throws {
         guard let listID = ListsAPITests.createdListID,
+              let placeID = ListsAPITests.createdPlaceID,
               let listPlaceID = ListsAPITests.addedListPlaceID else { return }
         let repo = try await TestAuthHelper.shared.makeListsRepository()
-        try await repo.removePlace(listId: listID, listPlaceId: listPlaceID)
+        // Filing it twice and taking it out twice are both told apart from a real failure.
+        await #expect { _ = try await repo.addPlace(listId: listID, placeId: placeID) } throws: {
+            if case APIError.placeAlreadyInList = $0 { true } else { false }
+        }
+        try await repo.removePlace(listId: listID, placeId: placeID)
+        await #expect { try await repo.removePlace(listId: listID, placeId: placeID) } throws: {
+            if case APIError.listPlaceNotFound = $0 { true } else { false }
+        }
 
         let response = try await repo.places(listId: listID, limit: 20, cursor: nil)
         let items = response.data

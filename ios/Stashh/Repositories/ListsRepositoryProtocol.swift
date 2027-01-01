@@ -14,4 +14,6 @@ protocol ListsRepositoryProtocol: Sendable {
     func places(listId: String, limit: Int, cursor: String?) async throws(APIError) -> PaginatedResponse<[ListPlaceItem]>
     func addPlace(listId: String, placeId: String) async throws(APIError) -> AddListPlaceResult
     func removePlace(listId: String, listPlaceId: String) async throws(APIError)
+    /// Throws `listPlaceNotFound` when the place is not in the list.
+    func removePlace(listId: String, placeId: String) async throws(APIError)
 }

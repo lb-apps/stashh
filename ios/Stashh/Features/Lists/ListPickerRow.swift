@@ -5,12 +5,14 @@
 
 import SwiftUI
 
-/// A list to file the place into, ticked once it is in.
+/// A list to file the place into, ticked while it is in; a tap on a ticked one takes it out.
 struct ListPickerRow: View {
     let list: PlaceList
     let placeId: String
 
     @Environment(LibraryStore.self) private var library
+    /// One change at a time, so taking out never overtakes putting in.
+    @State private var isSaving = false
 
     private var isIn: Bool { library.place(placeId)?.listIds.contains(list.id) ?? false }
 
@@ -19,7 +21,7 @@ struct ListPickerRow: View {
     }
 
     var body: some View {
-        Button(action: add) {
+        Button(action: toggle) {
             HStack(spacing: Spacing.lg) {
                 CategoryOrb(category: category, size: 40)
                 Text(list.title).textStyle(.label).foregroundStyle(AppColor.textPrimary)
@@ -31,13 +33,22 @@ struct ListPickerRow: View {
                     .accessibilityHidden(true)
             }
         }
-        .disabled(isIn)
+        .disabled(isSaving)
         .animation(Motion.pop, value: isIn)
         .accessibilityElement(children: .combine)
-        .accessibilityHint(isIn ? Text(.listInList) : Text(.listPickerTitle))
+        .accessibilityAddTraits(isIn ? .isSelected : [])
+        .accessibilityHint(isIn ? Text(.listRemovePlace) : Text(.listPickerTitle))
     }
 
-    private func add() {
-        Task { await library.add(placeId, toList: list.id) }
+    private func toggle() {
+        isSaving = true
+        Task {
+            if isIn {
+                await library.remove(placeId, fromList: list.id)
+            } else {
+                await library.add(placeId, toList: list.id)
+            }
+            isSaving = false
+        }
     }
 }

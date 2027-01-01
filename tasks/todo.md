@@ -61,7 +61,9 @@ Not in scope: App Store submission (needs in-app account deletion), iPad layout,
       Not seen in the new languages: Premium, share extension, widgets. No native speaker has read the texts.
 - [x] The whole iOS code held to `swiftui-pro`: one type per file, parts of screens as `View` structs, one failure
       alert, one filter menu, no hand-made bindings, home city worked out once in `LibraryIndex`
-- [ ] Production release: profile photos and the place names in "Recent scans" need the new backend
+- [x] Take a place out of a list: touch and hold on the list page, or untick the list in "Save to a list". The app's
+      list error codes now match the backend's (a place the DM had already filed showed an error)
+- [x] Production release (PR 140): profile photos and the place names in "Recent scans" need the new backend
 - [ ] Instagram DM replies are Turkish only
 
 # District page (/app)

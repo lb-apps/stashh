@@ -13,7 +13,7 @@ struct ListScreen: View {
     var body: some View {
         let list = library.list(listId)
         let places = library.index.places(inList: listId)
-        PlacesPage(places: places, entry: .list, emptyMessage: .listEmpty) {
+        PlacesPage(places: places, entry: .list, listId: listId, emptyMessage: .listEmpty) {
             if let description = list?.description, !description.isEmpty {
                 Text(description)
                     .textStyle(.body)

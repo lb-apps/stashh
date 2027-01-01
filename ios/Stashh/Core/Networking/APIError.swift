@@ -80,9 +80,9 @@ extension APIError {
             return .signInLinkInvalid
         case "PLACE_NOT_FOUND":
             return .placeNotFound
-        case "LIST_NOT_FOUND":
+        case "USER_LIST_NOT_FOUND":
             return .listNotFound
-        case "LIST_PLACE_NOT_FOUND":
+        case "USER_LIST_PLACE_NOT_FOUND":
             return .listPlaceNotFound
         case "RECOGNITION_NOT_FOUND":
             return .recognitionNotFound
@@ -90,7 +90,7 @@ extension APIError {
             return .recognitionResultNotFound
         case "PLACE_ALREADY_SAVED":
             return .placeAlreadySaved
-        case "PLACE_ALREADY_IN_LIST":
+        case "USER_LIST_PLACE_DUPLICATE":
             return .placeAlreadyInList
         case "LIST_LIMIT_REACHED":
             return .listLimitReached

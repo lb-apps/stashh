@@ -53,6 +53,20 @@ struct ListsRepository: ListsRepositoryProtocol, Sendable {
     func removePlace(listId: String, listPlaceId: String) async throws(APIError) {
         try await client.requestVoid(.removeListPlace(listId: listId, listPlaceId: listPlaceId))
     }
+
+    /// The backend removes an entry by its own id, which the library does not carry, so the list is
+    /// read for it first, a hundred to a page.
+    func removePlace(listId: String, placeId: String) async throws(APIError) {
+        var cursor: String?
+        repeat {
+            let page = try await places(listId: listId, limit: 100, cursor: cursor)
+            if let entry = page.data.first(where: { $0.placeId == placeId }) {
+                return try await removePlace(listId: listId, listPlaceId: entry.listPlaceId)
+            }
+            cursor = page.pagination?.hasMore == true ? page.pagination?.nextCursor : nil
+        } while cursor != nil
+        throw .listPlaceNotFound
+    }
 }
 
 // MARK: - ListPlacesData

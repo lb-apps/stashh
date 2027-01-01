@@ -63,7 +63,7 @@ If a place already exists for a Google Place ID, the server only links it to the
 | Delete list | `APIEndpoint.deleteList(id:)` | `DELETE /lists/:id` |
 | Places in a list (paginated, each a full `SavedPlace`) | `APIEndpoint.listPlaces(listId:limit:cursor:)` | `GET /lists/:id/places` |
 | Add place to list | `APIEndpoint.addListPlace(listId:placeId:)` | `POST /lists/:id/places` |
-| Remove place from list | `APIEndpoint.removeListPlace(listId:listPlaceId:)` | `DELETE /lists/:listId/places/:listPlaceId` |
+| Remove place from list (iOS: touch and hold a place on the list page, or untick the list in "Save to a list"; the entry id comes from `GET /lists/:id/places`) | `APIEndpoint.removeListPlace(listId:listPlaceId:)` | `DELETE /lists/:listId/places/:listPlaceId` |
 
 A list's `cover_category` (one of the `category_group` values, or null) picks its cover art; set it on `POST` / `PATCH /lists`.
 

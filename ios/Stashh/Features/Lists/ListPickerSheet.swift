@@ -5,7 +5,7 @@
 
 import SwiftUI
 
-/// Files a place into a list, or into a new one.
+/// The lists a place is in and could be in, and a new one.
 struct ListPickerSheet: View {
     let placeId: String
 
@@ -36,6 +36,6 @@ struct ListPickerSheet: View {
         }
         .alert(for: $library.failure)
         .presentationDetents([.medium, .large])
-        .sensoryFeedback(.success, trigger: library.place(placeId)?.listIds.count ?? 0) { $1 > $0 }
+        .sensoryFeedback(trigger: library.place(placeId)?.listIds.count ?? 0) { $1 > $0 ? .success : .impact(weight: .light) }
     }
 }

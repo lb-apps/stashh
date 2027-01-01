@@ -138,6 +138,50 @@ struct LibraryStoreTests {
         #expect(store.place("b")?.listIds == ["m"])
     }
 
+    @Test("Taken out of a list, a place stays in the library and in its other lists")
+    func removesFromList() async {
+        let store = await openStore()
+        #expect(await store.add("a", toList: "m"))
+        #expect(await store.remove("a", fromList: "l"))
+        #expect(store.place("a")?.listIds == ["m"])
+        #expect(store.list("l")?.placeCount == 0)
+        #expect(store.list("m")?.placeCount == 1)
+        #expect(await backend.calls == ["add a m", "unlist a l"])
+        // Not in the list: nothing to send.
+        #expect(await store.remove("a", fromList: "l"))
+        #expect(await backend.calls.count == 2)
+    }
+
+    @Test("A refused one goes back into the list; one someone already took out counts as out")
+    func removesFromListFailing() async {
+        let store = await openStore()
+        await backend.fail(with: .serverError(statusCode: 500, message: "", code: "X"))
+        #expect(await !store.remove("a", fromList: "l"))
+        #expect(store.place("a")?.listIds == ["l"])
+        #expect(store.list("l")?.placeCount == 1)
+        #expect(store.failure != nil)
+
+        store.failure = nil
+        await backend.fail(with: .listPlaceNotFound)
+        #expect(await store.remove("a", fromList: "l"))
+        #expect(store.place("a")?.listIds == [])
+        #expect(store.failure == nil)
+    }
+
+    @Test("The backend's list errors are told apart", arguments: [
+        ("USER_LIST_PLACE_DUPLICATE", 409, "place.alreadyInList"), ("USER_LIST_PLACE_NOT_FOUND", 404, "listPlace.notFound"),
+        ("USER_LIST_NOT_FOUND", 404, "list.notFound"),
+    ])
+    func listErrors(code: String, status: Int, name: String) {
+        let isRight = switch APIError.from(code: code, message: "", statusCode: status) {
+        case .placeAlreadyInList: name == "place.alreadyInList"
+        case .listPlaceNotFound: name == "listPlace.notFound"
+        case .listNotFound: name == "list.notFound"
+        default: false
+        }
+        #expect(isRight)
+    }
+
     @Test("A new list comes first, with its place in it; a refused one leaves nothing")
     func createsList() async throws {
         let store = await openStore()
@@ -218,4 +262,5 @@ private actor FakeBackend: PlacesRepositoryProtocol, ListsRepositoryProtocol {
         return AddListPlaceResult(listPlaceId: "x", listId: listId, placeId: placeId, createdAt: .now)
     }
     func removePlace(listId: String, listPlaceId: String) async throws(APIError) {}
+    func removePlace(listId: String, placeId: String) async throws(APIError) { try record("unlist \(placeId) \(listId)") }
 }
